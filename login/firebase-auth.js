@@ -135,13 +135,23 @@ form?.addEventListener("submit", async (event) => {
 
 forgotLink?.addEventListener("click", async (event) => {
   event.preventDefault();
-  const email = emailInput?.value.trim() || "";
-  if (!email) {
-    setStatus("Enter your email address first.", "error");
+  const currentEmail = emailInput?.value.trim() || "";
+  const enteredEmail = window.prompt(
+    "Enter your email address to reset your password:",
+    currentEmail,
+  );
+
+  if (enteredEmail === null) return;
+
+  const email = enteredEmail.trim();
+  const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  if (!isValidEmail) {
+    setStatus("Enter a valid email address.", "error");
     emailInput?.focus();
     return;
   }
 
+  if (emailInput) emailInput.value = email;
   setStatus("Sending password reset email…", "pending");
   try {
     await sendPasswordResetEmail(auth, email);
