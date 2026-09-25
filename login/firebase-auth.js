@@ -154,3 +154,19 @@ forgotLink?.addEventListener("click", async (event) => {
 onAuthStateChanged(auth, (user) => {
   if (user) redirectToHome();
 });
+
+const blockInspectionShortcut = (event) => {
+  const key = event.key.toLowerCase();
+  const modifier = event.ctrlKey || event.metaKey;
+  const viewSource = modifier && !event.shiftKey && !event.altKey && key === "u";
+  const commonDevTools = modifier && event.shiftKey && ["i", "j", "c", "k"].includes(key);
+  const macDevTools = event.metaKey && event.altKey && ["i", "j", "c", "u"].includes(key);
+
+  if (key === "f12" || viewSource || commonDevTools || macDevTools) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+};
+
+document.addEventListener("contextmenu", (event) => event.preventDefault(), { capture: true });
+document.addEventListener("keydown", blockInspectionShortcut, { capture: true });
