@@ -166,14 +166,6 @@
       background: var(--second-color);
     }
 
-    .register {
-      text-align: center;
-    }
-
-    .register a {
-      font-weight: 500;
-    }
-
     @media only screen and (max-width: 564px) {
       .wrapper {
         padding: 20px;
@@ -220,11 +212,50 @@
         <input type="submit" class="input-submit" value="Login">
       </div>
 
-      <div class="register">
-        <span>Don't have an account? <a href="#">Register</a></span>
-      </div>
     </form>
   </div>
+
+  <script>
+    (() => {
+      const storageKey = "codeInitRememberedUsername";
+      const form = document.querySelector(".login_box");
+      const username = document.querySelector("#user");
+      const remember = document.querySelector("#remember");
+
+      const readUsername = () => {
+        try {
+          return window.localStorage.getItem(storageKey) || "";
+        } catch {
+          return "";
+        }
+      };
+
+      const syncRememberedUsername = () => {
+        try {
+          const value = username.value.trim();
+          if (remember.checked && value) {
+            window.localStorage.setItem(storageKey, value);
+          } else {
+            window.localStorage.removeItem(storageKey);
+          }
+        } catch {
+          // Continue normally when browser storage is unavailable.
+        }
+      };
+
+      const savedUsername = readUsername();
+      if (savedUsername) {
+        username.value = savedUsername;
+        remember.checked = true;
+      }
+
+      remember.addEventListener("change", syncRememberedUsername);
+      username.addEventListener("input", () => {
+        if (remember.checked) syncRememberedUsername();
+      });
+      form.addEventListener("submit", syncRememberedUsername);
+    })();
+  </script>
 </body>
 
 </html>
