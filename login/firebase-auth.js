@@ -48,6 +48,7 @@ const resetSubmitButton = document.querySelector(".reset-submit");
 const rememberPreferenceKey = "codeInitRememberSession";
 const defaultSubmitLabel = submitInput?.value || "Login";
 const defaultResetLabel = resetSubmitButton?.textContent || "Send reset link";
+const resetConfirmationMessage = "If this email is registered with Code Init, you will receive a reset link. Check your inbox and spam folder.";
 let redirectScheduled = false;
 let lastFocusedElement = null;
 
@@ -228,9 +229,13 @@ resetForm?.addEventListener("submit", async (event) => {
   try {
     await sendPasswordResetEmail(auth, email);
     if (emailInput) emailInput.value = email;
-    setResetStatus("Password reset email sent. Check your inbox.", "success");
+    setResetStatus(resetConfirmationMessage, "success");
   } catch (error) {
-    setResetStatus(messageForAuthError(error), "error");
+    if (error?.code === "auth/user-not-found") {
+      setResetStatus(resetConfirmationMessage, "success");
+    } else {
+      setResetStatus(messageForAuthError(error), "error");
+    }
   } finally {
     resetSubmitButton.disabled = false;
     resetSubmitButton.textContent = defaultResetLabel;
