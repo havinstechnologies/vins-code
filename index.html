@@ -398,6 +398,122 @@
       .closing-panel { padding-inline: 24px; }
     }
 
+
+    /* Advanced navigation, motion, metrics, and architecture */
+    [hidden] { display: none !important; }
+
+    .skip-link {
+      position: fixed;
+      z-index: 100;
+      top: 10px;
+      left: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      color: #160c04;
+      background: var(--amber);
+      font-size: .8rem;
+      font-weight: 800;
+      transform: translateY(-150%);
+      transition: transform 160ms ease;
+    }
+    .skip-link:focus { transform: translateY(0); }
+
+    main, footer { position: relative; z-index: 1; }
+    header { transition: background 220ms ease, box-shadow 220ms ease, border-color 220ms ease; }
+    header[data-scrolled="true"] { background: rgba(9, 7, 5, .91); border-color: rgba(255, 113, 20, .13); box-shadow: 0 14px 45px rgba(0,0,0,.24); }
+
+    .scroll-progress { position: absolute; inset: auto 0 0; height: 2px; overflow: hidden; background: rgba(255,255,255,.025); }
+    .scroll-progress span { display: block; width: 100%; height: 100%; transform: scaleX(0); transform-origin: left center; background: linear-gradient(90deg, var(--amber), var(--orange), var(--cyan)); box-shadow: 0 0 12px rgba(255,92,0,.8); will-change: transform; }
+
+    .nav-toggle { width: 44px; height: 44px; display: none; padding: 0; place-items: center; border: 1px solid rgba(255,255,255,.12); border-radius: 12px; color: white; background: rgba(255,255,255,.035); cursor: pointer; }
+    .nav-toggle:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
+    .nav-toggle-lines, .nav-toggle-lines::before, .nav-toggle-lines::after { width: 19px; height: 1.5px; display: block; border-radius: 2px; background: currentColor; transition: transform 180ms ease, opacity 180ms ease; }
+    .nav-toggle-lines { position: relative; }
+    .nav-toggle-lines::before, .nav-toggle-lines::after { content: ""; position: absolute; left: 0; }
+    .nav-toggle-lines::before { top: -6px; }
+    .nav-toggle-lines::after { top: 6px; }
+    .nav-toggle[aria-expanded="true"] .nav-toggle-lines { background: transparent; }
+    .nav-toggle[aria-expanded="true"] .nav-toggle-lines::before { top: 0; transform: rotate(45deg); }
+    .nav-toggle[aria-expanded="true"] .nav-toggle-lines::after { top: 0; transform: rotate(-45deg); }
+
+    .mobile-menu { position: fixed; inset: 74px 0 0; overflow-y: auto; background: rgba(8,6,4,.97); backdrop-filter: blur(24px); }
+    .mobile-menu-inner { min-height: calc(100dvh - 74px); display: grid; align-content: center; gap: 8px; padding-block: 32px 70px; }
+    .mobile-menu a { display: flex; align-items: center; justify-content: space-between; min-height: 58px; padding: 0 18px; border: 1px solid rgba(255,255,255,.07); border-radius: 14px; color: #d7cbc0; background: rgba(255,255,255,.02); font-size: 1rem; font-weight: 750; }
+    .mobile-menu a::after { content: "↗"; color: var(--orange); }
+    .mobile-menu .mobile-cta { margin-top: 12px; color: #170c04; border-color: transparent; background: linear-gradient(135deg, var(--amber), var(--orange)); }
+    body.menu-open { overflow: hidden; }
+
+    .pointer-glow { position: fixed; z-index: 0; top: 0; left: 0; width: 360px; height: 360px; border-radius: 50%; pointer-events: none; opacity: 0; background: radial-gradient(circle, rgba(255,92,0,.075), transparent 67%); transform: translate3d(-500px,-500px,0); transition: opacity 250ms ease; will-change: transform; }
+    .pointer-glow.is-active { opacity: 1; }
+
+    .metrics { position: relative; z-index: 2; padding: 0 0 118px; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .metric-card { position: relative; overflow: hidden; min-height: 164px; padding: 25px; border: 1px solid rgba(255,255,255,.075); border-radius: 18px; background: linear-gradient(145deg, rgba(31,22,15,.78), rgba(13,10,8,.88)); }
+    .metric-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,120,20,.75), transparent); }
+    .metric-value { display: flex; align-items: flex-start; margin-bottom: 27px; color: transparent; background: linear-gradient(110deg, #ffd172, #ff5c00); -webkit-background-clip: text; background-clip: text; font: 850 clamp(2.2rem,4vw,3.45rem)/.9 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: -.08em; }
+    .metric-value sup { margin: 1px 0 0 5px; color: #76685d; font-size: .65rem; letter-spacing: .05em; }
+    .metric-card strong { display: block; margin-bottom: 5px; font-size: .82rem; }
+    .metric-card p { margin: 0; color: #756a61; font-size: .7rem; line-height: 1.5; }
+
+    .architecture { padding-top: 15px; }
+    .architecture-heading { display: flex; align-items: end; justify-content: space-between; gap: 45px; margin-bottom: 42px; }
+    .architecture-heading .section-heading { margin-bottom: 0; }
+    .architecture-note { max-width: 310px; color: #8e8176; font-size: .8rem; line-height: 1.65; }
+    .architecture-panel { position: relative; overflow: hidden; padding: clamp(27px,4vw,46px); border: 1px solid rgba(34,211,238,.16); border-radius: 28px; background: radial-gradient(circle at 50% 0%, rgba(34,211,238,.07), transparent 32rem), linear-gradient(145deg, #17110d, #0c0907); box-shadow: 0 30px 90px rgba(0,0,0,.2); }
+    .architecture-panel::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .13; background-image: linear-gradient(rgba(34,211,238,.11) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,238,.11) 1px,transparent 1px); background-size: 28px 28px; mask-image: linear-gradient(to bottom,#000,transparent 75%); -webkit-mask-image: linear-gradient(to bottom,#000,transparent 75%); }
+    .architecture-bar { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 35px; padding-bottom: 18px; border-bottom: 1px solid rgba(255,255,255,.065); }
+    .architecture-title { display: flex; align-items: center; gap: 10px; color: #c9bfb5; font: 750 .68rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .11em; text-transform: uppercase; }
+    .architecture-title::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #53e69d; box-shadow: 0 0 11px #53e69d; animation: pulse 1.8s ease-in-out infinite; }
+    .architecture-meta { color: #665e57; font: 650 .58rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; }
+    .architecture-flow { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 28px 1fr 28px 1fr 28px 1fr 28px 1fr; align-items: stretch; }
+    .architecture-node { min-width: 0; padding: 20px 15px; border: 1px solid rgba(255,255,255,.075); border-radius: 16px; background: rgba(255,255,255,.026); }
+    .architecture-node:nth-of-type(3) { border-color: rgba(34,211,238,.2); background: rgba(34,211,238,.035); }
+    .architecture-node:nth-of-type(5) { border-color: rgba(167,139,250,.2); background: rgba(167,139,250,.035); }
+    .node-index { color: #ff8b27; font: 750 .57rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; }
+    .architecture-node h3 { margin: 16px 0 13px; font-size: .86rem; letter-spacing: -.02em; }
+    .node-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+    .node-tags span { padding: 5px 7px; border: 1px solid rgba(255,255,255,.065); border-radius: 6px; color: #8e8379; background: rgba(0,0,0,.12); font: 600 .54rem ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .architecture-connector { display: grid; place-items: center; color: #ff6f10; font-size: .8rem; }
+    .architecture-connector::before { content: ""; width: 100%; height: 1px; background: linear-gradient(90deg,rgba(255,95,0,.15),rgba(255,95,0,.75),rgba(255,95,0,.15)); }
+    .architecture-foundation { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 26px; padding: 14px; border: 1px solid rgba(255,255,255,.06); border-radius: 12px; background: rgba(0,0,0,.13); }
+    .foundation-label { margin-right: 5px; color: #746a62; font: 700 .55rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .11em; text-transform: uppercase; }
+    .architecture-foundation span:not(.foundation-label) { color: #a69a90; font-size: .64rem; font-weight: 650; }
+    .architecture-foundation i { color: #514a45; font-style: normal; }
+
+    .js-ready .reveal { opacity: 0; transform: translateY(24px); transition: opacity 650ms cubic-bezier(.2,.7,.2,1), transform 650ms cubic-bezier(.2,.7,.2,1); transition-delay: calc(var(--reveal-order,0) * 70ms); }
+    .js-ready .reveal.is-visible { opacity: 1; transform: translateY(0); }
+
+    .spotlight-card::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0; background: radial-gradient(260px circle at var(--spot-x,50%) var(--spot-y,50%), rgba(255,118,25,.095), transparent 66%); transition: opacity 220ms ease; }
+    .spotlight-card:hover::after { opacity: 1; }
+    .spotlight-card > * { position: relative; z-index: 1; }
+
+    @media (max-width: 980px) {
+      .architecture-heading { display: block; }
+      .architecture-note { margin-top: 18px; }
+      .architecture-flow { grid-template-columns: 1fr; }
+      .architecture-connector { height: 28px; }
+      .architecture-connector::before { width: 1px; height: 100%; background: linear-gradient(rgba(255,95,0,.15),rgba(255,95,0,.75),rgba(255,95,0,.15)); }
+      .architecture-node { padding: 19px; }
+    }
+
+    @media (max-width: 900px) {
+      .nav-links { display: none; }
+      .nav-toggle { display: grid; }
+      .metrics-grid { grid-template-columns: repeat(2,1fr); }
+    }
+
+    @media (max-width: 600px) {
+      .mobile-menu { top: 66px; }
+      .mobile-menu-inner { min-height: calc(100dvh - 66px); }
+      .metrics { padding-bottom: 82px; }
+      .metric-card { min-height: 145px; padding: 21px; }
+      .architecture { padding-top: 0; }
+      .architecture-panel { padding: 21px; border-radius: 21px; }
+      .architecture-bar { align-items: flex-start; flex-direction: column; }
+      .architecture-foundation { justify-content: flex-start; }
+      .pointer-glow { display: none; }
+    }
+
     footer { padding: 40px 0 46px; border-top: 1px solid rgba(255,255,255,.06); color: #756a60; font-size: .8rem; }
     .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
     .footer-brand { color: #c3b7aa; font-weight: 800; }
@@ -462,9 +578,12 @@
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#top">Skip to content</a>
   <div class="noise" aria-hidden="true"></div>
+  <div class="pointer-glow" aria-hidden="true"></div>
 
-  <header>
+  <header id="site-header">
+    <div class="scroll-progress" aria-hidden="true"><span></span></div>
     <nav class="container" aria-label="Main navigation">
       <a class="brand" href="#top" aria-label="Code Init home">
         <img src="assets/code-init-logo.png" alt="Code Init logo">
@@ -473,10 +592,22 @@
       <div class="nav-links">
         <a href="#mission">Mission</a>
         <a href="#focus">Focus areas</a>
+        <a href="#architecture">Architecture</a>
         <a href="#method">Our method</a>
         <a class="nav-cta" href="login/">Start learning <span aria-hidden="true">→</span></a>
       </div>
+      <button class="nav-toggle" type="button" aria-label="Open navigation" aria-controls="mobile-menu" aria-expanded="false"><span class="nav-toggle-lines" aria-hidden="true"></span></button>
     </nav>
+    <div class="mobile-menu" id="mobile-menu" hidden>
+      <div class="container mobile-menu-inner">
+        <a href="#mission">Mission</a>
+        <a href="#focus">Focus areas</a>
+        <a href="#architecture">AI architecture</a>
+        <a href="#stack">Technology stack</a>
+        <a href="#method">Our method</a>
+        <a class="mobile-cta" href="login/">Start learning</a>
+      </div>
+    </div>
   </header>
 
   <main id="top">
@@ -549,6 +680,18 @@
       </div>
     </section>
 
+    <section class="metrics" aria-labelledby="metrics-title">
+      <div class="container">
+        <h2 id="metrics-title" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Code Init engineering model</h2>
+        <div class="metrics-grid">
+          <article class="metric-card"><div class="metric-value"><span data-count="3" data-pad="true">03</span><sup>CORE</sup></div><strong>Engineering disciplines</strong><p>Generative AI, Agentic AI, and FDE working as one system.</p></article>
+          <article class="metric-card"><div class="metric-value"><span data-count="9" data-pad="true">09</span><sup>STAGES</sup></div><strong>Production lifecycle</strong><p>From problem discovery and architecture to monitoring in production.</p></article>
+          <article class="metric-card"><div class="metric-value"><span data-count="12">12</span><sup>TOOLS</sup></div><strong>Modern technology stack</strong><p>Cloud, containers, models, retrieval, automation, and observability.</p></article>
+          <article class="metric-card"><div class="metric-value"><span data-count="1" data-pad="true">01</span><sup>GOAL</sup></div><strong>Real engineering outcomes</strong><p>Build reliable intelligent systems that work beyond the demo.</p></article>
+        </div>
+      </div>
+    </section>
+
     <section class="section section-dark" id="focus">
       <div class="container">
         <div class="pillars-head">
@@ -600,6 +743,30 @@
           <div class="workflow" aria-label="Forward Deployed Engineering workflow">
             <div class="workflow-step"><span>01</span><strong>Understand</strong></div><div class="workflow-step"><span>02</span><strong>Design</strong></div><div class="workflow-step"><span>03</span><strong>Build</strong></div><div class="workflow-step"><span>04</span><strong>Integrate</strong></div><div class="workflow-step"><span>05</span><strong>Deploy</strong></div><div class="workflow-step"><span>06</span><strong>Monitor</strong></div><div class="workflow-step"><span>07</span><strong>Improve</strong></div>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section architecture" id="architecture">
+      <div class="container">
+        <div class="architecture-heading">
+          <div><span class="section-kicker">Production architecture</span><h2 class="section-heading">See how an intelligent system <span class="gradient-text">fits together.</span></h2></div>
+          <p class="architecture-note">A production AI solution is not just a model. It is an engineered system with data, orchestration, security, evaluation, and operations.</p>
+        </div>
+        <div class="architecture-panel">
+          <div class="architecture-bar"><span class="architecture-title">Reference system / online</span><span class="architecture-meta">Idea → intelligence → outcome</span></div>
+          <div class="architecture-flow" aria-label="Production AI reference architecture">
+            <article class="architecture-node"><span class="node-index">LAYER 01</span><h3>Experience</h3><div class="node-tags"><span>Web</span><span>Mobile</span><span>API</span></div></article>
+            <span class="architecture-connector" aria-hidden="true"></span>
+            <article class="architecture-node"><span class="node-index">LAYER 02</span><h3>Agent Runtime</h3><div class="node-tags"><span>Reasoning</span><span>Tools</span><span>Memory</span></div></article>
+            <span class="architecture-connector" aria-hidden="true"></span>
+            <article class="architecture-node"><span class="node-index">LAYER 03</span><h3>Knowledge</h3><div class="node-tags"><span>RAG</span><span>Embeddings</span><span>Vector DB</span></div></article>
+            <span class="architecture-connector" aria-hidden="true"></span>
+            <article class="architecture-node"><span class="node-index">LAYER 04</span><h3>Intelligence</h3><div class="node-tags"><span>LLMs</span><span>Evaluation</span><span>Guardrails</span></div></article>
+            <span class="architecture-connector" aria-hidden="true"></span>
+            <article class="architecture-node"><span class="node-index">LAYER 05</span><h3>Platform</h3><div class="node-tags"><span>Cloud</span><span>Kubernetes</span><span>CI/CD</span></div></article>
+          </div>
+          <div class="architecture-foundation"><span class="foundation-label">Foundation controls</span><span>Security</span><i>•</i><span>Human oversight</span><i>•</i><span>Observability</span><i>•</i><span>Cost & performance</span><i>•</i><span>Continuous improvement</span></div>
         </div>
       </div>
     </section>
@@ -679,21 +846,145 @@
   </footer>
   <script>
     (() => {
-      const block = event => {
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const header = document.querySelector("#site-header");
+      const progress = document.querySelector(".scroll-progress span");
+      const navToggle = document.querySelector(".nav-toggle");
+      const mobileMenu = document.querySelector("#mobile-menu");
+      const pageMain = document.querySelector("main");
+      const pageFooter = document.querySelector("footer");
+      const pointerGlow = document.querySelector(".pointer-glow");
+      let scrollFrame = 0;
+
+      const updateScrollState = () => {
+        const scrollable = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
+        const ratio = Math.min(Math.max(window.scrollY / scrollable, 0), 1);
+        if (progress) progress.style.transform = `scaleX(${ratio})`;
+        if (header) header.dataset.scrolled = String(window.scrollY > 18);
+        scrollFrame = 0;
+      };
+
+      window.addEventListener("scroll", () => {
+        if (!scrollFrame) scrollFrame = window.requestAnimationFrame(updateScrollState);
+      }, { passive: true });
+      updateScrollState();
+
+      const setMenu = (open, restoreFocus = true) => {
+        if (!navToggle || !mobileMenu) return;
+        mobileMenu.hidden = !open;
+        navToggle.setAttribute("aria-expanded", String(open));
+        navToggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+        document.body.classList.toggle("menu-open", open);
+        for (const region of [pageMain, pageFooter]) {
+          if (!region) continue;
+          if (open) region.setAttribute("inert", "");
+          else region.removeAttribute("inert");
+        }
+        if (open) mobileMenu.querySelector("a")?.focus();
+        else if (restoreFocus) navToggle.focus();
+      };
+
+      navToggle?.addEventListener("click", () => setMenu(mobileMenu?.hidden ?? true));
+      mobileMenu?.querySelectorAll("a").forEach(link => link.addEventListener("click", () => setMenu(false, false)));
+      window.addEventListener("resize", () => {
+        if (window.innerWidth > 900 && mobileMenu && !mobileMenu.hidden) setMenu(false, false);
+      }, { passive: true });
+
+      const revealElements = [...document.querySelectorAll(".section-heading, .section-lead, .mission-grid > *, .metric-card, .pillar-card, .fde-panel, .stack-copy, .stack-item, .pipeline-step, .audience-card, .closing-panel, .architecture-heading > *, .architecture-panel")];
+      revealElements.forEach((element, index) => {
+        element.classList.add("reveal");
+        element.style.setProperty("--reveal-order", String(index % 4));
+      });
+      document.documentElement.classList.add("js-ready");
+
+      if (reducedMotion || !("IntersectionObserver" in window)) {
+        revealElements.forEach(element => element.classList.add("is-visible"));
+      } else {
+        const revealObserver = new IntersectionObserver(entries => {
+          entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add("is-visible");
+            revealObserver.unobserve(entry.target);
+          });
+        }, { threshold: .12, rootMargin: "0px 0px -7%" });
+        revealElements.forEach(element => revealObserver.observe(element));
+      }
+
+      const counters = [...document.querySelectorAll("[data-count]")];
+      const animateCounter = element => {
+        const target = Number(element.dataset.count);
+        const pad = element.dataset.pad === "true";
+        const duration = 1050;
+        const started = performance.now();
+        const tick = now => {
+          const progressValue = Math.min((now - started) / duration, 1);
+          const eased = 1 - Math.pow(1 - progressValue, 3);
+          const value = Math.round(target * eased);
+          element.textContent = pad ? String(value).padStart(2, "0") : String(value);
+          if (progressValue < 1) window.requestAnimationFrame(tick);
+        };
+        window.requestAnimationFrame(tick);
+      };
+
+      if (!reducedMotion && "IntersectionObserver" in window) {
+        const counterObserver = new IntersectionObserver(entries => {
+          entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            animateCounter(entry.target);
+            counterObserver.unobserve(entry.target);
+          });
+        }, { threshold: .55 });
+        counters.forEach(counter => counterObserver.observe(counter));
+      }
+
+      const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+      if (finePointer && !reducedMotion) {
+        const spotlightCards = document.querySelectorAll(".mission-panel, .pillar-card, .stack-item, .audience-card, .closing-panel, .architecture-panel, .metric-card");
+        spotlightCards.forEach(card => {
+          card.classList.add("spotlight-card");
+          card.addEventListener("pointermove", event => {
+            const rect = card.getBoundingClientRect();
+            card.style.setProperty("--spot-x", `${event.clientX - rect.left}px`);
+            card.style.setProperty("--spot-y", `${event.clientY - rect.top}px`);
+          }, { passive: true });
+        });
+
+        let pointerFrame = 0;
+        let pointerX = -500;
+        let pointerY = -500;
+        window.addEventListener("pointermove", event => {
+          pointerX = event.clientX;
+          pointerY = event.clientY;
+          pointerGlow?.classList.add("is-active");
+          if (pointerFrame) return;
+          pointerFrame = window.requestAnimationFrame(() => {
+            if (pointerGlow) pointerGlow.style.transform = `translate3d(${pointerX - 180}px, ${pointerY - 180}px, 0)`;
+            pointerFrame = 0;
+          });
+        }, { passive: true });
+      }
+
+      const blockInspectionShortcut = event => {
         const key = event.key.toLowerCase();
         const modifier = event.ctrlKey || event.metaKey;
         const viewSource = modifier && !event.shiftKey && !event.altKey && key === "u";
         const commonDevTools = modifier && event.shiftKey && ["i", "j", "c", "k"].includes(key);
         const macDevTools = event.metaKey && event.altKey && ["i", "j", "c", "u"].includes(key);
-
         if (key === "f12" || viewSource || commonDevTools || macDevTools) {
           event.preventDefault();
           event.stopImmediatePropagation();
         }
       };
 
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && mobileMenu && !mobileMenu.hidden) {
+          event.preventDefault();
+          setMenu(false);
+          return;
+        }
+        blockInspectionShortcut(event);
+      }, { capture: true });
       document.addEventListener("contextmenu", event => event.preventDefault(), { capture: true });
-      document.addEventListener("keydown", block, { capture: true });
     })();
   </script>
 </body>
