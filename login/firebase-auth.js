@@ -153,11 +153,11 @@ const messageForAuthError = (error) => {
   }
 };
 
-const redirectToHome = () => {
+const redirectToDashboard = () => {
   if (redirectScheduled) return;
   redirectScheduled = true;
-  setStatus("Signed in. Redirecting…", "success");
-  window.setTimeout(() => window.location.assign("../"), 650);
+  setStatus("Signed in. Opening your dashboard…", "success");
+  window.setTimeout(() => window.location.assign("../dashboard/"), 650);
 };
 
 if (rememberInput) {
@@ -188,7 +188,7 @@ form?.addEventListener("submit", async (event) => {
       : browserSessionPersistence;
     await setPersistence(auth, persistence);
     await signInWithEmailAndPassword(auth, email, password);
-    redirectToHome();
+    redirectToDashboard();
   } catch (error) {
     setStatus(messageForAuthError(error), "error");
   } finally {
@@ -244,7 +244,7 @@ resetForm?.addEventListener("submit", async (event) => {
 });
 
 onAuthStateChanged(auth, (user) => {
-  if (user) redirectToHome();
+  if (user) redirectToDashboard();
 });
 
 const blockInspectionShortcut = (event) => {
