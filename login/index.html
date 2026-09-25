@@ -191,6 +191,154 @@
       color: #c8f7d5;
     }
 
+    body.modal-open {
+      overflow: hidden;
+    }
+
+    .reset-modal[hidden] {
+      display: none;
+    }
+
+    .reset-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(12px);
+    }
+
+    .reset-dialog {
+      position: relative;
+      width: min(100%, 430px);
+      padding: 34px;
+      border: 2px solid var(--primary-color);
+      border-radius: 18px;
+      color: var(--second-color);
+      background: rgba(15, 15, 15, 0.92);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+    }
+
+    .reset-close {
+      position: absolute;
+      top: 13px;
+      right: 13px;
+      width: 36px;
+      height: 36px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 50%;
+      color: var(--second-color);
+      background: transparent;
+      font-size: 24px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .reset-close:hover,
+    .reset-close:focus-visible {
+      color: var(--black-color);
+      background: var(--primary-color);
+      outline: none;
+    }
+
+    .reset-kicker {
+      display: block;
+      margin-bottom: 9px;
+      color: var(--primary-color);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .reset-dialog h2 {
+      margin-bottom: 8px;
+      font-size: 28px;
+    }
+
+    .reset-description {
+      margin-bottom: 24px;
+      color: #c9c9c9;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .reset-label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .reset-input {
+      width: 100%;
+      height: 50px;
+      padding: 0 16px;
+      border: 2px solid var(--primary-color);
+      border-radius: 25px;
+      outline: none;
+      color: var(--second-color);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .reset-input:focus {
+      box-shadow: 0 0 0 4px rgba(198, 195, 195, 0.16);
+    }
+
+    .reset-status {
+      min-height: 19px;
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .reset-status[data-state="error"] {
+      color: #ffd2cc;
+    }
+
+    .reset-status[data-state="success"] {
+      color: #c8f7d5;
+    }
+
+    .reset-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .reset-button {
+      height: 46px;
+      border: 1px solid var(--primary-color);
+      border-radius: 24px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .reset-cancel {
+      color: var(--second-color);
+      background: transparent;
+    }
+
+    .reset-submit {
+      color: var(--black-color);
+      background: var(--primary-color);
+    }
+
+    .reset-button:hover,
+    .reset-button:focus-visible {
+      filter: brightness(1.1);
+      outline: 2px solid var(--second-color);
+      outline-offset: 2px;
+    }
+
+    .reset-button:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
     @media only screen and (max-width: 564px) {
       .wrapper {
         padding: 20px;
@@ -238,6 +386,24 @@
       </div>
 
       <p id="auth-status" class="auth-status" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+
+  <div class="reset-modal" id="reset-modal" hidden>
+    <form class="reset-dialog" id="reset-form" role="dialog" aria-modal="true" aria-labelledby="reset-title" aria-describedby="reset-description reset-status" novalidate>
+      <button class="reset-close" type="button" aria-label="Close password reset">&times;</button>
+      <span class="reset-kicker">Account recovery</span>
+      <h2 id="reset-title">Reset password</h2>
+      <p class="reset-description" id="reset-description">Enter your account email and we will send you a secure Firebase reset link.</p>
+
+      <label class="reset-label" for="reset-email">Email address</label>
+      <input class="reset-input" type="email" id="reset-email" name="reset-email" autocomplete="email" inputmode="email" required>
+      <p class="reset-status" id="reset-status" role="status" aria-live="polite"></p>
+
+      <div class="reset-actions">
+        <button class="reset-button reset-cancel" type="button">Cancel</button>
+        <button class="reset-button reset-submit" type="submit">Send reset link</button>
+      </div>
     </form>
   </div>
 

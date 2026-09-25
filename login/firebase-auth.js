@@ -37,14 +37,77 @@ const rememberInput = document.querySelector("#remember");
 const submitInput = form?.querySelector('.input-submit[type="submit"]');
 const forgotLink = document.querySelector("#forgot-password");
 const status = document.querySelector("#auth-status");
+const pageWrapper = document.querySelector(".wrapper");
+const resetModal = document.querySelector("#reset-modal");
+const resetForm = document.querySelector("#reset-form");
+const resetEmailInput = document.querySelector("#reset-email");
+const resetStatus = document.querySelector("#reset-status");
+const resetCloseButton = document.querySelector(".reset-close");
+const resetCancelButton = document.querySelector(".reset-cancel");
+const resetSubmitButton = document.querySelector(".reset-submit");
 const rememberPreferenceKey = "codeInitRememberSession";
 const defaultSubmitLabel = submitInput?.value || "Login";
+const defaultResetLabel = resetSubmitButton?.textContent || "Send reset link";
 let redirectScheduled = false;
+let lastFocusedElement = null;
 
 const setStatus = (message = "", state = "") => {
   if (!status) return;
   status.textContent = message;
   status.dataset.state = state;
+};
+
+const setResetStatus = (message = "", state = "") => {
+  if (!resetStatus) return;
+  resetStatus.textContent = message;
+  resetStatus.dataset.state = state;
+};
+
+const openResetModal = () => {
+  if (!resetModal || !resetEmailInput) return;
+  lastFocusedElement = document.activeElement;
+  resetEmailInput.value = emailInput?.value.trim() || "";
+  setResetStatus();
+  resetModal.hidden = false;
+  pageWrapper?.setAttribute("inert", "");
+  document.body.classList.add("modal-open");
+  resetEmailInput.focus();
+  resetEmailInput.select();
+};
+
+const closeResetModal = () => {
+  if (!resetModal) return;
+  resetModal.hidden = true;
+  resetForm?.reset();
+  setResetStatus();
+  pageWrapper?.removeAttribute("inert");
+  document.body.classList.remove("modal-open");
+  lastFocusedElement?.focus();
+  lastFocusedElement = null;
+};
+
+const handleModalKeydown = (event) => {
+  if (!resetModal || resetModal.hidden) return;
+
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closeResetModal();
+    return;
+  }
+
+  if (event.key !== "Tab") return;
+  const focusable = [...resetModal.querySelectorAll("button:not([disabled]), input:not([disabled])")];
+  if (!focusable.length) return;
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
 };
 
 const readRememberPreference = () => {
@@ -133,31 +196,45 @@ form?.addEventListener("submit", async (event) => {
   }
 });
 
-forgotLink?.addEventListener("click", async (event) => {
+forgotLink?.addEventListener("click", (event) => {
   event.preventDefault();
-  const currentEmail = emailInput?.value.trim() || "";
-  const enteredEmail = window.prompt(
-    "Enter your email address to reset your password:",
-    currentEmail,
-  );
+  openResetModal();
+});
 
-  if (enteredEmail === null) return;
+resetCloseButton?.addEventListener("click", closeResetModal);
+resetCancelButton?.addEventListener("click", closeResetModal);
+resetModal?.addEventListener("click", (event) => {
+  if (event.target === resetModal) closeResetModal();
+});
+document.addEventListener("keydown", handleModalKeydown);
 
-  const email = enteredEmail.trim();
+resetForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!resetEmailInput || !resetSubmitButton) return;
+
+  const email = resetEmailInput.value.trim();
   const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   if (!isValidEmail) {
-    setStatus("Enter a valid email address.", "error");
-    emailInput?.focus();
+    setResetStatus("Enter a valid email address.", "error");
+    resetEmailInput.focus();
     return;
   }
 
-  if (emailInput) emailInput.value = email;
-  setStatus("Sending password reset email…", "pending");
+  resetSubmitButton.disabled = true;
+  resetSubmitButton.textContent = "Sending…";
+  resetForm.setAttribute("aria-busy", "true");
+  setResetStatus("Sending password reset email…", "pending");
+
   try {
     await sendPasswordResetEmail(auth, email);
-    setStatus("Password reset email sent. Check your inbox.", "success");
+    if (emailInput) emailInput.value = email;
+    setResetStatus("Password reset email sent. Check your inbox.", "success");
   } catch (error) {
-    setStatus(messageForAuthError(error), "error");
+    setResetStatus(messageForAuthError(error), "error");
+  } finally {
+    resetSubmitButton.disabled = false;
+    resetSubmitButton.textContent = defaultResetLabel;
+    resetForm.removeAttribute("aria-busy");
   }
 });
 
