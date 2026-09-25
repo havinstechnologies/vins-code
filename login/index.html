@@ -23,6 +23,7 @@
     }
 
     body {
+      background-color: #111111;
       background-image: url("https://www.microsoft.com/insidetrack/blog/uploads/prod/2026/09/10900-Hero_image.jpg");
       background-position: center;
       background-size: cover;
@@ -166,6 +167,30 @@
       background: var(--second-color);
     }
 
+    .input-submit:disabled {
+      opacity: 0.72;
+      cursor: wait;
+    }
+
+    .auth-status {
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    .auth-status:empty {
+      display: none;
+    }
+
+    .auth-status[data-state="error"] {
+      color: #ffd2cc;
+    }
+
+    .auth-status[data-state="success"] {
+      color: #c8f7d5;
+    }
+
     @media only screen and (max-width: 564px) {
       .wrapper {
         padding: 20px;
@@ -185,9 +210,9 @@
         <span>Login</span>
       </div>
 
-      <label for="user" class="label">Username</label>
+      <label for="user" class="label">Email</label>
       <div class="input_box">
-        <input type="text" id="user" name="username" class="input-field" autocomplete="username" required>
+        <input type="email" id="user" name="email" class="input-field" autocomplete="email" inputmode="email" required>
         <i class="bx bx-user icon" aria-hidden="true"></i>
       </div>
 
@@ -204,7 +229,7 @@
         </div>
 
         <div class="forgot">
-          <a href="#">Forgot password?</a>
+          <a href="#" id="forgot-password">Forgot password?</a>
         </div>
       </div>
 
@@ -212,50 +237,11 @@
         <input type="submit" class="input-submit" value="Login">
       </div>
 
+      <p id="auth-status" class="auth-status" role="status" aria-live="polite"></p>
     </form>
   </div>
 
-  <script>
-    (() => {
-      const storageKey = "codeInitRememberedUsername";
-      const form = document.querySelector(".login_box");
-      const username = document.querySelector("#user");
-      const remember = document.querySelector("#remember");
-
-      const readUsername = () => {
-        try {
-          return window.localStorage.getItem(storageKey) || "";
-        } catch {
-          return "";
-        }
-      };
-
-      const syncRememberedUsername = () => {
-        try {
-          const value = username.value.trim();
-          if (remember.checked && value) {
-            window.localStorage.setItem(storageKey, value);
-          } else {
-            window.localStorage.removeItem(storageKey);
-          }
-        } catch {
-          // Continue normally when browser storage is unavailable.
-        }
-      };
-
-      const savedUsername = readUsername();
-      if (savedUsername) {
-        username.value = savedUsername;
-        remember.checked = true;
-      }
-
-      remember.addEventListener("change", syncRememberedUsername);
-      username.addEventListener("input", () => {
-        if (remember.checked) syncRememberedUsername();
-      });
-      form.addEventListener("submit", syncRememberedUsername);
-    })();
-  </script>
+  <script type="module" src="firebase-auth.js"></script>
 </body>
 
 </html>
