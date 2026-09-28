@@ -154,26 +154,22 @@
           <button class="logout" id="logout" type="button">Sign out</button>
         </div>
       </nav>
+      <div class="workspace-nav-shell">
+        <nav class="container workspace-top-nav" aria-label="Dashboard pages">
+          <a class="workspace-top-link" href="#overview" data-workspace-link aria-current="page"><span class="workspace-top-icon" aria-hidden="true">▦</span><span>Dashboard</span></a>
+          <a class="workspace-top-link" href="#tasks" data-workspace-link><span class="workspace-top-icon" aria-hidden="true">✓</span><span>Tasks</span></a>
+          <a class="workspace-top-link" href="#practice" data-workspace-link><span class="workspace-top-icon" aria-hidden="true">◇</span><span>Practice</span></a>
+          <a class="workspace-top-link" href="#my-courses" data-workspace-link><span class="workspace-top-icon" aria-hidden="true">▤</span><span>My Courses</span></a>
+          <a class="workspace-top-link" href="#notes" data-workspace-link><span class="workspace-top-icon" aria-hidden="true">✎</span><span>Notes</span></a>
+          <a class="workspace-top-link" href="#games" data-workspace-link><span class="workspace-top-icon" aria-hidden="true">◈</span><span>Games</span></a>
+          <a class="workspace-top-link" href="#tracks" data-workspace-link><span class="workspace-top-icon" aria-hidden="true">↗</span><span>Learn</span></a>
+          <a class="workspace-top-link" href="#activity" data-workspace-link><span class="workspace-top-icon" aria-hidden="true">◌</span><span>Activity</span></a>
+        </nav>
+      </div>
     </header>
 
     <main id="main-content" tabindex="-1">
-      <div class="container dashboard-layout">
-        <aside class="dashboard-sidebar" aria-label="Workspace navigation">
-          <p class="sidebar-title">Dashboard</p>
-          <nav class="sidebar-nav" aria-label="Dashboard pages">
-            <a class="sidebar-link" href="#overview" data-sidebar-link aria-current="page"><span class="sidebar-icon" aria-hidden="true">▦</span><span>Dashboard</span></a>
-            <a class="sidebar-link" href="#tasks" data-sidebar-link><span class="sidebar-icon" aria-hidden="true">✓</span><span>Tasks</span></a>
-            <a class="sidebar-link" href="#practice" data-sidebar-link><span class="sidebar-icon" aria-hidden="true">◇</span><span>Practice</span></a>
-            <a class="sidebar-link" href="#my-courses" data-sidebar-link><span class="sidebar-icon" aria-hidden="true">▤</span><span>My Courses</span></a>
-            <a class="sidebar-link" href="#notes" data-sidebar-link><span class="sidebar-icon" aria-hidden="true">✎</span><span>Notes</span></a>
-            <a class="sidebar-link" href="#games" data-sidebar-link><span class="sidebar-icon" aria-hidden="true">◈</span><span>Games</span></a>
-            <a class="sidebar-link sidebar-link-spaced" href="#tracks" data-sidebar-link><span class="sidebar-icon" aria-hidden="true">↗</span><span>Learn</span></a>
-            <a class="sidebar-link" href="#activity" data-sidebar-link><span class="sidebar-icon" aria-hidden="true">◌</span><span>Activity</span></a>
-          </nav>
-          <div class="sidebar-footer"><span class="live-dot" aria-hidden="true"></span><span>Workspace online</span></div>
-        </aside>
-
-        <div class="dashboard-content">
+      <div class="container">
         <section class="welcome" id="overview" aria-labelledby="dashboard-title">
           <div class="welcome-copy">
             <span class="eyebrow" id="greeting-label">Your learning workspace</span>
@@ -265,7 +261,6 @@
           <a class="action-link" href="../#architecture">Open architecture <span aria-hidden="true">↗</span></a>
         </section>
         <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
-        </div>
       </div>
     </main>
 

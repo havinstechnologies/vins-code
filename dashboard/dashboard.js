@@ -61,7 +61,7 @@ const quickNote = document.querySelector("#quick-note");
 const saveNoteButton = document.querySelector("#save-note");
 const noteStatus = document.querySelector("#note-status");
 const noteCount = document.querySelector("#note-count");
-const sidebarLinks = [...document.querySelectorAll("[data-sidebar-link]")];
+const workspaceNavigationLinks = [...document.querySelectorAll("[data-workspace-link]")];
 
 const setGateError = (message) => {
   document.body.dataset.auth = "error";
@@ -109,9 +109,9 @@ const saveQuickNote = () => {
   }
 };
 
-const syncSidebarNavigation = () => {
+const syncWorkspaceNavigation = () => {
   const activeHash = window.location.hash || "#overview";
-  sidebarLinks.forEach((link) => {
+  workspaceNavigationLinks.forEach((link) => {
     if (link.getAttribute("href") === activeHash) {
       link.setAttribute("aria-current", "page");
     } else {
@@ -188,7 +188,7 @@ const personalizeWorkspace = () => {
   }
 
   loadQuickNote();
-  syncSidebarNavigation();
+  syncWorkspaceNavigation();
   const savedFocus = readFocusPreference();
   if (savedFocus) renderFocus(savedFocus);
 };
@@ -207,7 +207,7 @@ quickNote?.addEventListener("input", () => {
   if (noteStatus) noteStatus.textContent = "Unsaved changes";
 });
 saveNoteButton?.addEventListener("click", saveQuickNote);
-window.addEventListener("hashchange", syncSidebarNavigation);
+window.addEventListener("hashchange", syncWorkspaceNavigation);
 
 onAuthStateChanged(
   auth,
