@@ -575,6 +575,226 @@
       .card { padding: 25px; }
       .footer-inner { align-items: flex-start; flex-direction: column; }
     }
+
+
+    /* Advanced hero motion — root landing page only */
+    .hero {
+      --hero-shift-x: 0px;
+      --hero-shift-y: 0px;
+      --hero-field-x: 0px;
+      --hero-field-y: 0px;
+      --hero-tilt-x: 0deg;
+      --hero-tilt-y: 0deg;
+      --hero-scroll-visual: 0px;
+      --hero-scroll-copy: 0px;
+      --hero-scroll-opacity: 1;
+      isolation: isolate;
+      overflow: clip;
+    }
+    .hero > .container { position: relative; z-index: 2; }
+    .hero-content {
+      opacity: var(--hero-scroll-opacity);
+      transform: translate3d(0,var(--hero-scroll-copy),0);
+    }
+    .hero-motion {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      contain: layout paint;
+      transform: translate3d(var(--hero-field-x),var(--hero-field-y),0);
+      will-change: transform;
+    }
+    .hero-aurora {
+      position: absolute;
+      display: block;
+      width: clamp(320px,42vw,680px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      opacity: .2;
+      filter: blur(64px);
+      mix-blend-mode: screen;
+    }
+    .hero-aurora-one {
+      top: -18%;
+      right: 4%;
+      background: radial-gradient(circle,rgba(255,92,0,.68),rgba(255,92,0,.08) 52%,transparent 72%);
+      animation: heroAuroraOne 12s ease-in-out infinite alternate;
+    }
+    .hero-aurora-two {
+      left: -15%;
+      bottom: -28%;
+      opacity: .12;
+      background: radial-gradient(circle,rgba(255,176,0,.48),rgba(255,92,0,.05) 54%,transparent 72%);
+      animation: heroAuroraTwo 16s ease-in-out infinite alternate;
+    }
+    .hero-aurora-three {
+      top: 35%;
+      right: 28%;
+      width: clamp(220px,28vw,430px);
+      opacity: .1;
+      background: radial-gradient(circle,rgba(34,211,238,.5),rgba(34,211,238,.04) 56%,transparent 74%);
+      animation: heroAuroraThree 14s ease-in-out infinite alternate;
+    }
+    .hero-motion-grid {
+      position: absolute;
+      inset: -28%;
+      opacity: .16;
+      background-image:
+        linear-gradient(rgba(255,128,28,.14) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(255,128,28,.14) 1px,transparent 1px);
+      background-size: 58px 58px;
+      mask-image: radial-gradient(ellipse at 72% 43%,#000 2%,transparent 58%);
+      -webkit-mask-image: radial-gradient(ellipse at 72% 43%,#000 2%,transparent 58%);
+      transform: perspective(700px) rotateX(63deg) rotateZ(-9deg) translate3d(3%,0,0);
+      transform-origin: center;
+      animation: heroGridDrift 18s linear infinite;
+    }
+    .hero-beam {
+      position: absolute;
+      top: 27%;
+      left: -35%;
+      width: 68%;
+      height: 1px;
+      opacity: 0;
+      background: linear-gradient(90deg,transparent,rgba(255,188,100,.1),rgba(255,115,24,.85),rgba(34,211,238,.2),transparent);
+      box-shadow: 0 0 24px rgba(255,92,0,.36);
+      transform: rotate(-19deg) translate3d(-35%,0,0);
+      animation: heroBeamSweep 8s cubic-bezier(.2,.65,.25,1) infinite 1.8s;
+    }
+    .hero-particle {
+      --particle-size: 3px;
+      --particle-distance: -38px;
+      position: absolute;
+      left: var(--particle-x);
+      top: var(--particle-y);
+      width: var(--particle-size);
+      height: var(--particle-size);
+      border-radius: 50%;
+      opacity: 0;
+      background: var(--particle-color,var(--orange));
+      box-shadow: 0 0 12px 2px color-mix(in srgb,var(--particle-color,var(--orange)) 62%,transparent);
+      animation: heroParticleRise var(--particle-duration,7s) ease-in-out infinite var(--particle-delay,0s);
+    }
+    .hero::before {
+      animation: heroHaloOrbit 18s ease-in-out infinite alternate;
+      will-change: transform,opacity;
+    }
+    .ecosystem {
+      transform-style: preserve-3d;
+      transform: translate3d(calc(-34px + var(--hero-shift-x)),calc(var(--hero-shift-y) + var(--hero-scroll-visual)),0) rotateX(var(--hero-tilt-x)) rotateY(var(--hero-tilt-y));
+      transition: transform 320ms cubic-bezier(.2,.75,.25,1);
+      will-change: transform;
+    }
+    .hero-scroll-cue {
+      position: absolute;
+      z-index: 3;
+      left: 50%;
+      bottom: 22px;
+      display: grid;
+      justify-items: center;
+      gap: 8px;
+      color: #766a60;
+      font: 750 .52rem ui-monospace,SFMono-Regular,Menlo,monospace;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      transform: translateX(-50%);
+    }
+    .hero-scroll-cue i {
+      position: relative;
+      width: 1px;
+      height: 30px;
+      overflow: hidden;
+      background: rgba(255,255,255,.1);
+    }
+    .hero-scroll-cue i::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to bottom,transparent,var(--orange),transparent);
+      transform: translateY(-100%);
+      animation: heroScrollSignal 2s ease-in-out infinite;
+    }
+    .js-ready .hero:not(.is-ready) .hero-content > * { opacity: 0; transform: translate3d(0,24px,0); }
+    .js-ready .hero.is-ready .hero-content > * { animation: heroContentReveal .78s cubic-bezier(.18,.78,.25,1) both; }
+    .js-ready .hero.is-ready .hero-content > :nth-child(1) { animation-delay: .08s; }
+    .js-ready .hero.is-ready .hero-content > :nth-child(2) { animation-delay: .16s; }
+    .js-ready .hero.is-ready .hero-content > :nth-child(3) { animation-delay: .26s; }
+    .js-ready .hero.is-ready .hero-content > :nth-child(4) { animation-delay: .36s; }
+    .js-ready .hero.is-ready .hero-content > :nth-child(5) { animation-delay: .46s; }
+    .js-ready .hero:not(.is-ready) .visual { opacity: 0; transform: translate3d(28px,18px,0) scale(.94); }
+    .js-ready .hero.is-ready .visual { animation: heroVisualReveal 1.05s cubic-bezier(.16,.76,.22,1) .18s both; }
+
+    @keyframes heroContentReveal {
+      from { opacity: 0; transform: translate3d(0,24px,0); }
+      to { opacity: 1; transform: translate3d(0,0,0); }
+    }
+    @keyframes heroVisualReveal {
+      from { opacity: 0; transform: translate3d(28px,18px,0) scale(.94); }
+      to { opacity: 1; transform: translate3d(0,0,0) scale(1); }
+    }
+    @keyframes heroAuroraOne {
+      from { opacity: .13; transform: translate3d(-5%,2%,0) scale(.9); }
+      to { opacity: .25; transform: translate3d(7%,-4%,0) scale(1.12); }
+    }
+    @keyframes heroAuroraTwo {
+      from { transform: translate3d(-4%,5%,0) scale(.92); }
+      to { transform: translate3d(9%,-6%,0) scale(1.08); }
+    }
+    @keyframes heroAuroraThree {
+      from { opacity: .06; transform: translate3d(8%,-5%,0) scale(.88); }
+      to { opacity: .14; transform: translate3d(-8%,9%,0) scale(1.1); }
+    }
+    @keyframes heroGridDrift {
+      from { transform: perspective(700px) rotateX(63deg) rotateZ(-9deg) translate3d(3%,0,0); }
+      to { transform: perspective(700px) rotateX(63deg) rotateZ(-9deg) translate3d(-3%,4%,0); }
+    }
+    @keyframes heroBeamSweep {
+      0%,15% { opacity: 0; transform: rotate(-19deg) translate3d(-35%,0,0); }
+      34%,56% { opacity: .72; }
+      75%,100% { opacity: 0; transform: rotate(-19deg) translate3d(235%,0,0); }
+    }
+    @keyframes heroParticleRise {
+      0%,100% { opacity: 0; transform: translate3d(0,12px,0) scale(.65); }
+      20% { opacity: .75; }
+      70% { opacity: .3; }
+      82% { opacity: 0; transform: translate3d(0,var(--particle-distance),0) scale(1.15); }
+    }
+    @keyframes heroHaloOrbit {
+      from { opacity: .58; transform: rotate(-7deg) scale(.94); }
+      to { opacity: 1; transform: rotate(8deg) scale(1.06); }
+    }
+    @keyframes heroScrollSignal {
+      0% { opacity: 0; transform: translateY(-100%); }
+      30%,65% { opacity: 1; }
+      100% { opacity: 0; transform: translateY(100%); }
+    }
+
+    @media (max-width: 900px) {
+      .ecosystem { transform: translate3d(var(--hero-shift-x),calc(var(--hero-shift-y) + var(--hero-scroll-visual)),0) rotateX(var(--hero-tilt-x)) rotateY(var(--hero-tilt-y)); }
+      .hero-scroll-cue { display: none; }
+      .hero-aurora { filter: blur(52px); }
+      .hero-motion-grid { opacity: .1; }
+    }
+    @media (max-width: 600px) {
+      .hero-aurora { width: 390px; filter: blur(48px); }
+      .hero-aurora-two,.hero-beam { display: none; }
+      .hero-motion-grid { opacity: .075; }
+      .hero-particle:nth-of-type(even) { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hero-motion,.hero-scroll-cue { display: none; }
+      .hero-content { opacity: 1; transform: none; will-change: auto; }
+      .ecosystem { transform: translateX(-34px); transition: none; will-change: auto; }
+      .js-ready .hero:not(.is-ready) .hero-content > *,
+      .js-ready .hero.is-ready .hero-content > *,
+      .js-ready .hero:not(.is-ready) .visual,
+      .js-ready .hero.is-ready .visual { opacity: 1; transform: none; animation: none; }
+    }
+    @media (max-width: 900px) and (prefers-reduced-motion: reduce) {
+      .ecosystem { transform: none; }
+    }
   </style>
 </head>
 <body>
@@ -612,6 +832,19 @@
 
   <main id="top">
     <section class="hero" id="about">
+      <div class="hero-motion" aria-hidden="true">
+        <span class="hero-aurora hero-aurora-one"></span>
+        <span class="hero-aurora hero-aurora-two"></span>
+        <span class="hero-aurora hero-aurora-three"></span>
+        <span class="hero-motion-grid"></span>
+        <span class="hero-beam"></span>
+        <span class="hero-particle" style="--particle-x:9%;--particle-y:29%;--particle-duration:7.2s;--particle-delay:-2s;--particle-color:#ff8a24"></span>
+        <span class="hero-particle" style="--particle-x:22%;--particle-y:76%;--particle-duration:8.5s;--particle-delay:-5s;--particle-size:2px;--particle-color:#ffb000"></span>
+        <span class="hero-particle" style="--particle-x:47%;--particle-y:18%;--particle-duration:6.8s;--particle-delay:-3.4s;--particle-color:#22d3ee"></span>
+        <span class="hero-particle" style="--particle-x:63%;--particle-y:82%;--particle-duration:9s;--particle-delay:-6s;--particle-size:4px;--particle-color:#ff5c00"></span>
+        <span class="hero-particle" style="--particle-x:79%;--particle-y:24%;--particle-duration:7.8s;--particle-delay:-1.3s;--particle-size:2px;--particle-color:#ffcf68"></span>
+        <span class="hero-particle" style="--particle-x:92%;--particle-y:66%;--particle-duration:8.2s;--particle-delay:-4.7s;--particle-color:#22d3ee"></span>
+      </div>
       <div class="container hero-grid">
         <div class="hero-content">
           <span class="eyebrow">Generative AI • Agentic AI • FDE</span>
@@ -654,6 +887,7 @@
           </div>
         </div>
       </div>
+      <a class="hero-scroll-cue" href="#mission"><span>Explore</span><i aria-hidden="true"></i></a>
     </section>
 
     <section class="strip" aria-label="Code Init core disciplines">
@@ -854,6 +1088,7 @@
       const pageMain = document.querySelector("main");
       const pageFooter = document.querySelector("footer");
       const pointerGlow = document.querySelector(".pointer-glow");
+      const hero = document.querySelector(".hero");
       let scrollFrame = 0;
 
       const updateScrollState = () => {
@@ -861,6 +1096,12 @@
         const ratio = Math.min(Math.max(window.scrollY / scrollable, 0), 1);
         if (progress) progress.style.transform = `scaleX(${ratio})`;
         if (header) header.dataset.scrolled = String(window.scrollY > 18);
+        if (hero && !reducedMotion) {
+          const heroProgress = Math.min(Math.max(window.scrollY / Math.max(window.innerHeight,1),0),1);
+          hero.style.setProperty("--hero-scroll-visual", `${heroProgress * 34}px`);
+          hero.style.setProperty("--hero-scroll-copy", `${heroProgress * 18}px`);
+          hero.style.setProperty("--hero-scroll-opacity", String(1 - heroProgress * .28));
+        }
         scrollFrame = 0;
       };
 
@@ -896,6 +1137,10 @@
         element.style.setProperty("--reveal-order", String(index % 4));
       });
       document.documentElement.classList.add("js-ready");
+      if (hero) {
+        if (reducedMotion) hero.classList.add("is-ready");
+        else window.requestAnimationFrame(() => window.requestAnimationFrame(() => hero.classList.add("is-ready")));
+      }
 
       if (reducedMotion || !("IntersectionObserver" in window)) {
         revealElements.forEach(element => element.classList.add("is-visible"));
@@ -939,6 +1184,31 @@
 
       const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
       if (finePointer && !reducedMotion) {
+        let heroMotionFrame = 0;
+        let heroPointerX = 0;
+        let heroPointerY = 0;
+        const updateHeroPointer = () => {
+          if (!hero) return;
+          hero.style.setProperty("--hero-shift-x", `${heroPointerX * 12}px`);
+          hero.style.setProperty("--hero-shift-y", `${heroPointerY * 9}px`);
+          hero.style.setProperty("--hero-field-x", `${heroPointerX * -5}px`);
+          hero.style.setProperty("--hero-field-y", `${heroPointerY * -4}px`);
+          hero.style.setProperty("--hero-tilt-x", `${heroPointerY * -3.5}deg`);
+          hero.style.setProperty("--hero-tilt-y", `${heroPointerX * 5}deg`);
+          heroMotionFrame = 0;
+        };
+        hero?.addEventListener("pointermove", event => {
+          const rect = hero.getBoundingClientRect();
+          heroPointerX = Math.min(Math.max((event.clientX - rect.left) / rect.width,-.5),1.5) - .5;
+          heroPointerY = Math.min(Math.max((event.clientY - rect.top) / rect.height,-.5),1.5) - .5;
+          if (!heroMotionFrame) heroMotionFrame = window.requestAnimationFrame(updateHeroPointer);
+        }, { passive: true });
+        hero?.addEventListener("pointerleave", () => {
+          heroPointerX = 0;
+          heroPointerY = 0;
+          if (!heroMotionFrame) heroMotionFrame = window.requestAnimationFrame(updateHeroPointer);
+        }, { passive: true });
+
         const spotlightCards = document.querySelectorAll(".mission-panel, .pillar-card, .stack-item, .audience-card, .closing-panel, .architecture-panel, .metric-card");
         spotlightCards.forEach(card => {
           card.classList.add("spotlight-card");
