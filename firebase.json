@@ -22,5 +22,17 @@
       "enabled": false
     },
     "singleProjectMode": true
+  },
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "firestore.rules",
+      "storage.rules",
+      "**/node_modules/**"
+    ],
+    "cleanUrls": false,
+    "appAssociation": "NONE"
   }
 }
