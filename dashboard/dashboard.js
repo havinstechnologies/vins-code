@@ -269,6 +269,7 @@ const renderStats = () => {
   set("done", String(done));
   set("done-rate", progress.tasks.length ? `${Math.round((done / progress.tasks.length) * 100)}% of your tasks` : "No tasks yet");
   renderRank();
+  renderReadiness();
   schedulePublish();
   if (profileBadges) {
     profileBadges.replaceChildren(...earned.map((badge) => {
@@ -564,6 +565,153 @@ const renderDevices = (devices) => {
     item.append(text, remove);
     return item;
   }));
+};
+
+const activityChart = document.querySelector("#activity-chart");
+const readinessRing = document.querySelector("#readiness-ring");
+
+// ---- Graph of the last 14 days ----
+const CHART_DAYS = 14;
+const chartDayFormat = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
+
+const renderActivityChart = () => {
+  if (!activityChart) return;
+  const today = new Date();
+  const counts = [];
+  const events = [...activityLog.map((entry) => entry.at), ...signIns.map((entry) => entry.at)].filter(Boolean);
+  for (let offset = CHART_DAYS - 1; offset >= 0; offset -= 1) {
+    const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset);
+    const key = localDateKey(day);
+    counts.push({ day, total: events.filter((at) => localDateKey(at) === key).length });
+  }
+  const best = Math.max(...counts.map((entry) => entry.total), 1);
+  const total = counts.reduce((sum, entry) => sum + entry.total, 0);
+
+  activityChart.replaceChildren(...counts.map((entry, index) => {
+    const column = document.createElement("div");
+    column.className = "chart-col";
+    column.dataset.today = String(index === counts.length - 1);
+    column.title = `${fullDateFormat.format(entry.day)}: ${entry.total} ${entry.total === 1 ? "action" : "actions"}`;
+    const bar = document.createElement("span");
+    bar.className = "chart-bar";
+    bar.style.height = `${Math.max((entry.total / best) * 100, entry.total ? 8 : 3)}%`;
+    bar.dataset.empty = String(entry.total === 0);
+    const label = document.createElement("small");
+    label.textContent = index % 2 === 0 || index === counts.length - 1 ? chartDayFormat.format(entry.day) : "";
+    column.append(bar, label);
+    return column;
+  }));
+  activityChart.setAttribute("aria-label", `Your activity over the last ${CHART_DAYS} days: ${total} actions in total, busiest day ${best}.`);
+
+  const totalEl = document.querySelector("#chart-total");
+  if (totalEl) totalEl.textContent = `${total} ${total === 1 ? "action" : "actions"}`;
+  const bestEl = document.querySelector("#chart-best");
+  if (bestEl) bestEl.textContent = `busiest day ${best}`;
+};
+
+// ---- Placement readiness ----
+// A simple score out of 100 from what the account has done. It is worked out in the
+// browser for guidance only; it is not stored or shared.
+const READINESS_PARTS = [
+  {
+    label: "Practice problems",
+    weight: 40,
+    ratio: () => (practiceProblems.length ? progress.practiceSolved.length / practiceProblems.length : 0),
+    detail: () => `${progress.practiceSolved.length} of ${practiceProblems.length} solved`,
+    next: () => "Solve another practice problem",
+  },
+  {
+    label: "Tasks completed",
+    weight: 20,
+    ratio: () => Math.min(progress.tasks.filter((task) => task.done).length / 10, 1),
+    detail: () => `${progress.tasks.filter((task) => task.done).length} of 10 counted`,
+    next: () => "Complete another task",
+  },
+  {
+    label: "Daily habit",
+    weight: 20,
+    ratio: () => Math.min(progress.currentStreak / 7, 1),
+    detail: () => `${progress.currentStreak} of 7 day streak`,
+    next: () => "Keep your streak going tomorrow",
+  },
+  {
+    label: "Badges earned",
+    weight: 10,
+    ratio: () => BADGES.filter((badge) => badge.earned(progress)).length / BADGES.length,
+    detail: () => `${BADGES.filter((badge) => badge.earned(progress)).length} of ${BADGES.length} badges`,
+    next: () => "Earn another badge",
+  },
+  {
+    label: "Learning path chosen",
+    weight: 10,
+    ratio: () => (progress.focus ? 1 : 0),
+    detail: () => (progress.focus ? "Chosen" : "Not chosen yet"),
+    next: () => "Choose your learning path",
+  },
+];
+
+const readinessLevel = (score) => {
+  if (score >= 85) return "Interview ready";
+  if (score >= 65) return "Nearly ready";
+  if (score >= 40) return "Building up";
+  return "Getting started";
+};
+
+const renderReadiness = () => {
+  if (!readinessRing) return;
+  const parts = READINESS_PARTS.map((part) => {
+    const ratio = Math.min(Math.max(part.ratio(), 0), 1);
+    return { ...part, ratio, earned: Math.round(part.weight * ratio) };
+  });
+  const score = Math.min(parts.reduce((sum, part) => sum + part.earned, 0), 100);
+
+  const circumference = 2 * Math.PI * 42;
+  readinessRing.innerHTML = `
+    <svg viewBox="0 0 100 100" focusable="false" aria-hidden="true">
+      <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="9"></circle>
+      <circle cx="50" cy="50" r="42" fill="none" stroke="url(#readiness-gradient)" stroke-width="9"
+        stroke-linecap="round" stroke-dasharray="${circumference}"
+        stroke-dashoffset="${circumference * (1 - score / 100)}" transform="rotate(-90 50 50)"></circle>
+      <defs>
+        <linearGradient id="readiness-gradient" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#ffb000"></stop>
+          <stop offset="1" stop-color="#ff5c00"></stop>
+        </linearGradient>
+      </defs>
+    </svg>
+    <strong>${score}<small>%</small></strong>`;
+  readinessRing.setAttribute("aria-label", `Placement readiness ${score} percent: ${readinessLevel(score)}`);
+
+  const level = document.querySelector("#readiness-level");
+  if (level) level.textContent = readinessLevel(score);
+
+  const list = document.querySelector("#readiness-parts");
+  if (list) {
+    list.replaceChildren(...parts.map((part) => {
+      const item = document.createElement("li");
+      const top = document.createElement("div");
+      const name = document.createElement("strong");
+      name.textContent = part.label;
+      const points = document.createElement("span");
+      points.textContent = `${part.earned}/${part.weight}`;
+      top.append(name, points);
+      const track = document.createElement("div");
+      track.className = "readiness-bar";
+      const fill = document.createElement("span");
+      fill.style.width = `${part.ratio * 100}%`;
+      track.append(fill);
+      const detail = document.createElement("small");
+      detail.textContent = part.detail();
+      item.append(top, track, detail);
+      return item;
+    }));
+  }
+
+  const next = document.querySelector("#readiness-next");
+  if (next) {
+    const weakest = parts.filter((part) => part.ratio < 1).sort((a, b) => (b.weight - b.earned) - (a.weight - a.earned))[0];
+    next.textContent = weakest ? `Next step: ${weakest.next()}.` : "You have completed every part of the score.";
+  }
 };
 
 const gamesList = document.querySelector("#games-list");
@@ -960,6 +1108,7 @@ const logActivity = (type, label) => {
   if (!userData) return;
   activityLog.unshift({ type, label, at: new Date() });
   renderActivity();
+  renderActivityChart();
   userData.logActivity(type, label).catch(() => {
     // The action itself already succeeded; a missing log entry is not shown as an error.
   });
@@ -1031,7 +1180,9 @@ const loadAccountData = async () => {
   try {
     const legacy = takeLegacyLocalData();
     const data = await userData.load(
-      currentPage === "activity" ? { loginCount: 50, activityCount: 50 } : undefined,
+      currentPage === "activity" ? { loginCount: 50, activityCount: 50 }
+        : activityChart ? { loginCount: 50, activityCount: 100 }
+        : undefined,
     );
 
     let focus = data.activeLearningPath;
@@ -1053,6 +1204,7 @@ const loadAccountData = async () => {
     signIns = data.logins;
     activityLog = data.activity;
     renderActivity();
+    renderActivityChart();
 
     notificationsEnabled = data.profile.notificationsEnabled === true;
     progress.hasNote = Boolean(note.trim());

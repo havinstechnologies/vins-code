@@ -71,6 +71,29 @@
           </dl>
         </section>
 
+        <section class="insight-grid" aria-label="Your progress over time and placement readiness">
+          <article class="insight-card">
+            <div class="insight-head">
+              <h2>Last 14 days</h2>
+              <span id="chart-total">—</span>
+            </div>
+            <div class="chart" id="activity-chart" role="img" aria-label="Your activity over the last 14 days"></div>
+            <p class="chart-legend"><span class="chart-key"></span>Actions each day · <span id="chart-best">—</span></p>
+          </article>
+
+          <article class="insight-card readiness-card">
+            <div class="insight-head">
+              <h2>Placement readiness</h2>
+              <span id="readiness-level">—</span>
+            </div>
+            <div class="readiness-body">
+              <div class="readiness-ring" id="readiness-ring" role="img" aria-label="Placement readiness score"></div>
+              <ul class="readiness-parts" id="readiness-parts" aria-label="What makes up your score"></ul>
+            </div>
+            <p class="readiness-next" id="readiness-next">—</p>
+          </article>
+        </section>
+
         <section class="announcements" id="announcements" aria-label="Announcements" hidden></section>
 
         <section class="page-body">
