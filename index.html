@@ -679,7 +679,6 @@
     }
     .hero::before {
       animation: heroHaloOrbit 18s ease-in-out infinite alternate;
-      will-change: transform,opacity;
     }
     .ecosystem {
       transform-style: preserve-3d;
@@ -734,36 +733,9 @@
       from { opacity: 0; transform: translate3d(28px,18px,0) scale(.94); }
       to { opacity: 1; transform: translate3d(0,0,0) scale(1); }
     }
-    @keyframes heroAuroraOne {
-      from { opacity: .13; transform: translate3d(-5%,2%,0) scale(.9); }
-      to { opacity: .25; transform: translate3d(7%,-4%,0) scale(1.12); }
-    }
-    @keyframes heroAuroraTwo {
-      from { transform: translate3d(-4%,5%,0) scale(.92); }
-      to { transform: translate3d(9%,-6%,0) scale(1.08); }
-    }
-    @keyframes heroAuroraThree {
-      from { opacity: .06; transform: translate3d(8%,-5%,0) scale(.88); }
-      to { opacity: .14; transform: translate3d(-8%,9%,0) scale(1.1); }
-    }
     @keyframes heroGridDrift {
       from { transform: perspective(700px) rotateX(63deg) rotateZ(-9deg) translate3d(3%,0,0); }
       to { transform: perspective(700px) rotateX(63deg) rotateZ(-9deg) translate3d(-3%,4%,0); }
-    }
-    @keyframes heroBeamSweep {
-      0%,15% { opacity: 0; transform: rotate(-19deg) translate3d(-35%,0,0); }
-      34%,56% { opacity: .72; }
-      75%,100% { opacity: 0; transform: rotate(-19deg) translate3d(235%,0,0); }
-    }
-    @keyframes heroParticleRise {
-      0%,100% { opacity: 0; transform: translate3d(0,12px,0) scale(.65); }
-      20% { opacity: .75; }
-      70% { opacity: .3; }
-      82% { opacity: 0; transform: translate3d(0,var(--particle-distance),0) scale(1.15); }
-    }
-    @keyframes heroHaloOrbit {
-      from { opacity: .58; transform: rotate(-7deg) scale(.94); }
-      to { opacity: 1; transform: rotate(8deg) scale(1.06); }
     }
     @keyframes heroScrollSignal {
       0% { opacity: 0; transform: translateY(-100%); }
@@ -771,20 +743,209 @@
       100% { opacity: 0; transform: translateY(100%); }
     }
 
+
+
+    /* Strong visible motion layer */
+    .hero-aurora { opacity: .34; }
+    .hero-aurora-one { animation-duration: 7.5s; }
+    .hero-aurora-two { opacity: .22; animation-duration: 10s; }
+    .hero-aurora-three { opacity: .2; animation-duration: 8.5s; }
+    .hero-motion-grid { opacity: .25; animation-duration: 11s; }
+    .hero-beam {
+      height: 2px;
+      box-shadow: 0 0 34px 3px rgba(255,92,0,.48);
+      animation-duration: 5.5s;
+      animation-delay: .8s;
+    }
+    .hero-particle {
+      --particle-size: 4px;
+      --particle-distance: -72px;
+      box-shadow: 0 0 16px 3px color-mix(in srgb,var(--particle-color,var(--orange)) 72%,transparent);
+    }
+    .hero::before { animation-duration: 10s; }
+    .hero .orbit-outer { animation-duration: 21s; border-color: rgba(255,130,30,.38); }
+    .hero .orbit-inner { animation-duration: 14s; border-color: rgba(34,211,238,.28); }
+    .hero .orbit-outer .tool-face { animation-duration: 21s; }
+    .hero .orbit-inner .tool-face { animation-duration: 14s; }
+    .hero .orbit-ring::after { animation: orbitNodePulse 1.8s ease-in-out infinite; }
+    .hero .tool-badge { animation: toolBadgeFloat 3s ease-in-out infinite; }
+    .hero .tool-slot:nth-child(2) .tool-badge { animation-delay: -.5s; }
+    .hero .tool-slot:nth-child(3) .tool-badge { animation-delay: -1s; }
+    .hero .tool-slot:nth-child(4) .tool-badge { animation-delay: -1.5s; }
+    .hero .tool-slot:nth-child(5) .tool-badge { animation-delay: -2s; }
+    .hero .tool-slot:nth-child(6) .tool-badge { animation-delay: -2.5s; }
+    .hero h1 .accent {
+      background-size: 220% 100%;
+      animation: heroTextShimmer 4s ease-in-out infinite;
+    }
+    .hero .eyebrow::before { transform-origin: left; animation: eyebrowSignal 2.2s ease-in-out infinite; }
+    .hero .button-primary { position: relative; overflow: hidden; isolation: isolate; }
+    .hero .button-primary > * { position: relative; z-index: 1; }
+    .hero .button-primary::before {
+      content: "";
+      position: absolute;
+      z-index: 0;
+      pointer-events: none;
+      inset: -2px;
+      width: 38%;
+      background: linear-gradient(105deg,transparent,rgba(255,255,255,.58),transparent);
+      transform: translateX(-180%) skewX(-18deg);
+      animation: heroCtaSheen 3.2s ease-in-out infinite 1.2s;
+    }
+    .hero .logo-wrap::after { animation: corePulseRing 2.6s ease-in-out infinite; }
+
+    .ecosystem-scanner {
+      position: absolute;
+      z-index: 3;
+      inset: 12%;
+      border: 1px solid rgba(255,151,53,.22);
+      border-radius: 50%;
+      background: conic-gradient(from 0deg,transparent 0 68%,rgba(255,103,15,.08) 78%,rgba(255,134,36,.68) 89%,transparent 90%);
+      box-shadow: inset 0 0 36px rgba(255,92,0,.06);
+      animation: scannerRotate 6.5s linear infinite;
+    }
+    .ecosystem-scanner::before {
+      content: "";
+      position: absolute;
+      top: 8.5%;
+      right: 18%;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ff8a2b;
+      box-shadow: 0 0 18px 5px rgba(255,92,0,.65);
+      animation: scannerNodePulse 1.4s ease-in-out infinite;
+    }
+    .ecosystem-scanner::after {
+      content: "";
+      position: absolute;
+      inset: 22%;
+      border: 1px dashed rgba(255,183,94,.17);
+      border-radius: 50%;
+    }
+
+    .hero-signal {
+      position: absolute;
+      z-index: 9;
+      width: 158px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 3px 9px;
+      padding: 12px 13px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 13px;
+      color: #9f9185;
+      background: linear-gradient(145deg,rgba(30,22,17,.9),rgba(10,8,7,.82));
+      box-shadow: 0 16px 42px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.05);
+      backdrop-filter: blur(14px);
+      pointer-events: none;
+      animation: heroSignalFloat var(--signal-duration,4s) ease-in-out infinite var(--signal-delay,0s);
+    }
+    .hero-signal::before {
+      content: "";
+      grid-row: 1 / 3;
+      align-self: center;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--signal-color,var(--orange));
+      box-shadow: 0 0 14px 3px color-mix(in srgb,var(--signal-color,var(--orange)) 62%,transparent);
+      animation: heroSignalDot 1.5s ease-in-out infinite;
+    }
+    .hero-signal strong { color: #f1e8df; font: 750 .67rem ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .hero-signal span { font: 650 .52rem ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: .08em; text-transform: uppercase; }
+    .hero-signal-one { --signal-color:#ff7a18; --signal-x:11px; --signal-duration:3.6s; top:12%; left:-1%; }
+    .hero-signal-two { --signal-color:#22d3ee; --signal-x:-12px; --signal-duration:4.2s; --signal-delay:-1.4s; top:20%; right:-3%; }
+    .hero-signal-three { --signal-color:#a78bfa; --signal-x:9px; --signal-duration:3.9s; --signal-delay:-2.3s; left:3%; bottom:13%; }
+
+    @keyframes toolBadgeFloat {
+      0%,100% { transform: translate3d(0,0,0) scale(1); }
+      50% { transform: translate3d(0,-7px,0) scale(1.035); }
+    }
+    @keyframes orbitNodePulse {
+      0%,100% { opacity: .5; transform: scale(.72); }
+      50% { opacity: 1; transform: scale(1.35); }
+    }
+    @keyframes heroTextShimmer {
+      0%,18% { background-position: 100% 50%; filter: brightness(.92); }
+      50% { background-position: 0 50%; filter: brightness(1.24); }
+      82%,100% { background-position: 100% 50%; filter: brightness(.98); }
+    }
+    @keyframes eyebrowSignal {
+      0%,100% { opacity: .65; transform: scaleX(.65); }
+      50% { opacity: 1; transform: scaleX(1.35); }
+    }
+    @keyframes heroCtaSheen {
+      0%,40% { opacity: 0; transform: translateX(-180%) skewX(-18deg); }
+      52% { opacity: .85; }
+      68%,100% { opacity: 0; transform: translateX(430%) skewX(-18deg); }
+    }
+    @keyframes corePulseRing {
+      0%,100% { border-color: rgba(255,182,75,.25); box-shadow: 0 0 30px rgba(255,77,0,.18),inset 0 0 22px rgba(255,88,0,.06); transform: scale(.97); }
+      50% { border-color: rgba(255,193,105,.7); box-shadow: 0 0 58px rgba(255,77,0,.42),inset 0 0 34px rgba(255,88,0,.14); transform: scale(1.05); }
+    }
+    @keyframes scannerRotate { to { transform: rotate(360deg); } }
+    @keyframes scannerNodePulse {
+      0%,100% { opacity: .55; transform: scale(.72); }
+      50% { opacity: 1; transform: scale(1.4); }
+    }
+    @keyframes heroSignalFloat {
+      0%,100% { transform: translate3d(0,0,0) rotate(-1deg); }
+      50% { transform: translate3d(var(--signal-x,10px),-14px,0) rotate(1deg); }
+    }
+    @keyframes heroSignalDot {
+      0%,100% { opacity: .45; transform: scale(.72); }
+      50% { opacity: 1; transform: scale(1.25); }
+    }
+    @keyframes heroAuroraOne {
+      from { opacity: .22; transform: translate3d(-8%,5%,0) scale(.84); }
+      to { opacity: .48; transform: translate3d(11%,-8%,0) scale(1.2); }
+    }
+    @keyframes heroAuroraTwo {
+      from { opacity: .14; transform: translate3d(-7%,8%,0) scale(.86); }
+      to { opacity: .32; transform: translate3d(13%,-9%,0) scale(1.16); }
+    }
+    @keyframes heroAuroraThree {
+      from { opacity: .1; transform: translate3d(12%,-8%,0) scale(.82); }
+      to { opacity: .28; transform: translate3d(-13%,12%,0) scale(1.18); }
+    }
+    @keyframes heroBeamSweep {
+      0%,10% { opacity: 0; transform: rotate(-19deg) translate3d(-35%,0,0); }
+      25%,58% { opacity: 1; }
+      78%,100% { opacity: 0; transform: rotate(-19deg) translate3d(235%,0,0); }
+    }
+    @keyframes heroParticleRise {
+      0%,100% { opacity: 0; transform: translate3d(0,18px,0) scale(.55); }
+      14% { opacity: 1; }
+      64% { opacity: .58; }
+      84% { opacity: 0; transform: translate3d(12px,var(--particle-distance),0) scale(1.35); }
+    }
+    @keyframes heroHaloOrbit {
+      from { opacity: .7; transform: rotate(-11deg) scale(.9); }
+      to { opacity: 1; transform: rotate(13deg) scale(1.1); }
+    }
+
     @media (max-width: 900px) {
       .ecosystem { transform: translate3d(var(--hero-shift-x),calc(var(--hero-shift-y) + var(--hero-scroll-visual)),0) rotateX(var(--hero-tilt-x)) rotateY(var(--hero-tilt-y)); }
       .hero-scroll-cue { display: none; }
       .hero-aurora { filter: blur(52px); }
-      .hero-motion-grid { opacity: .1; }
+      .hero-motion-grid { opacity: .17; }
+      .hero-signal-one { left: 5%; }
+      .hero-signal-two { right: 5%; }
+      .hero-signal-three { left: 8%; bottom: 9%; }
     }
     @media (max-width: 600px) {
       .hero-aurora { width: 390px; filter: blur(48px); }
-      .hero-aurora-two,.hero-beam { display: none; }
-      .hero-motion-grid { opacity: .075; }
+      .hero-aurora-two { display: none; }
+      .hero-beam { height: 1px; opacity: .65; }
+      .hero-motion-grid { opacity: .12; }
       .hero-particle:nth-of-type(even) { display: none; }
+      .hero-signal { display: none; }
+      .ecosystem-scanner { inset: 15%; animation-duration: 8s; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .hero-motion,.hero-scroll-cue { display: none; }
+      .hero-motion,.hero-scroll-cue,.hero-signal,.ecosystem-scanner { display: none; }
+      .hero::before,.hero .ecosystem::before,.hero .orbit-ring,.hero .orbit-ring::after,.hero .tool-face,.hero .tool-badge,.hero .logo-wrap::before,.hero .logo-wrap::after,.hero .logo-wrap img,.hero .status-dot,.hero h1 .accent,.hero .button-primary::before,.hero .eyebrow::before { animation: none; }
       .hero-content { opacity: 1; transform: none; will-change: auto; }
       .ecosystem { transform: translateX(-34px); transition: none; will-change: auto; }
       .js-ready .hero:not(.is-ready) .hero-content > *,
@@ -844,6 +1005,12 @@
         <span class="hero-particle" style="--particle-x:63%;--particle-y:82%;--particle-duration:9s;--particle-delay:-6s;--particle-size:4px;--particle-color:#ff5c00"></span>
         <span class="hero-particle" style="--particle-x:79%;--particle-y:24%;--particle-duration:7.8s;--particle-delay:-1.3s;--particle-size:2px;--particle-color:#ffcf68"></span>
         <span class="hero-particle" style="--particle-x:92%;--particle-y:66%;--particle-duration:8.2s;--particle-delay:-4.7s;--particle-color:#22d3ee"></span>
+        <span class="hero-particle" style="--particle-x:14%;--particle-y:54%;--particle-duration:6.4s;--particle-delay:-3.1s;--particle-size:5px;--particle-color:#ff5c00"></span>
+        <span class="hero-particle" style="--particle-x:34%;--particle-y:38%;--particle-duration:7.1s;--particle-delay:-5.8s;--particle-color:#ffd166"></span>
+        <span class="hero-particle" style="--particle-x:55%;--particle-y:69%;--particle-duration:5.9s;--particle-delay:-1.9s;--particle-size:3px;--particle-color:#22d3ee"></span>
+        <span class="hero-particle" style="--particle-x:71%;--particle-y:44%;--particle-duration:6.7s;--particle-delay:-4.2s;--particle-size:5px;--particle-color:#a78bfa"></span>
+        <span class="hero-particle" style="--particle-x:85%;--particle-y:78%;--particle-duration:7.5s;--particle-delay:-2.6s;--particle-color:#ff8a24"></span>
+        <span class="hero-particle" style="--particle-x:96%;--particle-y:35%;--particle-duration:6.2s;--particle-delay:-5.1s;--particle-size:3px;--particle-color:#22d3ee"></span>
       </div>
       <div class="container hero-grid">
         <div class="hero-content">
@@ -851,7 +1018,7 @@
           <h1>Building the engineers <span class="accent">behind the next generation of AI.</span></h1>
           <p class="hero-copy"><strong>Code Init bridges the gap between learning AI concepts and building real-world intelligent systems.</strong> Develop the engineering judgment to take solutions from idea to prototype to production.</p>
           <div class="actions">
-            <a class="button-primary" href="#focus">Explore the ecosystem <span aria-hidden="true">↗</span></a>
+            <a class="button-primary" href="#focus"><span class="button-label">Explore the ecosystem</span> <span aria-hidden="true">↗</span></a>
             <a class="button-secondary" href="#method">How we build <span aria-hidden="true">↓</span></a>
           </div>
           <div class="trust" aria-label="Code Init engineering focus">
@@ -862,6 +1029,7 @@
 
         <div class="visual">
           <div class="ecosystem" role="img" aria-label="Code Init surrounded by an animated ecosystem of DevOps, cloud, LLM, and generative AI technologies">
+            <div class="ecosystem-scanner" aria-hidden="true"></div>
             <div class="orbit-ring orbit-outer" aria-hidden="true">
               <div class="tool-slot"><div class="tool-face"><div class="tool-badge" style="--tool:#2496ed"><span class="tool-mark"><img src="assets/tools/docker.svg" alt="Docker logo"></span><span class="tool-name">Docker</span></div></div></div>
               <div class="tool-slot"><div class="tool-face"><div class="tool-badge" style="--tool:#326ce5"><span class="tool-mark"><img src="assets/tools/kubernetes.svg" alt="Kubernetes logo"></span><span class="tool-name">Kubernetes</span></div></div></div>
@@ -885,6 +1053,9 @@
             </div>
             <div class="ecosystem-legend" aria-hidden="true"><span class="legend-status"><span class="status-dot"></span>Live</span><span class="legend-key">DevOps</span><span class="legend-key ai-key">GenAI</span></div>
           </div>
+          <div class="hero-signal hero-signal-one" aria-hidden="true"><strong>Models online</strong><span>Inference ready</span></div>
+          <div class="hero-signal hero-signal-two" aria-hidden="true"><strong>Agents active</strong><span>Tools connected</span></div>
+          <div class="hero-signal hero-signal-three" aria-hidden="true"><strong>Cloud healthy</strong><span>Deploy ready</span></div>
         </div>
       </div>
       <a class="hero-scroll-cue" href="#mission"><span>Explore</span><i aria-hidden="true"></i></a>
@@ -1098,9 +1269,9 @@
         if (header) header.dataset.scrolled = String(window.scrollY > 18);
         if (hero && !reducedMotion) {
           const heroProgress = Math.min(Math.max(window.scrollY / Math.max(window.innerHeight,1),0),1);
-          hero.style.setProperty("--hero-scroll-visual", `${heroProgress * 34}px`);
-          hero.style.setProperty("--hero-scroll-copy", `${heroProgress * 18}px`);
-          hero.style.setProperty("--hero-scroll-opacity", String(1 - heroProgress * .28));
+          hero.style.setProperty("--hero-scroll-visual", `${heroProgress * 48}px`);
+          hero.style.setProperty("--hero-scroll-copy", `${heroProgress * 26}px`);
+          hero.style.setProperty("--hero-scroll-opacity", String(1 - heroProgress * .34));
         }
         scrollFrame = 0;
       };
@@ -1189,12 +1360,12 @@
         let heroPointerY = 0;
         const updateHeroPointer = () => {
           if (!hero) return;
-          hero.style.setProperty("--hero-shift-x", `${heroPointerX * 12}px`);
-          hero.style.setProperty("--hero-shift-y", `${heroPointerY * 9}px`);
-          hero.style.setProperty("--hero-field-x", `${heroPointerX * -5}px`);
-          hero.style.setProperty("--hero-field-y", `${heroPointerY * -4}px`);
-          hero.style.setProperty("--hero-tilt-x", `${heroPointerY * -3.5}deg`);
-          hero.style.setProperty("--hero-tilt-y", `${heroPointerX * 5}deg`);
+          hero.style.setProperty("--hero-shift-x", `${heroPointerX * 20}px`);
+          hero.style.setProperty("--hero-shift-y", `${heroPointerY * 15}px`);
+          hero.style.setProperty("--hero-field-x", `${heroPointerX * -9}px`);
+          hero.style.setProperty("--hero-field-y", `${heroPointerY * -7}px`);
+          hero.style.setProperty("--hero-tilt-x", `${heroPointerY * -6}deg`);
+          hero.style.setProperty("--hero-tilt-y", `${heroPointerX * 8}deg`);
           heroMotionFrame = 0;
         };
         hero?.addEventListener("pointermove", event => {
