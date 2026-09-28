@@ -127,6 +127,7 @@ export const createUserData = (app, user) => {
     uid,
     email,
     name,
+    user,
 
     // Called once per sign-in: updates the profile, adds a dated login record in Firestore,
     // and writes a matching JSON file to users/{uid}/logins/{YYYY-MM-DD}/ in Storage.
@@ -301,6 +302,10 @@ export const createUserData = (app, user) => {
       const solved = [...new Set(ids)].filter((id) => PRACTICE_IDS.includes(id));
       await setDoc(practiceDoc, { solved, updatedAt: serverTimestamp() });
       return solved;
+    },
+
+    async saveNotificationsEnabled(enabled) {
+      await setDoc(userDoc, { ...identity(), notificationsEnabled: Boolean(enabled) }, { merge: true });
     },
 
     async saveFocus(pathKey) {

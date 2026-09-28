@@ -14,6 +14,7 @@ import {
   displayNameFor,
   takeLegacyLocalData,
 } from "../shared/user-data.js";
+import { createMessaging } from "../shared/messaging.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
@@ -62,6 +63,10 @@ const PROFILE_MENU_HTML = `<div class="profile-menu" id="profile-menu">
       <div class="profile-stat"><dt>Tasks completed</dt><dd id="stat-tasks-done">—</dd></div>
     </dl>
     <ul class="profile-badges" id="profile-badges" aria-label="Badges earned"></ul>
+    <div class="profile-notify">
+      <div><strong>Notifications</strong><span id="notify-status">Checking…</span></div>
+      <button id="notify-toggle" type="button" disabled>…</button>
+    </div>
     <button class="logout" id="logout" type="button">Sign out</button>
   </div>
 </div>`;
@@ -184,6 +189,8 @@ const practiceStatus = document.querySelector("#practice-status");
 const leaderboardBody = document.querySelector("#leaderboard-body");
 const onlineCount = document.querySelector("#online-count");
 let userData = null;
+let messagingApi = null;
+let notificationsEnabled = false;
 let leaderboardRows = [];
 let heartbeatTimer = 0;
 let publishTimer = 0;
@@ -409,6 +416,104 @@ const startLeaderboard = () => {
   // Refresh the online dots even when nothing else changes.
   window.setInterval(renderLeaderboard, 30 * 1000);
 };
+
+// ---- Push notifications (Firebase Cloud Messaging) ----
+const NOTIFY_TEXT = {
+  on: ["On for this browser", "Turn off"],
+  off: ["Off", "Turn on"],
+  blocked: ["Blocked in your browser settings", "Blocked"],
+  unsupported: ["Not supported in this browser", "Unavailable"],
+  error: ["Could not update. Try again.", "Try again"],
+};
+
+const renderNotifyState = (state) => {
+  const status = document.querySelector("#notify-status");
+  const toggle = document.querySelector("#notify-toggle");
+  const [statusText, buttonText] = NOTIFY_TEXT[state] || NOTIFY_TEXT.off;
+  if (status) status.textContent = statusText;
+  if (!toggle) return;
+  toggle.textContent = buttonText;
+  toggle.dataset.state = state;
+  toggle.disabled = state === "blocked" || state === "unsupported";
+  toggle.setAttribute("aria-pressed", String(state === "on"));
+};
+
+// Shows a message that arrives while the page is open.
+const showToast = ({ title, body, link }) => {
+  let region = document.querySelector("#toast-region");
+  if (!region) {
+    region = document.createElement("div");
+    region.id = "toast-region";
+    region.className = "toast-region";
+    region.setAttribute("role", "status");
+    region.setAttribute("aria-live", "polite");
+    document.body.append(region);
+  }
+  const toast = document.createElement("div");
+  toast.className = "toast";
+  const heading = document.createElement("strong");
+  heading.textContent = title;
+  const text = document.createElement("p");
+  text.textContent = body;
+  toast.append(heading, text);
+  if (link && /^https?:\/\//.test(link)) {
+    const open = document.createElement("a");
+    open.href = link;
+    open.textContent = "Open";
+    toast.append(open);
+  }
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "toast-close";
+  close.setAttribute("aria-label", "Dismiss notification");
+  close.textContent = "×";
+  close.addEventListener("click", () => toast.remove());
+  toast.append(close);
+  region.append(toast);
+  window.setTimeout(() => toast.remove(), 10000);
+};
+
+const startMessaging = async (user) => {
+  try {
+    messagingApi = await createMessaging(app, user);
+  } catch {
+    renderNotifyState("unsupported");
+    return;
+  }
+  renderNotifyState(messagingApi.status(notificationsEnabled));
+  try {
+    await messagingApi.resume(notificationsEnabled, showToast);
+  } catch {
+    // Token refresh failed; the switch still works when clicked.
+  }
+};
+
+const toggleNotifications = async () => {
+  const toggle = document.querySelector("#notify-toggle");
+  if (!messagingApi || !userData || !toggle) return;
+  const wasOn = toggle.dataset.state === "on";
+  toggle.disabled = true;
+  try {
+    let state;
+    if (wasOn) {
+      state = await messagingApi.disable();
+      notificationsEnabled = false;
+      await userData.saveNotificationsEnabled(false);
+    } else {
+      state = await messagingApi.enable(showToast);
+      if (state === "on") {
+        notificationsEnabled = true;
+        await userData.saveNotificationsEnabled(true);
+      }
+    }
+    renderNotifyState(state);
+  } catch {
+    renderNotifyState("error");
+    toggle.disabled = false;
+  }
+};
+
+document.querySelector("#notify-toggle")?.addEventListener("click", toggleNotifications);
 
 const setTaskStatus = (message) => {
   if (taskStatus) taskStatus.textContent = message;
@@ -710,6 +815,7 @@ const loadAccountData = async () => {
     activityLog = data.activity;
     renderActivity();
 
+    notificationsEnabled = data.profile.notificationsEnabled === true;
     progress.hasNote = Boolean(note.trim());
     progress.practiceSolved = data.practiceSolved;
     progress.tasks = data.tasks;
@@ -733,6 +839,7 @@ const loadAccountData = async () => {
     if (taskAddButton) taskAddButton.disabled = false;
     await publishProgress();
     startHeartbeat();
+    startMessaging(userData.user);
   } catch {
     setNoteStatus("Could not load your saved data. Refresh to try again.");
     renderActivity();

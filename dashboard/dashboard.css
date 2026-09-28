@@ -865,3 +865,69 @@ body[data-page="practice"] .page-body h3,
 body[data-page="practice"] .page-body h3 + p,
 body[data-page="activity"] .page-body h3,
 body[data-page="activity"] .page-body h3 + p { display: none; }
+
+/* Notifications switch in the profile menu */
+.profile-notify {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 10px;
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 10px;
+  background: rgba(255,255,255,.025);
+}
+.profile-notify div { display: grid; gap: 2px; min-width: 0; }
+.profile-notify strong { color: #f1e8df; font-size: .74rem; }
+.profile-notify span { color: #8d8177; font-size: .62rem; }
+#notify-toggle {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(255,126,26,.3);
+  border-radius: 999px;
+  color: #ffc98a;
+  background: rgba(255,92,0,.08);
+  font-size: .64rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+#notify-toggle[data-state="on"] { border-color: rgba(83,230,157,.3); color: #8fdcb6; background: rgba(83,230,157,.06); }
+#notify-toggle:disabled { opacity: .55; cursor: default; }
+
+/* Messages that arrive while the page is open */
+.toast-region {
+  position: fixed;
+  z-index: 80;
+  right: 20px;
+  bottom: 20px;
+  display: grid;
+  gap: 10px;
+  width: min(340px, calc(100vw - 40px));
+}
+.toast {
+  position: relative;
+  padding: 14px 38px 14px 16px;
+  border: 1px solid rgba(255,126,26,.25);
+  border-radius: 14px;
+  background: linear-gradient(160deg,rgba(34,24,17,.97),rgba(14,10,8,.97));
+  box-shadow: 0 20px 50px rgba(0,0,0,.45);
+}
+.toast strong { display: block; margin-bottom: 4px; color: #f5ebe1; font-size: .82rem; }
+.toast p { margin: 0; color: #a99b8e; font-size: .72rem; line-height: 1.5; }
+.toast a { display: inline-block; margin-top: 8px; color: #ff9940; font-size: .7rem; font-weight: 800; }
+.toast-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 7px;
+  color: #9d9186;
+  background: transparent;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.toast-close:hover { color: white; background: rgba(255,255,255,.06); }

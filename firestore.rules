@@ -21,7 +21,7 @@ service cloud.firestore {
     // Profile document: users/{uid}
     function validProfile() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['email', 'name', 'lastLoginAt', 'lastLoginDate', 'lastActiveDate', 'currentStreak', 'longestStreak', 'activeLearningPath', 'rememberSession', 'updatedAt'])
+      return d.keys().hasOnly(['email', 'name', 'lastLoginAt', 'lastLoginDate', 'lastActiveDate', 'currentStreak', 'longestStreak', 'activeLearningPath', 'rememberSession', 'notificationsEnabled', 'updatedAt'])
         && ownEmail(d.email)
         && d.name is string && d.name.size() <= 120
         && d.updatedAt == request.time
@@ -29,6 +29,7 @@ service cloud.firestore {
         && (!('lastLoginDate' in d) || isDate(d.lastLoginDate))
         && (!('activeLearningPath' in d) || d.activeLearningPath in ['generative-ai', 'agentic-ai', 'fde'])
         && (!('rememberSession' in d) || d.rememberSession is bool)
+        && (!('notificationsEnabled' in d) || d.notificationsEnabled is bool)
         && (!('lastActiveDate' in d) || isDate(d.lastActiveDate))
         && (!('currentStreak' in d) || (d.currentStreak is int && d.currentStreak >= 0 && d.currentStreak <= 100000))
         && (!('longestStreak' in d) || (d.longestStreak is int && d.longestStreak >= 0 && d.longestStreak <= 100000))
@@ -137,6 +138,27 @@ service cloud.firestore {
           && request.resource.data.label.size() <= 160
           && request.resource.data.at == request.time;
         allow update, delete: if false;
+      }
+
+      // Notification devices: users/{uid}/devices/{deviceId}. One document per browser
+      // that turned notifications on; deviceId is a hash of that browser's token.
+      match /devices/{deviceId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && deviceId.matches('^[0-9a-f]{64}$')
+          && request.resource.data.keys().hasOnly(['token', 'userAgent', 'createdAt', 'updatedAt'])
+          && request.resource.data.token is string
+          && request.resource.data.token.size() > 0
+          && request.resource.data.token.size() <= 4096
+          && request.resource.data.userAgent is string
+          && request.resource.data.userAgent.size() <= 300
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+        allow update: if isOwner(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['userAgent', 'updatedAt'])
+          && request.resource.data.userAgent is string
+          && request.resource.data.userAgent.size() <= 300
+          && request.resource.data.updatedAt == request.time;
       }
 
       // Practice progress: users/{uid}/progress/practice. Only known problem ids are allowed.
