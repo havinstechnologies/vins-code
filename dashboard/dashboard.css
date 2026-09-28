@@ -380,7 +380,7 @@ header nav { justify-content: flex-start; }
   color: var(--orange);
   background: rgba(255,92,0,.08);
 }
-:where(#overview,#tasks,#practice,#my-courses,#notes,#games,#tracks,#activity,#learning-roadmap,#architecture) {
+:where(#overview,#tasks,#practice,#notes,#games,#tracks,#activity,#learning-roadmap,#architecture) {
   scroll-margin-top: var(--dashboard-scroll-offset);
 }
 
@@ -536,23 +536,6 @@ header nav { justify-content: flex-start; }
   #note-status { flex: 1 0 55%; }
 }
 
-/* Recent sign-ins in the Activity card */
-.login-history {
-  display: grid;
-  gap: 6px;
-  margin: -10px 0 18px;
-  padding: 0;
-  list-style: none;
-  color: #a39689;
-  font: 650 .64rem ui-monospace,SFMono-Regular,Menlo,monospace;
-}
-.login-history li {
-  padding: 7px 10px;
-  border: 1px solid rgba(255,255,255,.06);
-  border-radius: 8px;
-  background: rgba(255,255,255,.02);
-}
-.login-history li:first-child { border-color: rgba(83,230,157,.2); color: #8fdcb6; }
 .notes-card textarea:disabled { opacity: .6; }
 
 /* Profile progress stats */
@@ -752,3 +735,107 @@ header nav { justify-content: flex-start; }
 @media (max-width: 850px) {
   .leaderboard-head { align-items: flex-start; flex-direction: column; gap: 14px; }
 }
+
+/* Total points and platform streak (hero side panel) */
+.score-panel { align-self: stretch; display: flex; flex-direction: column; }
+.score-panel .system-title span:last-child { color: #ffb45e; }
+.score-total {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 4px 0 6px;
+  color: transparent;
+  background: linear-gradient(100deg,var(--amber),var(--orange));
+  -webkit-background-clip: text;
+  background-clip: text;
+  font-size: clamp(3rem,6vw,4.6rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -.05em;
+}
+.score-total small { color: #8d8177; font-size: .78rem; font-weight: 700; letter-spacing: 0; -webkit-text-fill-color: #8d8177; }
+.score-breakdown { margin: 0 0 20px; color: #8f8378; font: 650 .62rem ui-monospace,SFMono-Regular,Menlo,monospace; }
+.score-streak {
+  margin-top: auto;
+  padding: 16px;
+  border: 1px solid rgba(255,126,26,.16);
+  border-radius: 14px;
+  background: linear-gradient(135deg,rgba(255,92,0,.08),rgba(255,255,255,.02));
+}
+.score-streak-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.score-streak-head span { color: #8d8177; font: 750 .58rem ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: .1em; text-transform: uppercase; }
+.score-streak-head strong { color: #ffb45e; font-size: 1.2rem; }
+.streak-week { display: grid; grid-template-columns: repeat(7,1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.streak-week li {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 9px;
+  color: #6f655d;
+  background: rgba(0,0,0,.16);
+  font: 800 .62rem ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+.streak-week li[data-active="true"] {
+  border-color: rgba(255,140,40,.55);
+  color: #180d05;
+  background: linear-gradient(145deg,var(--amber),var(--orange));
+  box-shadow: 0 0 14px rgba(255,92,0,.25);
+}
+.streak-week li[data-today="true"] { outline: 2px solid rgba(255,208,138,.5); outline-offset: 2px; }
+.score-streak-best { margin: 12px 0 0 !important; color: #8f8378 !important; font-size: .64rem !important; }
+
+/* Your progress tiles */
+.progress-panel { margin-top: 14px; }
+.progress-head { margin-bottom: 12px; }
+.progress-head h2 { margin: 0; color: #d8ccc1; font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.progress-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 12px; margin: 0; }
+.progress-tile {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 16px;
+  background: rgba(255,255,255,.02);
+}
+.progress-tile dt { margin-bottom: 10px; color: #ff8b2a; font: 750 .58rem ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: .1em; text-transform: uppercase; }
+.progress-tile dd { margin: 0 0 4px; color: #f5ebe1; font-size: 1.6rem; font-weight: 850; letter-spacing: -.03em; }
+.progress-tile small { color: #7f746b; font-size: .64rem; }
+
+/* Activity timeline */
+.activity-feed { display: grid; gap: 6px; margin: -10px 0 18px; padding: 0; list-style: none; max-height: 290px; overflow-y: auto; }
+.activity-feed li:not(.list-empty) {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 9px;
+  background: rgba(255,255,255,.02);
+}
+.activity-icon {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  color: #ff9940;
+  background: rgba(255,92,0,.08);
+  font-size: .72rem;
+  font-weight: 800;
+}
+.activity-feed li[data-type="login"] .activity-icon { color: #75cfa3; background: rgba(83,230,157,.08); }
+.activity-text { min-width: 0; overflow: hidden; color: #d4c9be; font-size: .7rem; text-overflow: ellipsis; white-space: nowrap; }
+.activity-feed time { color: #7f746b; font: 650 .56rem ui-monospace,SFMono-Regular,Menlo,monospace; white-space: nowrap; }
+
+@media (max-width: 1100px) { .progress-grid { grid-template-columns: repeat(3,1fr); } }
+@media (max-width: 600px) {
+  .progress-grid { grid-template-columns: 1fr 1fr; }
+  .progress-tile { padding: 14px; }
+  .progress-tile dd { font-size: 1.3rem; }
+  .activity-feed li:not(.list-empty) { grid-template-columns: 24px 1fr; }
+  .activity-feed time { grid-column: 2; }
+}
+
+/* Activity takes the full last row now that there are five workspace cards */
+#activity { grid-column: 1 / -1; }

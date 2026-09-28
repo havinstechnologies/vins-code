@@ -53,6 +53,19 @@ export const SCORE_RULES = {
 export const ONLINE_WINDOW_MS = 2 * 60 * 1000;
 export const LEADERBOARD_LIMIT = 50;
 
+// Activity types. The list must match firestore.rules.
+export const ACTIVITY_TYPES = [
+  "task_added",
+  "task_completed",
+  "task_reopened",
+  "task_deleted",
+  "practice_solved",
+  "practice_unsolved",
+  "note_saved",
+  "focus_set",
+];
+export const ACTIVITY_LABEL_MAX_LENGTH = 160;
+
 export const computeScore = ({ practiceSolved = 0, tasksDone = 0, currentStreak = 0 }) =>
   practiceSolved * SCORE_RULES.practicePoints
   + Math.min(tasksDone, SCORE_RULES.taskPointsCap) * SCORE_RULES.taskPoints
@@ -107,6 +120,7 @@ export const createUserData = (app, user) => {
   const practiceDoc = doc(userDoc, "progress", "practice");
   const tasksCollection = collection(userDoc, "tasks");
   const leaderboardDoc = doc(db, "leaderboard", uid);
+  const activityCollection = collection(userDoc, "activity");
   const identity = () => ({ email, name, updatedAt: serverTimestamp() });
 
   return {
@@ -146,13 +160,14 @@ export const createUserData = (app, user) => {
 
     // Reads everything for this account. Each part loads on its own, so one failure
     // (for example, rules not yet published) does not hide the rest.
-    async load({ loginCount = 5 } = {}) {
-      const [profileResult, noteResult, loginResult, practiceResult, taskResult] = await Promise.allSettled([
+    async load({ loginCount = 10, activityCount = 20 } = {}) {
+      const [profileResult, noteResult, loginResult, practiceResult, taskResult, activityResult] = await Promise.allSettled([
         getDoc(userDoc),
         getDoc(noteDoc),
         getDocs(query(collection(userDoc, "logins"), orderBy("at", "desc"), limit(loginCount))),
         getDoc(practiceDoc),
         getDocs(query(tasksCollection, orderBy("createdAt", "asc"), limit(TASK_LOAD_LIMIT))),
+        getDocs(query(activityCollection, orderBy("at", "desc"), limit(activityCount))),
       ]);
       if (profileResult.status === "rejected") throw profileResult.reason;
 
@@ -183,13 +198,28 @@ export const createUserData = (app, user) => {
         tasks: taskResult.status === "fulfilled"
           ? taskResult.value.docs.map((entry) => ({ id: entry.id, title: String(entry.data().title || ""), done: entry.data().done === true }))
           : [],
+        activity: activityResult.status === "fulfilled"
+          ? activityResult.value.docs.map((entry) => {
+            const data = entry.data();
+            return { id: entry.id, type: String(data.type || ""), label: String(data.label || ""), at: data.at?.toDate?.() || null };
+          })
+          : [],
         failed: {
+          activity: activityResult.status === "rejected",
           note: noteResult.status === "rejected",
           logins: loginResult.status === "rejected",
           practice: practiceResult.status === "rejected",
           tasks: taskResult.status === "rejected",
         },
       };
+    },
+
+    // Adds one entry to this account's private activity log. Entries cannot be edited or deleted.
+    async logActivity(type, label) {
+      if (!ACTIVITY_TYPES.includes(type)) throw new Error("Unknown activity type.");
+      const text = String(label || "").trim().slice(0, ACTIVITY_LABEL_MAX_LENGTH) || type;
+      await addDoc(activityCollection, { type, label: text, at: serverTimestamp() });
+      return { type, label: text, at: new Date() };
     },
 
     // Updates the day streak for today's visit and returns it.

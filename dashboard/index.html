@@ -153,7 +153,6 @@
           <a class="workspace-top-link" href="#overview" data-workspace-link aria-current="page"><span class="workspace-top-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span><span>Dashboard</span></a>
           <a class="workspace-top-link" href="#tasks" data-workspace-link><span class="workspace-top-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><span>Tasks</span></a>
           <a class="workspace-top-link" href="#practice" data-workspace-link><span class="workspace-top-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span><span>Practice</span></a>
-          <a class="workspace-top-link" href="#my-courses" data-workspace-link><span class="workspace-top-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span><span>My Courses</span></a>
           <a class="workspace-top-link" href="#notes" data-workspace-link><span class="workspace-top-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><span>Notes</span></a>
           <a class="workspace-top-link" href="#games" data-workspace-link><span class="workspace-top-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><line x1="6" y1="11" x2="10" y2="11"/><line x1="8" y1="9" x2="8" y2="13"/><line x1="15" y1="12" x2="15.01" y2="12"/><line x1="18" y1="10" x2="18.01" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.54-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z"/></svg></span><span>Games</span></a>
           <a class="workspace-top-link" href="#tracks" data-workspace-link><span class="workspace-top-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/><path d="M22 10v6"/></svg></span><span>Learn</span></a>
@@ -197,28 +196,36 @@
             </div>
             <div class="identity-line"><span class="live-dot" aria-hidden="true"></span>Signed in as <strong id="user-email">your account</strong></div>
           </div>
-          <aside class="system-panel focus-panel" aria-label="Current learning focus">
-            <div class="system-title"><span>Current focus</span><span>Workspace online</span></div>
-            <div class="focus-state">
-              <span class="focus-icon" aria-hidden="true">◎</span>
-              <div>
-                <span class="focus-label">Active learning path</span>
-                <strong id="active-track-name">No path selected</strong>
-                <p id="active-track-description">Choose a path below and it will be ready when you return.</p>
+          <aside class="system-panel score-panel" aria-labelledby="score-title">
+            <div class="system-title"><span id="score-title">Total points</span><span id="progress-rank">Rank —</span></div>
+            <p class="score-total"><span id="progress-points">—</span><small>points</small></p>
+            <p class="score-breakdown" id="progress-points-detail">Loading your points…</p>
+            <div class="score-streak">
+              <div class="score-streak-head">
+                <span>Platform streak</span>
+                <strong id="score-streak">—</strong>
               </div>
+              <ol class="streak-week" id="streak-week" aria-label="Days you used the platform this week"></ol>
+              <p class="score-streak-best" id="progress-streak-best">Best —</p>
             </div>
-            <div class="focus-meta"><span id="current-date">Ready when you are</span><a href="#tracks">Change focus ↓</a></div>
           </aside>
         </section>
 
-        <section class="summary-grid" aria-label="Workspace summary">
-          <article class="summary-card"><span class="summary-icon" aria-hidden="true">03</span><div><span>Learning paths</span><strong>Three core disciplines</strong><p>Build breadth across models, agents, and delivery.</p></div></article>
-          <article class="summary-card"><span class="summary-icon" aria-hidden="true">↗</span><div><span>Learning loop</span><strong>Learn → Build → Deploy</strong><p>Turn every concept into an engineering outcome.</p></div></article>
-          <article class="summary-card"><span class="summary-icon" aria-hidden="true">●</span><div><span>Workspace</span><strong id="workspace-summary">Ready to begin</strong><p id="workspace-detail">Select a path to personalize your next action.</p></div></article>
+        <section class="progress-panel" id="progress" aria-labelledby="progress-title">
+          <div class="progress-head">
+            <h2 id="progress-title">Your progress</h2>
+          </div>
+          <dl class="progress-grid">
+            <div class="progress-tile"><dt>Current streak</dt><dd id="progress-streak">—</dd><small>days in a row</small></div>
+            <div class="progress-tile"><dt>Badges earned</dt><dd id="progress-badges">—</dd><small>of 8 badges</small></div>
+            <div class="progress-tile"><dt>Practice problems</dt><dd id="progress-practice">—</dd><small>solved</small></div>
+            <div class="progress-tile"><dt>Tasks pending</dt><dd id="progress-pending">—</dd><small>to do</small></div>
+            <div class="progress-tile"><dt>Tasks completed</dt><dd id="progress-done">—</dd><small id="progress-done-rate">—</small></div>
+          </dl>
         </section>
 
         <div class="section-head workspace-heading">
-          <div><div class="section-kicker"><span class="eyebrow">Your workspace</span><span class="section-count">6 tools</span></div><h2 id="workspace-tools-title">Everything in one place</h2></div>
+          <div><div class="section-kicker"><span class="eyebrow">Your workspace</span><span class="section-count">5 tools</span></div><h2 id="workspace-tools-title">Everything in one place</h2></div>
           <p>Plan your work, practise new skills, and keep your learning context close.</p>
         </div>
 
@@ -240,11 +247,6 @@
             <ul class="practice-list" id="practice-list" aria-label="Practice problems"><li class="list-empty">Loading…</li></ul>
             <p class="card-status" id="practice-status" role="status" aria-live="polite"></p>
           </article>
-          <article class="workspace-card" id="my-courses">
-            <div class="workspace-card-head"><span class="workspace-card-icon" aria-hidden="true">▤</span><span class="workspace-card-label">My Courses</span></div>
-            <h3 id="my-courses-focus">Choose your first path</h3><p>Your active learning path is saved to your account.</p>
-            <a class="workspace-card-link" href="#tracks">Manage courses <span aria-hidden="true">→</span></a>
-          </article>
           <article class="workspace-card notes-card" id="notes">
             <div class="workspace-card-head"><span class="workspace-card-icon" aria-hidden="true">✎</span><label class="workspace-card-label" for="quick-note">Notes</label></div>
             <textarea id="quick-note" maxlength="400" rows="4" placeholder="Capture an idea, question, or next step…"></textarea>
@@ -257,8 +259,8 @@
           </article>
           <article class="workspace-card" id="activity">
             <div class="workspace-card-head"><span class="workspace-card-icon" aria-hidden="true">◌</span><span class="workspace-card-label">Activity</span></div>
-            <h3 id="activity-focus">Workspace opened</h3><p>Your recent sign-ins to this account:</p>
-            <ol class="login-history" id="login-history" aria-label="Recent sign-ins"><li>Loading…</li></ol>
+            <h3>What you have been doing</h3><p>Your latest actions on this account.</p>
+            <ol class="activity-feed" id="activity-feed" aria-label="Your recent activity"><li class="list-empty">Loading…</li></ol>
             <span class="activity-time" id="activity-time">Active now</span>
           </article>
         </section>

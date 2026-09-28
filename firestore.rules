@@ -126,6 +126,19 @@ service cloud.firestore {
         allow delete: if isOwner(uid);
       }
 
+      // Activity log: users/{uid}/activity/{entryId}. Entries can be added but never edited or deleted.
+      match /activity/{entryId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['type', 'label', 'at'])
+          && request.resource.data.type in ['task_added', 'task_completed', 'task_reopened', 'task_deleted', 'practice_solved', 'practice_unsolved', 'note_saved', 'focus_set']
+          && request.resource.data.label is string
+          && request.resource.data.label.size() > 0
+          && request.resource.data.label.size() <= 160
+          && request.resource.data.at == request.time;
+        allow update, delete: if false;
+      }
+
       // Practice progress: users/{uid}/progress/practice. Only known problem ids are allowed.
       match /progress/{docId} {
         allow read: if isOwner(uid);

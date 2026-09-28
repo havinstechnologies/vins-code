@@ -8,6 +8,8 @@ import {
   NOTE_MAX_LENGTH,
   ONLINE_WINDOW_MS,
   PRACTICE_PROBLEMS,
+  SCORE_RULES,
+  computeScore,
   createUserData,
   displayNameFor,
   takeLegacyLocalData,
@@ -56,24 +58,25 @@ const profilePanel = document.querySelector("#profile-panel");
 const profileName = document.querySelector("#profile-name");
 const profilePanelAvatar = document.querySelector("#profile-panel-avatar");
 const greetingLabel = document.querySelector("#greeting-label");
-const currentDate = document.querySelector("#current-date");
-const activeTrackName = document.querySelector("#active-track-name");
-const activeTrackDescription = document.querySelector("#active-track-description");
 const continueLearning = document.querySelector("#continue-learning");
 const continueLabel = document.querySelector("#continue-label");
-const workspaceSummary = document.querySelector("#workspace-summary");
-const workspaceDetail = document.querySelector("#workspace-detail");
 const trackButtons = [...document.querySelectorAll("[data-track]")];
 const trackCards = [...document.querySelectorAll("[data-track-card]")];
-const myCoursesFocus = document.querySelector("#my-courses-focus");
-const activityFocus = document.querySelector("#activity-focus");
 const activityTime = document.querySelector("#activity-time");
 const quickNote = document.querySelector("#quick-note");
 const saveNoteButton = document.querySelector("#save-note");
 const noteStatus = document.querySelector("#note-status");
 const noteCount = document.querySelector("#note-count");
 const workspaceNavigationLinks = [...document.querySelectorAll("[data-workspace-link]")];
-const loginHistory = document.querySelector("#login-history");
+const activityFeed = document.querySelector("#activity-feed");
+const scoreStreak = document.querySelector("#score-streak");
+const streakWeek = document.querySelector("#streak-week");
+const progressEls = Object.fromEntries(
+  ["points", "points-detail", "streak", "streak-best", "badges", "practice", "pending", "done", "done-rate", "rank"]
+    .map((key) => [key, document.querySelector(`#progress-${key}`)]),
+);
+let signIns = [];
+let activityLog = [];
 const statStreak = document.querySelector("#stat-streak");
 const statBadges = document.querySelector("#stat-badges");
 const statPractice = document.querySelector("#stat-practice");
@@ -127,6 +130,22 @@ const renderStats = () => {
   if (statPractice) statPractice.textContent = `${progress.practiceSolved.length} / ${PRACTICE_PROBLEMS.length}`;
   if (statTasksPending) statTasksPending.textContent = String(progress.tasks.length - done);
   if (statTasksDone) statTasksDone.textContent = String(done);
+
+  const solved = progress.practiceSolved.length;
+  const points = computeScore({ practiceSolved: solved, tasksDone: done, currentStreak: days });
+  const set = (key, text) => { if (progressEls[key]) progressEls[key].textContent = text; };
+  set("points", String(points));
+  set("points-detail", `Practice ${solved * SCORE_RULES.practicePoints} · Tasks ${Math.min(done, SCORE_RULES.taskPointsCap) * SCORE_RULES.taskPoints} · Streak ${days * SCORE_RULES.streakPoints}`);
+  set("streak", `${days} ${days === 1 ? "day" : "days"}`);
+  set("streak-best", `Best streak: ${progress.longestStreak} ${progress.longestStreak === 1 ? "day" : "days"}`);
+  if (scoreStreak) scoreStreak.textContent = `${days} ${days === 1 ? "day" : "days"}`;
+  renderStreakWeek();
+  set("badges", `${earned.length} / ${BADGES.length}`);
+  set("practice", `${solved} / ${PRACTICE_PROBLEMS.length}`);
+  set("pending", String(progress.tasks.length - done));
+  set("done", String(done));
+  set("done-rate", progress.tasks.length ? `${Math.round((done / progress.tasks.length) * 100)}% of your tasks` : "No tasks yet");
+  renderRank();
   schedulePublish();
   if (profileBadges) {
     profileBadges.replaceChildren(...earned.map((badge) => {
@@ -164,6 +183,50 @@ const startHeartbeat = () => {
   heartbeatTimer = window.setInterval(() => {
     if (document.visibilityState === "visible") publishProgress();
   }, HEARTBEAT_MS);
+};
+
+const localDateKey = (date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+const weekdayFormat = new Intl.DateTimeFormat(undefined, { weekday: "narrow" });
+const fullDateFormat = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "short" });
+
+// Last 7 days. A day counts as used if it is inside the current streak,
+// or if a sign-in or action was recorded on it.
+const renderStreakWeek = () => {
+  if (!streakWeek) return;
+  const today = new Date();
+  const used = new Set(
+    [...signIns.map((entry) => entry.at), ...activityLog.map((entry) => entry.at)]
+      .filter(Boolean)
+      .map(localDateKey),
+  );
+  for (let offset = 0; offset < progress.currentStreak; offset += 1) {
+    used.add(localDateKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset)));
+  }
+  const days = [];
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset);
+    const active = used.has(localDateKey(day));
+    const item = document.createElement("li");
+    item.dataset.active = String(active);
+    item.dataset.today = String(offset === 0);
+    item.title = `${fullDateFormat.format(day)}: ${active ? "used" : "not used"}`;
+    const letter = document.createElement("span");
+    letter.textContent = weekdayFormat.format(day);
+    const label = document.createElement("span");
+    label.className = "visually-hidden";
+    label.textContent = `${fullDateFormat.format(day)}, ${active ? "used" : "not used"}`;
+    item.append(letter, label);
+    days.push(item);
+  }
+  streakWeek.replaceChildren(...days);
+};
+
+const renderRank = () => {
+  const el = progressEls.rank;
+  if (!el) return;
+  const index = leaderboardRows.findIndex((row) => row.uid === userData?.uid);
+  el.textContent = index >= 0 ? `Rank #${index + 1} of ${leaderboardRows.length}` : "Rank —";
 };
 
 const isOnline = (row) => Boolean(row.lastSeen) && Date.now() - row.lastSeen.getTime() < ONLINE_WINDOW_MS;
@@ -237,6 +300,7 @@ const startLeaderboard = () => {
     (rows) => {
       leaderboardRows = rows;
       renderLeaderboard();
+      renderRank();
     },
     () => {
       if (!leaderboardBody) return;
@@ -295,6 +359,7 @@ const renderTasks = () => {
         item.dataset.done = String(wanted);
         setTaskStatus(wanted ? "Task completed" : "Task moved back to pending");
         renderStats();
+        logActivity(wanted ? "task_completed" : "task_reopened", `${wanted ? "Completed" : "Reopened"} task: ${task.title}`);
       } catch {
         checkbox.checked = !wanted;
         setTaskStatus("Could not update the task. Check your connection.");
@@ -311,6 +376,7 @@ const renderTasks = () => {
         renderTasks();
         renderStats();
         setTaskStatus("Task deleted");
+        logActivity("task_deleted", `Deleted task: ${task.title}`);
         taskInput?.focus();
       } catch {
         remove.disabled = false;
@@ -354,6 +420,7 @@ const renderPractice = () => {
         progress.practiceSolved = await userData.savePracticeSolved(next);
         setPracticeStatus(checkbox.checked ? "Marked as solved" : "Marked as not solved");
         renderStats();
+        logActivity(checkbox.checked ? "practice_solved" : "practice_unsolved", `${checkbox.checked ? "Solved" : "Unmarked"}: ${problem.title}`);
       } catch {
         checkbox.checked = !checkbox.checked;
         setPracticeStatus("Could not save your progress. Check your connection.");
@@ -387,6 +454,7 @@ const saveQuickNote = async () => {
     setNoteStatus(quickNote.value.trim() ? "Note saved to your account" : "Note cleared");
     progress.hasNote = Boolean(quickNote.value.trim());
     renderStats();
+    logActivity("note_saved", quickNote.value.trim() ? "Saved a note" : "Cleared the note");
   } catch {
     setNoteStatus("Could not save note. Check your connection and try again.");
   } finally {
@@ -403,26 +471,60 @@ const loginDateFormat = new Intl.DateTimeFormat(undefined, {
   minute: "2-digit",
 });
 
-const renderLoginHistory = (logins) => {
-  if (!loginHistory) return;
-  loginHistory.replaceChildren();
-  if (!logins.length) {
+const ACTIVITY_ICONS = {
+  login: "→",
+  task_added: "+",
+  task_completed: "✓",
+  task_reopened: "↺",
+  task_deleted: "×",
+  practice_solved: "★",
+  practice_unsolved: "☆",
+  note_saved: "✎",
+  focus_set: "◎",
+};
+
+// Shows sign-ins and logged actions together, newest first.
+const renderActivity = () => {
+  if (!activityFeed) return;
+  const items = [
+    ...signIns.map((login) => ({ type: "login", label: "Signed in", at: login.at })),
+    ...activityLog,
+  ]
+    .filter((item) => item.at)
+    .sort((a, b) => b.at - a.at)
+    .slice(0, 12);
+  if (!items.length) {
     const empty = document.createElement("li");
-    empty.textContent = "Your sign-ins will appear here.";
-    loginHistory.append(empty);
+    empty.className = "list-empty";
+    empty.textContent = "Your actions will appear here.";
+    activityFeed.replaceChildren(empty);
     return;
   }
-  logins.forEach((login) => {
-    const item = document.createElement("li");
-    if (login.at) {
-      const time = document.createElement("time");
-      time.dateTime = login.at.toISOString();
-      time.textContent = loginDateFormat.format(login.at);
-      item.append(time);
-    } else {
-      item.textContent = login.date || "Saving…";
-    }
-    loginHistory.append(item);
+  activityFeed.replaceChildren(...items.map((item) => {
+    const row = document.createElement("li");
+    row.dataset.type = item.type;
+    const icon = document.createElement("span");
+    icon.className = "activity-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = ACTIVITY_ICONS[item.type] || "•";
+    const text = document.createElement("span");
+    text.className = "activity-text";
+    text.textContent = item.label;
+    const time = document.createElement("time");
+    time.dateTime = item.at.toISOString();
+    time.textContent = loginDateFormat.format(item.at);
+    row.append(icon, text, time);
+    return row;
+  }));
+};
+
+// Saves an action to this account's activity log and shows it straight away.
+const logActivity = (type, label) => {
+  if (!userData) return;
+  activityLog.unshift({ type, label, at: new Date() });
+  renderActivity();
+  userData.logActivity(type, label).catch(() => {
+    // The action itself already succeeded; a missing log entry is not shown as an error.
   });
 };
 
@@ -441,14 +543,8 @@ const renderFocus = (pathKey, announce = false) => {
   const path = learningPaths[pathKey];
   if (!path) return;
 
-  if (activeTrackName) activeTrackName.textContent = path.name;
-  if (activeTrackDescription) activeTrackDescription.textContent = path.description;
   if (continueLearning) continueLearning.href = path.href;
   if (continueLabel) continueLabel.textContent = `Continue ${path.name}`;
-  if (workspaceSummary) workspaceSummary.textContent = `${path.name} selected`;
-  if (workspaceDetail) workspaceDetail.textContent = "Your focus is saved to your account.";
-  if (myCoursesFocus) myCoursesFocus.textContent = path.name;
-  if (activityFocus) activityFocus.textContent = `${path.name} selected`;
 
   trackButtons.forEach((button) => {
     const isActive = button.dataset.track === pathKey;
@@ -489,13 +585,6 @@ const personalizeWorkspace = () => {
   const hour = now.getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   if (greetingLabel) greetingLabel.textContent = `${greeting} · Your learning workspace`;
-  if (currentDate) {
-    currentDate.textContent = new Intl.DateTimeFormat(undefined, {
-      weekday: "long",
-      month: "short",
-      day: "numeric",
-    }).format(now);
-  }
 
   if (activityTime) {
     activityTime.textContent = `Active ${new Intl.DateTimeFormat(undefined, {
@@ -534,7 +623,9 @@ const loadAccountData = async () => {
     if (quickNote) quickNote.value = note;
     updateNoteCount();
     setNoteStatus(data.failed.note ? "Could not load your note. Refresh to try again." : "Notes save to your account");
-    renderLoginHistory(data.logins);
+    signIns = data.logins;
+    activityLog = data.activity;
+    renderActivity();
 
     progress.hasNote = Boolean(note.trim());
     progress.practiceSolved = data.practiceSolved;
@@ -561,7 +652,7 @@ const loadAccountData = async () => {
     startHeartbeat();
   } catch {
     setNoteStatus("Could not load your saved data. Refresh to try again.");
-    renderLoginHistory([]);
+    renderActivity();
     setTaskStatus("Could not load your tasks. Refresh to try again.");
     setPracticeStatus("Could not load your practice progress. Refresh to try again.");
   } finally {
@@ -577,7 +668,9 @@ trackButtons.forEach((button) => {
     renderFocus(pathKey, true);
     progress.focus = pathKey;
     renderStats();
-    userData.saveFocus(pathKey).catch(() => {
+    userData.saveFocus(pathKey).then(() => {
+      logActivity("focus_set", `Chose the ${learningPaths[pathKey].name} path`);
+    }).catch(() => {
       if (dashboardStatus) dashboardStatus.textContent = "Could not save your focus to your account. Check your connection.";
     });
   });
@@ -601,11 +694,13 @@ taskForm?.addEventListener("submit", async (event) => {
   taskInput.disabled = true;
   if (taskAddButton) taskAddButton.disabled = true;
   try {
-    progress.tasks.push(await userData.addTask(title));
+    const added = await userData.addTask(title);
+    progress.tasks.push(added);
     taskInput.value = "";
     renderTasks();
     renderStats();
     setTaskStatus("Task added");
+    logActivity("task_added", `Added task: ${added.title}`);
   } catch {
     setTaskStatus("Could not add the task. Check your connection.");
   } finally {
