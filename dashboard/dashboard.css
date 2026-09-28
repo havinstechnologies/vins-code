@@ -792,7 +792,7 @@ header nav { justify-content: flex-start; }
 .progress-panel { margin-top: 14px; }
 .progress-head { margin-bottom: 12px; }
 .progress-head h2 { margin: 0; color: #d8ccc1; font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.progress-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 12px; margin: 0; }
+.progress-grid { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 12px; margin: 0; }
 .progress-tile {
   min-width: 0;
   padding: 18px;
@@ -1005,3 +1005,10 @@ body[data-page="activity"] .page-body h3 + p { display: none; }
 .games-list p { margin: 0 0 10px; color: #7f746b; font-size: .72rem; line-height: 1.55; }
 .games-list .workspace-card-link { margin-top: 0; }
 @media (max-width: 600px) { .streak-week li { font-size: .5rem; } }
+.progress-tile-points {
+  border-color: rgba(255,126,26,.22);
+  background: linear-gradient(135deg,rgba(255,92,0,.12),rgba(255,255,255,.02));
+}
+.progress-tile-points dd { color: #ffb45e; }
+.progress-tile-points small { font: 650 .56rem ui-monospace,SFMono-Regular,Menlo,monospace; }
+@media (max-width: 1100px) { .progress-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }

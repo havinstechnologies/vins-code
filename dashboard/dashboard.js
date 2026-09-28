@@ -58,7 +58,8 @@ const PROFILE_MENU_HTML = `<div class="profile-menu" id="profile-menu">
       </div>
     </div>
     <dl class="profile-stats" aria-label="Your progress">
-      <div class="profile-stat profile-stat-wide"><dt>Current streak</dt><dd id="stat-streak">—</dd></div>
+      <div class="profile-stat profile-stat-wide"><dt>Total points</dt><dd id="stat-points">—</dd></div>
+      <div class="profile-stat"><dt>Current streak</dt><dd id="stat-streak">—</dd></div>
       <div class="profile-stat"><dt>Badges earned</dt><dd id="stat-badges">—</dd></div>
       <div class="profile-stat"><dt>Practice problems</dt><dd id="stat-practice">—</dd></div>
       <div class="profile-stat"><dt>Tasks pending</dt><dd id="stat-tasks-pending">—</dd></div>
@@ -184,11 +185,12 @@ const activityFeed = document.querySelector("#activity-feed");
 const scoreStreak = document.querySelector("#score-streak");
 const streakWeek = document.querySelector("#streak-week");
 const progressEls = Object.fromEntries(
-  ["points", "points-detail", "streak", "streak-best", "badges", "practice", "pending", "done", "done-rate", "rank"]
+  ["points", "points-detail", "points-tile", "points-detail-tile", "streak", "streak-best", "badges", "practice", "pending", "done", "done-rate", "rank"]
     .map((key) => [key, document.querySelector(`#progress-${key}`)]),
 );
 let signIns = [];
 let activityLog = [];
+const statPoints = document.querySelector("#stat-points");
 const statStreak = document.querySelector("#stat-streak");
 const statBadges = document.querySelector("#stat-badges");
 const statPractice = document.querySelector("#stat-practice");
@@ -251,8 +253,12 @@ const renderStats = () => {
   const solved = progress.practiceSolved.length;
   const points = computeScore({ practiceSolved: solved, tasksDone: done, currentStreak: days });
   const set = (key, text) => { if (progressEls[key]) progressEls[key].textContent = text; };
+  const breakdown = `Practice ${solved * SCORE_RULES.practicePoints} · Tasks ${Math.min(done, SCORE_RULES.taskPointsCap) * SCORE_RULES.taskPoints} · Streak ${days * SCORE_RULES.streakPoints}`;
   set("points", String(points));
-  set("points-detail", `Practice ${solved * SCORE_RULES.practicePoints} · Tasks ${Math.min(done, SCORE_RULES.taskPointsCap) * SCORE_RULES.taskPoints} · Streak ${days * SCORE_RULES.streakPoints}`);
+  set("points-detail", breakdown);
+  set("points-tile", String(points));
+  set("points-detail-tile", breakdown);
+  if (statPoints) statPoints.textContent = String(points);
   set("streak", `${days} ${days === 1 ? "day" : "days"}`);
   set("streak-best", `Best streak: ${progress.longestStreak} ${progress.longestStreak === 1 ? "day" : "days"}`);
   if (scoreStreak) scoreStreak.textContent = `${days} ${days === 1 ? "day" : "days"}`;
