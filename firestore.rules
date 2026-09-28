@@ -79,6 +79,14 @@ service cloud.firestore {
         && d.lastSeen == request.time;
     }
 
+    // Allowed practice problem ids: from content/practice when you have set it,
+    // otherwise the built-in list.
+    function practiceIds() {
+      let path = /databases/$(database)/documents/content/practice;
+      let builtIn = ['gen-prompt-eval', 'gen-rag-chunking', 'agt-tool-call', 'agt-memory', 'fde-discovery', 'fde-deploy'];
+      return exists(path) ? get(path).data.get('ids', builtIn) : builtIn;
+    }
+
     // Task: users/{uid}/tasks/{taskId}
     function validTask() {
       let d = request.resource.data;
@@ -185,10 +193,24 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['solved', 'updatedAt'])
           && request.resource.data.solved is list
           && request.resource.data.solved.size() <= 20
-          && request.resource.data.solved.hasOnly(['gen-prompt-eval', 'gen-rag-chunking', 'agt-tool-call', 'agt-memory', 'fde-discovery', 'fde-deploy'])
+          && request.resource.data.solved.hasOnly(practiceIds())
           && request.resource.data.updatedAt == request.time;
         allow delete: if false;
       }
+    }
+
+    // Site content: content/{docId}. Any signed-in user can read it.
+    // Only you can change it, from the Firebase console.
+    match /content/{docId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // Announcements: announcements/{id}. Any signed-in user can read them.
+    // Only you can add them, from the Firebase console.
+    match /announcements/{announcementId} {
+      allow read: if request.auth != null;
+      allow write: if false;
     }
 
     // Batch leaderboard: leaderboard/{uid}. Any signed-in user can read it;

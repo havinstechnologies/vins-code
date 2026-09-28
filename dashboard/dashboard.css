@@ -968,3 +968,36 @@ body[data-page="activity"] .page-body h3 + p { display: none; }
 .message-list p { margin: 6px 0 0; color: #a99b8e; font-size: .7rem; line-height: 1.5; }
 .message-list a { display: inline-block; margin-top: 8px; color: #ff9940; font-size: .68rem; font-weight: 800; }
 @media (max-width: 850px) { .messaging-grid { grid-template-columns: 1fr; } }
+
+/* Banner, announcements and games fetched from Firebase */
+.site-banner {
+  margin: 0;
+  padding: 11px 20px;
+  border-bottom: 1px solid rgba(255,126,26,.2);
+  color: #ffd7ab;
+  background: linear-gradient(100deg,rgba(255,92,0,.16),rgba(255,176,0,.06));
+  font-size: .74rem;
+  font-weight: 700;
+  text-align: center;
+}
+.announcements { display: grid; gap: 10px; margin-top: 14px; }
+.announcement {
+  padding: 14px 16px;
+  border: 1px solid rgba(255,126,26,.18);
+  border-radius: 14px;
+  background: linear-gradient(135deg,rgba(255,92,0,.07),rgba(255,255,255,.02));
+}
+.announcement strong { display: block; margin-bottom: 4px; color: #f5ebe1; font-size: .84rem; }
+.announcement p { margin: 0; color: #a99b8e; font-size: .74rem; line-height: 1.55; }
+.announcement a { display: inline-block; margin-top: 8px; color: #ff9940; font-size: .7rem; font-weight: 800; }
+.announcement time { display: block; margin-top: 8px; color: #7f746b; font: 650 .56rem ui-monospace,SFMono-Regular,Menlo,monospace; }
+.games-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.games-list li:not(.list-empty) {
+  padding: 14px 16px;
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 12px;
+  background: rgba(255,255,255,.02);
+}
+.games-list strong { display: block; margin-bottom: 5px; color: #eee3d9; font-size: .82rem; }
+.games-list p { margin: 0 0 10px; color: #7f746b; font-size: .72rem; line-height: 1.55; }
+.games-list .workspace-card-link { margin-top: 0; }

@@ -27,6 +27,8 @@
   <div class="app-shell">
     <header id="app-header"></header>
 
+    <p class="site-banner" id="site-banner" role="status" hidden></p>
+
     <main id="main-content" tabindex="-1">
       <div class="container">
         <div class="page-head">
@@ -37,7 +39,7 @@
         <section class="page-body">
           <article class="workspace-card" id="practice">
             <div class="workspace-card-head"><span class="workspace-card-icon" aria-hidden="true">◇</span><span class="workspace-card-label">Practice</span></div>
-            <h3>Practice problems</h3><p>Tick each problem once you have built it.</p>
+            <h3>Practice problems</h3><p id="practice-intro">Tick each problem once you have built it.</p>
             <ul class="practice-list" id="practice-list" aria-label="Practice problems"><li class="list-empty">Loading…</li></ul>
             <p class="card-status" id="practice-status" role="status" aria-live="polite"></p>
           </article>

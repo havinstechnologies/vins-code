@@ -15,6 +15,7 @@ import {
   takeLegacyLocalData,
 } from "../shared/user-data.js";
 import { createMessaging } from "../shared/messaging.js";
+import { createContent, DEFAULT_SETTINGS } from "../shared/content.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
@@ -123,6 +124,20 @@ const redirectOldSectionLink = () => {
 redirectOldSectionLink();
 renderHeader();
 
+// Firebase Analytics: records which dashboard page was opened. Optional.
+import("https://www.gstatic.com/firebasejs/12.19.0/firebase-analytics.js")
+  .then(async ({ getAnalytics, isSupported, logEvent }) => {
+    if (!(await isSupported())) return;
+    logEvent(getAnalytics(app), "page_view", {
+      page_title: document.title,
+      page_location: window.location.href,
+      dashboard_page: currentPage,
+    });
+  })
+  .catch(() => {
+    // Analytics must never stop the dashboard from working.
+  });
+
 const learningPaths = {
   "generative-ai": {
     name: "Generative AI",
@@ -191,6 +206,9 @@ const leaderboardBody = document.querySelector("#leaderboard-body");
 const onlineCount = document.querySelector("#online-count");
 let userData = null;
 let messagingApi = null;
+const content = createContent(app);
+let practiceProblems = PRACTICE_PROBLEMS;
+let settings = { ...DEFAULT_SETTINGS };
 let notificationsEnabled = false;
 let leaderboardRows = [];
 let heartbeatTimer = 0;
@@ -215,7 +233,7 @@ const BADGES = [
   { name: "Path chosen", earned: (p) => Boolean(p.focus) },
   { name: "Note taker", earned: (p) => p.hasNote },
   { name: "Problem solver", earned: (p) => p.practiceSolved.length >= 1 },
-  { name: "Practice pro", earned: (p) => p.practiceSolved.length >= PRACTICE_PROBLEMS.length },
+  { name: "Practice pro", earned: (p) => p.practiceSolved.length >= practiceProblems.length },
   { name: "Task finisher", earned: (p) => p.tasks.some((task) => task.done) },
 ];
 
@@ -226,7 +244,7 @@ const renderStats = () => {
   const days = progress.currentStreak;
   if (statStreak) statStreak.textContent = `${days} ${days === 1 ? "day" : "days"}`;
   if (statBadges) statBadges.textContent = `${earned.length} / ${BADGES.length}`;
-  if (statPractice) statPractice.textContent = `${progress.practiceSolved.length} / ${PRACTICE_PROBLEMS.length}`;
+  if (statPractice) statPractice.textContent = `${progress.practiceSolved.length} / ${practiceProblems.length}`;
   if (statTasksPending) statTasksPending.textContent = String(progress.tasks.length - done);
   if (statTasksDone) statTasksDone.textContent = String(done);
 
@@ -240,7 +258,7 @@ const renderStats = () => {
   if (scoreStreak) scoreStreak.textContent = `${days} ${days === 1 ? "day" : "days"}`;
   renderStreakWeek();
   set("badges", `${earned.length} / ${BADGES.length}`);
-  set("practice", `${solved} / ${PRACTICE_PROBLEMS.length}`);
+  set("practice", `${solved} / ${practiceProblems.length}`);
   set("pending", String(progress.tasks.length - done));
   set("done", String(done));
   set("done-rate", progress.tasks.length ? `${Math.round((done / progress.tasks.length) * 100)}% of your tasks` : "No tasks yet");
@@ -388,7 +406,7 @@ const renderLeaderboard = () => {
       cell("leaderboard-points", String(entry.points)),
       cell("", `${entry.currentStreak} ${entry.currentStreak === 1 ? "day" : "days"}`, `Best ${entry.longestStreak}`),
       cell("", `${entry.tasksDone} / ${entry.tasksTotal}`, `${taskRate}% done`),
-      cell("", `${entry.practiceSolved} / ${PRACTICE_PROBLEMS.length}`, "solved"),
+      cell("", `${entry.practiceSolved} / ${practiceProblems.length}`, "solved"),
     );
     return row;
   }));
@@ -397,6 +415,7 @@ const renderLeaderboard = () => {
 const startLeaderboard = () => {
   // Only the leaderboard page and the rank on the overview need live leaderboard data.
   if (!leaderboardBody && !progressEls.rank) return;
+  if (settings.showLeaderboard === false) return;
   userData.watchLeaderboard(
     (rows) => {
       leaderboardRows = rows;
@@ -539,6 +558,91 @@ const renderDevices = (devices) => {
     item.append(text, remove);
     return item;
   }));
+};
+
+const gamesList = document.querySelector("#games-list");
+
+const renderGames = (games) => {
+  if (!gamesList) return;
+  gamesList.replaceChildren(...games.map((game) => {
+    const item = document.createElement("li");
+    const title = document.createElement("strong");
+    title.textContent = game.title;
+    item.append(title);
+    if (game.description) {
+      const text = document.createElement("p");
+      text.textContent = game.description;
+      item.append(text);
+    }
+    if (game.link) {
+      const link = document.createElement("a");
+      link.className = "workspace-card-link";
+      link.href = game.link.startsWith("#") ? new URL(game.link, SITE_URL).href : game.link;
+      link.textContent = game.cta;
+      item.append(link);
+    }
+    return item;
+  }));
+};
+
+// Notices you add in the Firebase console, shown to every signed-in user.
+const renderAnnouncements = (announcements) => {
+  const host = document.querySelector("#announcements");
+  if (!host) return;
+  if (!announcements.length) {
+    host.hidden = true;
+    return;
+  }
+  host.hidden = false;
+  host.replaceChildren(...announcements.map((item) => {
+    const row = document.createElement("article");
+    row.className = "announcement";
+    const title = document.createElement("strong");
+    title.textContent = item.title;
+    row.append(title);
+    if (item.body) {
+      const body = document.createElement("p");
+      body.textContent = item.body;
+      row.append(body);
+    }
+    if (item.link && /^https?:\/\//.test(item.link)) {
+      const link = document.createElement("a");
+      link.href = item.link;
+      link.textContent = "Read more";
+      row.append(link);
+    }
+    if (item.at) {
+      const time = document.createElement("time");
+      time.dateTime = item.at.toISOString();
+      time.textContent = loginDateFormat.format(item.at);
+      row.append(time);
+    }
+    return row;
+  }));
+};
+
+const renderBanner = () => {
+  const banner = document.querySelector("#site-banner");
+  if (!banner) return;
+  banner.textContent = settings.announcementBanner;
+  banner.hidden = !settings.announcementBanner;
+};
+
+// Fetches everything that is not user data: content, notices and settings.
+const loadSiteContent = async () => {
+  const [fetchedSettings, problems, games, announcements] = await Promise.all([
+    content.settings(),
+    content.practiceProblems(),
+    gamesList ? content.games() : Promise.resolve([]),
+    document.querySelector("#announcements") ? content.announcements() : Promise.resolve([]),
+  ]);
+  settings = fetchedSettings;
+  practiceProblems = problems;
+  renderBanner();
+  renderPractice();
+  renderStats();
+  if (gamesList) renderGames(games);
+  renderAnnouncements(announcements);
 };
 
 const loadMessagingPage = async () => {
@@ -720,7 +824,9 @@ const setPracticeStatus = (message) => {
 
 const renderPractice = () => {
   if (!practiceList) return;
-  practiceList.replaceChildren(...PRACTICE_PROBLEMS.map((problem) => {
+  const intro = document.querySelector("#practice-intro");
+  if (intro) intro.textContent = settings.practiceIntro;
+  practiceList.replaceChildren(...practiceProblems.map((problem) => {
     const item = document.createElement("li");
     const label = document.createElement("label");
     const checkbox = document.createElement("input");
@@ -1070,6 +1176,7 @@ onAuthStateChanged(
     personalizeWorkspace();
     document.body.dataset.auth = "ready";
     loadAccountData();
+    loadSiteContent();
     startLeaderboard();
   },
   () => setGateError("We could not verify your session. Please return to login and try again."),
