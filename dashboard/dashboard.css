@@ -765,17 +765,20 @@ header nav { justify-content: flex-start; }
 .score-streak-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .score-streak-head span { color: #8d8177; font: 750 .58rem ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: .1em; text-transform: uppercase; }
 .score-streak-head strong { color: #ffb45e; font-size: 1.2rem; }
-.streak-week { display: grid; grid-template-columns: repeat(7,1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.streak-week { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 5px; margin: 0; padding: 0; list-style: none; }
 .streak-week li {
   display: grid;
   place-items: center;
-  aspect-ratio: 1;
+  min-height: 34px;
+  padding: 6px 2px;
   border: 1px solid rgba(255,255,255,.08);
   border-radius: 9px;
   color: #6f655d;
   background: rgba(0,0,0,.16);
-  font: 800 .62rem ui-monospace,SFMono-Regular,Menlo,monospace;
+  font: 800 .58rem ui-monospace,SFMono-Regular,Menlo,monospace;
+  letter-spacing: -.02em;
 }
+.streak-week li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .streak-week li[data-active="true"] {
   border-color: rgba(255,140,40,.55);
   color: #180d05;
@@ -1001,3 +1004,4 @@ body[data-page="activity"] .page-body h3 + p { display: none; }
 .games-list strong { display: block; margin-bottom: 5px; color: #eee3d9; font-size: .82rem; }
 .games-list p { margin: 0 0 10px; color: #7f746b; font-size: .72rem; line-height: 1.55; }
 .games-list .workspace-card-link { margin-top: 0; }
+@media (max-width: 600px) { .streak-week li { font-size: .5rem; } }

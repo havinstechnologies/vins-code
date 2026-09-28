@@ -304,7 +304,7 @@ const startHeartbeat = () => {
 
 const localDateKey = (date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-const weekdayFormat = new Intl.DateTimeFormat(undefined, { weekday: "narrow" });
+const weekdayFormat = new Intl.DateTimeFormat(undefined, { weekday: "short" });
 const fullDateFormat = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "short" });
 
 // Last 7 days. A day counts as used if it is inside the current streak,
