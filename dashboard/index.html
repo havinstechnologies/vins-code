@@ -226,13 +226,13 @@
           </article>
           <article class="workspace-card" id="my-courses">
             <div class="workspace-card-head"><span class="workspace-card-icon" aria-hidden="true">▤</span><span class="workspace-card-label">My Courses</span></div>
-            <h3 id="my-courses-focus">Choose your first path</h3><p>Your active learning path stays synced with this dashboard on this device.</p>
+            <h3 id="my-courses-focus">Choose your first path</h3><p>Your active learning path is saved to your account.</p>
             <a class="workspace-card-link" href="#tracks">Manage courses <span aria-hidden="true">→</span></a>
           </article>
           <article class="workspace-card notes-card" id="notes">
             <div class="workspace-card-head"><span class="workspace-card-icon" aria-hidden="true">✎</span><label class="workspace-card-label" for="quick-note">Notes</label></div>
             <textarea id="quick-note" maxlength="400" rows="4" placeholder="Capture an idea, question, or next step…"></textarea>
-            <div class="notes-actions"><span id="note-status" role="status" aria-live="polite">Notes save on this device</span><span id="note-count">0/400</span><button id="save-note" type="button">Save note</button></div>
+            <div class="notes-actions"><span id="note-status" role="status" aria-live="polite">Notes save to your account</span><span id="note-count">0/400</span><button id="save-note" type="button">Save note</button></div>
           </article>
           <article class="workspace-card" id="games">
             <div class="workspace-card-head"><span class="workspace-card-icon" aria-hidden="true">◈</span><span class="workspace-card-label">Games</span></div>
@@ -241,7 +241,8 @@
           </article>
           <article class="workspace-card" id="activity">
             <div class="workspace-card-head"><span class="workspace-card-icon" aria-hidden="true">◌</span><span class="workspace-card-label">Activity</span></div>
-            <h3 id="activity-focus">Workspace opened</h3><p>Your latest focus and learning actions appear here as you use the dashboard.</p>
+            <h3 id="activity-focus">Workspace opened</h3><p>Your recent sign-ins to this account:</p>
+            <ol class="login-history" id="login-history" aria-label="Recent sign-ins"><li>Loading…</li></ol>
             <span class="activity-time" id="activity-time">Active now</span>
           </article>
         </section>

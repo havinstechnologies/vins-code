@@ -8,6 +8,7 @@ import {
   setPersistence,
   signInWithEmailAndPassword,
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+import { createUserData, takeLegacyLocalData, withTimeout } from "../shared/user-data.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
@@ -45,11 +46,11 @@ const resetStatus = document.querySelector("#reset-status");
 const resetCloseButton = document.querySelector(".reset-close");
 const resetCancelButton = document.querySelector(".reset-cancel");
 const resetSubmitButton = document.querySelector(".reset-submit");
-const rememberPreferenceKey = "codeInitRememberSession";
 const defaultSubmitLabel = submitInput?.value || "Login";
 const defaultResetLabel = resetSubmitButton?.textContent || "Send reset link";
 const resetConfirmationMessage = "If this email is registered with Code Init, you will receive a reset link. Check your inbox and spam folder.";
 let redirectScheduled = false;
+let signInInProgress = false;
 let lastFocusedElement = null;
 
 const setStatus = (message = "", state = "") => {
@@ -111,27 +112,6 @@ const handleModalKeydown = (event) => {
   }
 };
 
-const readRememberPreference = () => {
-  try {
-    return window.localStorage.getItem(rememberPreferenceKey) === "true";
-  } catch {
-    return false;
-  }
-};
-
-const syncRememberPreference = () => {
-  if (!rememberInput) return;
-  try {
-    if (rememberInput.checked) {
-      window.localStorage.setItem(rememberPreferenceKey, "true");
-    } else {
-      window.localStorage.removeItem(rememberPreferenceKey);
-    }
-  } catch {
-    // Authentication remains available when browser storage is blocked.
-  }
-};
-
 const messageForAuthError = (error) => {
   switch (error?.code) {
     case "auth/invalid-email":
@@ -160,11 +140,8 @@ const redirectToDashboard = () => {
   window.setTimeout(() => window.location.assign("../dashboard/"), 650);
 };
 
-if (rememberInput) {
-  rememberInput.checked = readRememberPreference();
-}
-
-rememberInput?.addEventListener("change", syncRememberPreference);
+// Clear values that older versions of the site left in this browser.
+takeLegacyLocalData();
 
 form?.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -177,7 +154,7 @@ form?.addEventListener("submit", async (event) => {
     return;
   }
 
-  syncRememberPreference();
+  signInInProgress = true;
   submitInput.disabled = true;
   submitInput.value = "Signing in…";
   setStatus("Signing in securely…", "pending");
@@ -187,9 +164,17 @@ form?.addEventListener("submit", async (event) => {
       ? browserLocalPersistence
       : browserSessionPersistence;
     await setPersistence(auth, persistence);
-    await signInWithEmailAndPassword(auth, email, password);
+    const { user } = await signInWithEmailAndPassword(auth, email, password);
+    setStatus("Signed in. Saving this login to your account…", "pending");
+    try {
+      const userData = createUserData(app, user);
+      await withTimeout(userData.recordLogin({ rememberSession: rememberInput.checked }), 6000);
+    } catch {
+      // Sign-in already succeeded; a failed login record must not block the dashboard.
+    }
     redirectToDashboard();
   } catch (error) {
+    signInInProgress = false;
     setStatus(messageForAuthError(error), "error");
   } finally {
     submitInput.disabled = false;
@@ -244,7 +229,8 @@ resetForm?.addEventListener("submit", async (event) => {
 });
 
 onAuthStateChanged(auth, (user) => {
-  if (user) redirectToDashboard();
+  // During a fresh sign-in, wait until the login record is saved before leaving the page.
+  if (user && !signInInProgress) redirectToDashboard();
 });
 
 const blockInspectionShortcut = (event) => {

@@ -1,0 +1,69 @@
+rules_version = '2';
+
+// Each signed-in account can only reach its own folder: users/{uid}.
+// Everything else in the database is closed.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function ownEmail(email) {
+      return email == request.auth.token.email;
+    }
+
+    function isDate(value) {
+      return value is string && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    // Profile document: users/{uid}
+    function validProfile() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['email', 'name', 'lastLoginAt', 'lastLoginDate', 'activeLearningPath', 'rememberSession', 'updatedAt'])
+        && ownEmail(d.email)
+        && d.name is string && d.name.size() <= 120
+        && d.updatedAt == request.time
+        && (!('lastLoginAt' in d) || d.lastLoginAt is timestamp)
+        && (!('lastLoginDate' in d) || isDate(d.lastLoginDate))
+        && (!('activeLearningPath' in d) || d.activeLearningPath in ['generative-ai', 'agentic-ai', 'fde'])
+        && (!('rememberSession' in d) || d.rememberSession is bool);
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validProfile();
+      allow delete: if false;
+
+      // Login history: users/{uid}/logins/{loginId}
+      // Records can be added but never edited or deleted, and must use the server's time.
+      match /logins/{loginId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['at', 'date', 'email', 'userAgent'])
+          && request.resource.data.at == request.time
+          && isDate(request.resource.data.date)
+          && ownEmail(request.resource.data.email)
+          && request.resource.data.userAgent is string
+          && request.resource.data.userAgent.size() <= 300;
+        allow update, delete: if false;
+      }
+
+      // Quick note: users/{uid}/notes/quick
+      match /notes/{noteId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && noteId == 'quick'
+          && request.resource.data.keys().hasOnly(['text', 'updatedAt'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 400
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

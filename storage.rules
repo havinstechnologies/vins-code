@@ -1,0 +1,39 @@
+rules_version = '2';
+
+// Each signed-in account can only reach its own folder: users/{uid}/...
+// Everything else in the bucket is closed.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Dated login records: users/{uid}/logins/{YYYY-MM-DD}/{file}.json
+    // Files can be added but never replaced or deleted.
+    match /users/{uid}/logins/{date}/{fileName} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && resource == null
+        && date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && fileName.matches('^[0-9A-Za-z._-]{1,80}[.]json$')
+        && request.resource.size < 16 * 1024
+        && request.resource.contentType == 'application/json';
+      allow update, delete: if false;
+    }
+
+    // Quick note backup: users/{uid}/notes/quick-note.txt
+    match /users/{uid}/notes/{fileName} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && fileName == 'quick-note.txt'
+        && request.resource.size < 16 * 1024
+        && request.resource.contentType.matches('text/plain.*');
+      allow delete: if isOwner(uid);
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

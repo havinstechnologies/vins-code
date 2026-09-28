@@ -535,3 +535,22 @@ header nav { justify-content: flex-start; }
   .notes-actions { flex-wrap: wrap; }
   #note-status { flex: 1 0 55%; }
 }
+
+/* Recent sign-ins in the Activity card */
+.login-history {
+  display: grid;
+  gap: 6px;
+  margin: -10px 0 18px;
+  padding: 0;
+  list-style: none;
+  color: #a39689;
+  font: 650 .64rem ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+.login-history li {
+  padding: 7px 10px;
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 8px;
+  background: rgba(255,255,255,.02);
+}
+.login-history li:first-child { border-color: rgba(83,230,157,.2); color: #8fdcb6; }
+.notes-card textarea:disabled { opacity: .6; }

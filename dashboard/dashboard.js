@@ -4,6 +4,12 @@ import {
   onAuthStateChanged,
   signOut,
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+import {
+  NOTE_MAX_LENGTH,
+  createUserData,
+  displayNameFor,
+  takeLegacyLocalData,
+} from "../shared/user-data.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
@@ -33,8 +39,6 @@ const learningPaths = {
   },
 };
 
-const focusPreferenceKey = "codeInitActiveLearningPath";
-const notePreferenceKey = "codeInitQuickNote";
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const logoutButton = document.querySelector("#logout");
@@ -67,51 +71,66 @@ const saveNoteButton = document.querySelector("#save-note");
 const noteStatus = document.querySelector("#note-status");
 const noteCount = document.querySelector("#note-count");
 const workspaceNavigationLinks = [...document.querySelectorAll("[data-workspace-link]")];
+const loginHistory = document.querySelector("#login-history");
+let userData = null;
 
 const setGateError = (message) => {
   document.body.dataset.auth = "error";
   if (gateMessage) gateMessage.textContent = message;
 };
 
-const readFocusPreference = () => {
-  try {
-    const preference = window.localStorage.getItem(focusPreferenceKey);
-    return Object.hasOwn(learningPaths, preference) ? preference : null;
-  } catch {
-    return null;
-  }
-};
-
-const saveFocusPreference = (pathKey) => {
-  try {
-    window.localStorage.setItem(focusPreferenceKey, pathKey);
-  } catch {
-    // The dashboard remains usable when browser storage is unavailable.
-  }
-};
-
 const updateNoteCount = () => {
   if (noteCount) noteCount.textContent = `${quickNote?.value.length || 0}/400`;
 };
 
-const loadQuickNote = () => {
-  if (!quickNote) return;
-  try {
-    quickNote.value = window.localStorage.getItem(notePreferenceKey) || "";
-  } catch {
-    if (noteStatus) noteStatus.textContent = "Local notes unavailable";
-  }
-  updateNoteCount();
+const setNoteStatus = (message) => {
+  if (noteStatus) noteStatus.textContent = message;
 };
 
-const saveQuickNote = () => {
-  if (!quickNote) return;
+const saveQuickNote = async () => {
+  if (!quickNote || !userData) return;
+  if (saveNoteButton) saveNoteButton.disabled = true;
+  setNoteStatus("Saving to your account…");
   try {
-    window.localStorage.setItem(notePreferenceKey, quickNote.value);
-    if (noteStatus) noteStatus.textContent = quickNote.value.trim() ? "Note saved" : "Note cleared";
+    await userData.saveNote(quickNote.value);
+    setNoteStatus(quickNote.value.trim() ? "Note saved to your account" : "Note cleared");
   } catch {
-    if (noteStatus) noteStatus.textContent = "Could not save note";
+    setNoteStatus("Could not save note. Check your connection and try again.");
+  } finally {
+    if (saveNoteButton) saveNoteButton.disabled = false;
   }
+};
+
+const loginDateFormat = new Intl.DateTimeFormat(undefined, {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+const renderLoginHistory = (logins) => {
+  if (!loginHistory) return;
+  loginHistory.replaceChildren();
+  if (!logins.length) {
+    const empty = document.createElement("li");
+    empty.textContent = "Your sign-ins will appear here.";
+    loginHistory.append(empty);
+    return;
+  }
+  logins.forEach((login) => {
+    const item = document.createElement("li");
+    if (login.at) {
+      const time = document.createElement("time");
+      time.dateTime = login.at.toISOString();
+      time.textContent = loginDateFormat.format(login.at);
+      item.append(time);
+    } else {
+      item.textContent = login.date || "Saving…";
+    }
+    loginHistory.append(item);
+  });
 };
 
 const syncWorkspaceNavigation = () => {
@@ -134,7 +153,7 @@ const renderFocus = (pathKey, announce = false) => {
   if (continueLearning) continueLearning.href = path.href;
   if (continueLabel) continueLabel.textContent = `Continue ${path.name}`;
   if (workspaceSummary) workspaceSummary.textContent = `${path.name} selected`;
-  if (workspaceDetail) workspaceDetail.textContent = "Your focus is saved on this device for your next visit.";
+  if (workspaceDetail) workspaceDetail.textContent = "Your focus is saved to your account.";
   if (myCoursesFocus) myCoursesFocus.textContent = path.name;
   if (activityFocus) activityFocus.textContent = `${path.name} selected`;
 
@@ -154,10 +173,7 @@ const renderFocus = (pathKey, announce = false) => {
 
 const formatIdentity = (user) => {
   const email = user.email || "Authenticated account";
-  const rawName = user.displayName?.trim() || email.split("@")[0] || "Engineer";
-  const name = rawName
-    .replace(/[._-]+/g, " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+  const name = displayNameFor(user);
   const initials = name
     .split(/\s+/)
     .filter(Boolean)
@@ -195,18 +211,53 @@ const personalizeWorkspace = () => {
     }).format(now)}`;
   }
 
-  loadQuickNote();
   syncWorkspaceNavigation();
-  const savedFocus = readFocusPreference();
-  if (savedFocus) renderFocus(savedFocus);
+};
+
+// Loads this account's saved focus, note, and sign-in history from Firestore.
+// Values left in this browser by older versions are moved into the account once, then deleted.
+const loadAccountData = async () => {
+  if (!userData) return;
+  setNoteStatus("Loading from your account…");
+  if (quickNote) quickNote.disabled = true;
+  if (saveNoteButton) saveNoteButton.disabled = true;
+  try {
+    const legacy = takeLegacyLocalData();
+    const data = await userData.load();
+
+    let focus = data.activeLearningPath;
+    if (!focus && legacy.focus) {
+      focus = legacy.focus;
+      await userData.saveFocus(focus);
+    }
+    if (focus) renderFocus(focus);
+
+    let note = data.note;
+    if (!data.noteExists && legacy.note) {
+      note = legacy.note;
+      await userData.saveNote(note);
+    }
+    if (quickNote) quickNote.value = note;
+    updateNoteCount();
+    setNoteStatus("Notes save to your account");
+    renderLoginHistory(data.logins);
+  } catch {
+    setNoteStatus("Could not load your saved data. Refresh to try again.");
+    renderLoginHistory([]);
+  } finally {
+    if (quickNote) quickNote.disabled = false;
+    if (saveNoteButton) saveNoteButton.disabled = false;
+  }
 };
 
 trackButtons.forEach((button) => {
   button.addEventListener("click", () => {
     const pathKey = button.dataset.track;
-    if (!Object.hasOwn(learningPaths, pathKey)) return;
-    saveFocusPreference(pathKey);
+    if (!Object.hasOwn(learningPaths, pathKey) || !userData) return;
     renderFocus(pathKey, true);
+    userData.saveFocus(pathKey).catch(() => {
+      if (dashboardStatus) dashboardStatus.textContent = "Could not save your focus to your account. Check your connection.";
+    });
   });
 });
 
@@ -247,8 +298,15 @@ onAuthStateChanged(
       return;
     }
     formatIdentity(user);
+    try {
+      userData = createUserData(app, user);
+    } catch {
+      setGateError("This account has no email address, so its data cannot be loaded.");
+      return;
+    }
     personalizeWorkspace();
     document.body.dataset.auth = "ready";
+    loadAccountData();
   },
   () => setGateError("We could not verify your session. Please return to login and try again."),
 );
@@ -259,11 +317,6 @@ logoutButton?.addEventListener("click", async () => {
 
   try {
     await signOut(auth);
-    try {
-      window.localStorage.removeItem("codeInitRememberSession");
-    } catch {
-      // Continue when browser storage is unavailable.
-    }
     window.location.replace("../login/");
   } catch {
     logoutButton.disabled = false;
