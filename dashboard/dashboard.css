@@ -839,3 +839,29 @@ header nav { justify-content: flex-start; }
 
 /* Activity takes the full last row now that there are five workspace cards */
 #activity { grid-column: 1 / -1; }
+
+/* Separate pages: heading and body */
+.page-head { margin: 10px 0 28px; }
+.page-title {
+  max-width: none;
+  margin: 12px 0 10px;
+  font-size: clamp(2.2rem,5vw,3.8rem);
+  line-height: 1;
+  letter-spacing: -.05em;
+}
+.page-head p { max-width: 620px; margin: 0; color: #8f8378; font-size: .86rem; line-height: 1.6; }
+.page-body { margin-top: 14px; }
+.page-body .workspace-card { min-height: 0; }
+.page-body .workspace-card:hover { transform: none; }
+.section-head-first { margin-top: 10px; }
+.leaderboard:first-child { margin-top: 10px; }
+.card-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: auto; }
+.card-footer .workspace-card-link,.card-footer .activity-time { margin-top: 0; }
+body[data-page="activity"] .activity-feed { max-height: none; }
+/* On single pages the page heading already names the card */
+.page-body .workspace-card-head { display: none; }
+body[data-page="tasks"] .page-body h3,
+body[data-page="practice"] .page-body h3,
+body[data-page="practice"] .page-body h3 + p,
+body[data-page="activity"] .page-body h3,
+body[data-page="activity"] .page-body h3 + p { display: none; }

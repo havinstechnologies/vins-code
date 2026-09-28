@@ -25,21 +25,113 @@ const firebaseConfig = {
   measurementId: "G-MQR44G1QYQ",
 };
 
+// Every dashboard page lives in its own folder (dashboard/tasks/, dashboard/learn/, …).
+// URLs are built from this script's location so they work from any of those folders.
+const DASHBOARD_URL = new URL("./", import.meta.url);
+const SITE_URL = new URL("../", import.meta.url);
+const LOGIN_URL = new URL("../login/", import.meta.url);
+const pageUrl = (path) => new URL(path, DASHBOARD_URL).href;
+const currentPage = document.body.dataset.page || "overview";
+
+const NAV_ITEMS = [
+  { page: "overview", path: "", label: "Dashboard", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1\"/></svg>" },
+  { page: "tasks", path: "tasks/", label: "Tasks", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><path d=\"m9 11 3 3L22 4\"/><path d=\"M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11\"/></svg>" },
+  { page: "practice", path: "practice/", label: "Practice", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><polyline points=\"16 18 22 12 16 6\"/><polyline points=\"8 6 2 12 8 18\"/></svg>" },
+  { page: "notes", path: "notes/", label: "Notes", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><path d=\"M12 20h9\"/><path d=\"M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z\"/></svg>" },
+  { page: "games", path: "games/", label: "Games", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><line x1=\"6\" y1=\"11\" x2=\"10\" y2=\"11\"/><line x1=\"8\" y1=\"9\" x2=\"8\" y2=\"13\"/><line x1=\"15\" y1=\"12\" x2=\"15.01\" y2=\"12\"/><line x1=\"18\" y1=\"10\" x2=\"18.01\" y2=\"10\"/><path d=\"M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.54-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z\"/></svg>" },
+  { page: "learn", path: "learn/", label: "Learn", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><path d=\"M22 10 12 5 2 10l10 5 10-5z\"/><path d=\"M6 12v5c3 3 9 3 12 0v-5\"/><path d=\"M22 10v6\"/></svg>" },
+  { page: "activity", path: "activity/", label: "Activity", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><path d=\"M22 12h-4l-3 9L9 3l-3 9H2\"/></svg>" },
+  { page: "leaderboard", path: "leaderboard/", label: "Leaderboard", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><path d=\"M6 9H4.5a2.5 2.5 0 0 1 0-5H6\"/><path d=\"M18 9h1.5a2.5 2.5 0 0 0 0-5H18\"/><path d=\"M4 22h16\"/><path d=\"M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22\"/><path d=\"M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22\"/><path d=\"M18 2H6v7a6 6 0 0 0 12 0V2Z\"/></svg>" },
+];
+
+const PROFILE_MENU_HTML = `<div class="profile-menu" id="profile-menu">
+  <button class="profile-trigger" id="profile-trigger" type="button" aria-expanded="false" aria-controls="profile-panel" aria-label="Open profile menu"><span class="user-avatar" id="user-avatar" aria-hidden="true">AI</span></button>
+  <div class="profile-panel" id="profile-panel" hidden>
+    <div class="profile-identity">
+      <span class="user-avatar profile-panel-avatar" id="profile-panel-avatar" aria-hidden="true">AI</span>
+      <div class="profile-details">
+        <strong id="profile-name">Engineer</strong>
+        <span id="nav-user-email">your account</span>
+      </div>
+    </div>
+    <dl class="profile-stats" aria-label="Your progress">
+      <div class="profile-stat profile-stat-wide"><dt>Current streak</dt><dd id="stat-streak">—</dd></div>
+      <div class="profile-stat"><dt>Badges earned</dt><dd id="stat-badges">—</dd></div>
+      <div class="profile-stat"><dt>Practice problems</dt><dd id="stat-practice">—</dd></div>
+      <div class="profile-stat"><dt>Tasks pending</dt><dd id="stat-tasks-pending">—</dd></div>
+      <div class="profile-stat"><dt>Tasks completed</dt><dd id="stat-tasks-done">—</dd></div>
+    </dl>
+    <ul class="profile-badges" id="profile-badges" aria-label="Badges earned"></ul>
+    <button class="logout" id="logout" type="button">Sign out</button>
+  </div>
+</div>`;
+
+// Builds the shared header: logo, one link per page, and the profile menu.
+const renderHeader = () => {
+  const host = document.querySelector("#app-header");
+  if (!host) return;
+  const bar = document.createElement("div");
+  bar.className = "container header-bar";
+
+  const brand = document.createElement("a");
+  brand.className = "brand";
+  brand.href = SITE_URL.href;
+  brand.setAttribute("aria-label", "Code Init home");
+  const logo = document.createElement("img");
+  logo.src = new URL("assets/code-init-logo.png", SITE_URL).href;
+  logo.alt = "";
+  const name = document.createElement("span");
+  name.innerHTML = "Code<span>Init</span>";
+  brand.append(logo, name);
+
+  const nav = document.createElement("nav");
+  nav.className = "workspace-top-nav";
+  nav.setAttribute("aria-label", "Dashboard pages");
+  NAV_ITEMS.forEach((item) => {
+    const link = document.createElement("a");
+    link.className = "workspace-top-link";
+    link.href = pageUrl(item.path);
+    if (item.page === currentPage) link.setAttribute("aria-current", "page");
+    // Icons are fixed SVG strings from this file, not user data.
+    link.innerHTML = `<span class="workspace-top-icon" aria-hidden="true">${item.icon}</span>`;
+    const label = document.createElement("span");
+    label.textContent = item.label;
+    link.append(label);
+    nav.append(link);
+  });
+
+  const menuHolder = document.createElement("div");
+  menuHolder.innerHTML = PROFILE_MENU_HTML;
+  bar.append(brand, nav, ...menuHolder.children);
+  host.append(bar);
+};
+
+// Old single-page links like /dashboard/#tasks now open the matching page.
+const redirectOldSectionLink = () => {
+  if (currentPage !== "overview" || !window.location.hash) return;
+  const legacy = { "#tasks": "tasks/", "#practice": "practice/", "#notes": "notes/", "#games": "games/", "#tracks": "learn/", "#activity": "activity/", "#leaderboard": "leaderboard/" };
+  const target = legacy[window.location.hash];
+  if (target) window.location.replace(pageUrl(target));
+};
+
+redirectOldSectionLink();
+renderHeader();
+
 const learningPaths = {
   "generative-ai": {
     name: "Generative AI",
     description: "Build reliable LLM applications with retrieval, evaluation, and production patterns.",
-    href: "../#generative-ai",
+    href: new URL("#generative-ai", SITE_URL).href,
   },
   "agentic-ai": {
     name: "Agentic AI",
     description: "Design safe agents that reason, use tools, manage context, and run workflows.",
-    href: "../#agentic-ai",
+    href: new URL("#agentic-ai", SITE_URL).href,
   },
   fde: {
     name: "Forward Deployed Engineering",
     description: "Translate real customer problems into integrated, production-ready AI systems.",
-    href: "../#fde",
+    href: new URL("#fde", SITE_URL).href,
   },
 };
 
@@ -67,7 +159,6 @@ const quickNote = document.querySelector("#quick-note");
 const saveNoteButton = document.querySelector("#save-note");
 const noteStatus = document.querySelector("#note-status");
 const noteCount = document.querySelector("#note-count");
-const workspaceNavigationLinks = [...document.querySelectorAll("[data-workspace-link]")];
 const activityFeed = document.querySelector("#activity-feed");
 const scoreStreak = document.querySelector("#score-streak");
 const streakWeek = document.querySelector("#streak-week");
@@ -296,6 +387,8 @@ const renderLeaderboard = () => {
 };
 
 const startLeaderboard = () => {
+  // Only the leaderboard page and the rank on the overview need live leaderboard data.
+  if (!leaderboardBody && !progressEls.rank) return;
   userData.watchLeaderboard(
     (rows) => {
       leaderboardRows = rows;
@@ -492,7 +585,7 @@ const renderActivity = () => {
   ]
     .filter((item) => item.at)
     .sort((a, b) => b.at - a.at)
-    .slice(0, 12);
+    .slice(0, Number(activityFeed.dataset.limit) || 12);
   if (!items.length) {
     const empty = document.createElement("li");
     empty.className = "list-empty";
@@ -525,17 +618,6 @@ const logActivity = (type, label) => {
   renderActivity();
   userData.logActivity(type, label).catch(() => {
     // The action itself already succeeded; a missing log entry is not shown as an error.
-  });
-};
-
-const syncWorkspaceNavigation = () => {
-  const activeHash = window.location.hash || "#overview";
-  workspaceNavigationLinks.forEach((link) => {
-    if (link.getAttribute("href") === activeHash) {
-      link.setAttribute("aria-current", "page");
-    } else {
-      link.removeAttribute("aria-current");
-    }
   });
 };
 
@@ -593,7 +675,6 @@ const personalizeWorkspace = () => {
     }).format(now)}`;
   }
 
-  syncWorkspaceNavigation();
 };
 
 // Loads this account's saved focus, note, and sign-in history from Firestore.
@@ -605,7 +686,9 @@ const loadAccountData = async () => {
   if (saveNoteButton) saveNoteButton.disabled = true;
   try {
     const legacy = takeLegacyLocalData();
-    const data = await userData.load();
+    const data = await userData.load(
+      currentPage === "activity" ? { loginCount: 50, activityCount: 50 } : undefined,
+    );
 
     let focus = data.activeLearningPath;
     if (!focus && legacy.focus) {
@@ -709,7 +792,6 @@ taskForm?.addEventListener("submit", async (event) => {
     taskInput.focus();
   }
 });
-window.addEventListener("hashchange", syncWorkspaceNavigation);
 
 const setProfileMenu = (open, restoreFocus = false) => {
   if (!profileTrigger || !profilePanel) return;
@@ -740,7 +822,7 @@ onAuthStateChanged(
   auth,
   (user) => {
     if (!user) {
-      window.location.replace("../login/");
+      window.location.replace(LOGIN_URL.href);
       return;
     }
     formatIdentity(user);
@@ -764,7 +846,7 @@ logoutButton?.addEventListener("click", async () => {
 
   try {
     await signOut(auth);
-    window.location.replace("../login/");
+    window.location.replace(LOGIN_URL.href);
   } catch {
     logoutButton.disabled = false;
     if (dashboardStatus) dashboardStatus.textContent = "Unable to sign out. Please try again.";

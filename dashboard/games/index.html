@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Code Init authenticated AI engineering learning dashboard.">
+  <meta name="theme-color" content="#090705">
+  <link rel="icon" type="image/png" sizes="64x64" href="../../assets/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png">
+  <title>Games — Code Init</title>
+  <link rel="stylesheet" href="../../dashboard/base.css">
+  <link rel="stylesheet" href="../../dashboard/dashboard.css">
+</head>
+<body data-auth="checking" data-page="games">
+  <div class="auth-gate" role="status" aria-live="polite">
+    <div class="gate-content">
+      <img class="gate-logo" src="../../assets/code-init-logo.png" alt="Code Init">
+      <span class="gate-spinner" aria-hidden="true"></span>
+      <strong>Securing your workspace</strong>
+      <p id="auth-gate-message">Checking your CodeInit session before opening the dashboard.</p>
+      <a class="gate-login" href="../../login/">Return to login</a>
+    </div>
+  </div>
+
+  <a class="skip-link" href="#main-content">Skip to page content</a>
+
+  <div class="app-shell">
+    <header id="app-header"></header>
+
+    <main id="main-content" tabindex="-1">
+      <div class="container">
+        <div class="page-head">
+          <span class="eyebrow">Games</span>
+          <h1 class="page-title">Games</h1>
+          <p>Challenges to test what you have learned.</p>
+        </div>
+        <section class="page-body">
+          <article class="workspace-card" id="games">
+            <div class="workspace-card-head"><span class="workspace-card-icon" aria-hidden="true">◈</span><span class="workspace-card-label">Games</span></div>
+            <h3>Test your architecture instincts</h3><p>Review a complete AI system and challenge yourself to identify every layer.</p>
+            <a class="workspace-card-link" href="../../#architecture">Start a challenge <span aria-hidden="true">→</span></a>
+          </article>
+        </section>
+        <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
+      </div>
+    </main>
+
+    <footer><div class="container footer-inner"><span>Code Init — Learn. Build. Deploy. Innovate.</span><a href="../../">Return to main site</a></div></footer>
+  </div>
+
+  <script type="module" src="../../dashboard/dashboard.js"></script>
+</body>
+</html>

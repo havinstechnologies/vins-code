@@ -8,131 +8,10 @@
   <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="../assets/apple-touch-icon.png">
   <title>Dashboard — Code Init</title>
-  <style>
-    :root {
-      --ink: #090705;
-      --surface: #130e0a;
-      --surface-soft: #1a120d;
-      --orange: #ff5c00;
-      --amber: #ffb000;
-      --cyan: #22d3ee;
-      --cream: #fff6eb;
-      --muted: #a99b8e;
-      --line: rgba(255, 126, 26, .17);
-      --success: #53e69d;
-    }
-
-    * { box-sizing: border-box; }
-    html { min-width: 320px; scroll-behavior: smooth; }
-    body { min-height: 100vh; margin: 0; color: var(--cream); background: radial-gradient(circle at 82% 3%, rgba(255,92,0,.13), transparent 28rem), radial-gradient(circle at 5% 95%, rgba(34,211,238,.05), transparent 25rem), var(--ink); font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-    a { color: inherit; text-decoration: none; }
-    button { font: inherit; }
-    .container { width: min(1180px, calc(100% - 40px)); margin-inline: auto; }
-
-    .auth-gate { min-height: 100vh; display: grid; place-items: center; padding: 25px; text-align: center; }
-    .gate-content { display: grid; justify-items: center; }
-    .gate-logo { width: 82px; height: 82px; margin-bottom: 24px; border-radius: 50%; box-shadow: 0 0 50px rgba(255,92,0,.28); }
-    .gate-spinner { width: 30px; height: 30px; margin-bottom: 18px; border: 2px solid rgba(255,255,255,.1); border-top-color: var(--orange); border-radius: 50%; animation: spin .8s linear infinite; }
-    .auth-gate strong { margin-bottom: 7px; font-size: 1rem; }
-    .auth-gate p { max-width: 370px; margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.55; }
-    .gate-login { display: none; margin-top: 22px; padding: 12px 19px; border-radius: 999px; color: #180d05; background: linear-gradient(135deg,var(--amber),var(--orange)); font-weight: 800; }
-    body[data-auth="error"] .gate-spinner { display: none; }
-    body[data-auth="error"] .gate-login { display: inline-flex; }
-
-    .app-shell { display: none; }
-    body[data-auth="ready"] .auth-gate { display: none; }
-    body[data-auth="ready"] .app-shell { display: block; }
-
-    header { position: sticky; top: 0; z-index: 20; border-bottom: 1px solid rgba(255,255,255,.065); background: rgba(9,7,5,.78); backdrop-filter: blur(20px); }
-    nav { min-height: 74px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-    .brand { display: inline-flex; align-items: center; gap: 11px; font-weight: 850; letter-spacing: -.025em; }
-    .brand img { width: 44px; height: 44px; border-radius: 50%; box-shadow: 0 0 22px rgba(255,92,0,.26); }
-    .brand span span { color: var(--orange); }
-    .nav-actions { display: flex; align-items: center; gap: 10px; }
-    .user-chip { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 7px 12px 7px 7px; border: 1px solid rgba(255,255,255,.08); border-radius: 999px; background: rgba(255,255,255,.025); }
-    .user-avatar { width: 31px; height: 31px; display: grid; flex: 0 0 31px; place-items: center; border-radius: 50%; color: #180d05; background: linear-gradient(145deg,var(--amber),var(--orange)); font-size: .7rem; font-weight: 900; }
-    .user-email { max-width: 180px; overflow: hidden; color: #c5b9ae; font-size: .72rem; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
-    .logout { min-height: 43px; padding: 0 16px; border: 1px solid rgba(255,255,255,.1); border-radius: 999px; color: #d9cec3; background: transparent; font-weight: 750; cursor: pointer; }
-    .logout:hover, .logout:focus-visible { border-color: rgba(255,108,20,.5); color: white; outline: none; }
-    .logout:disabled { opacity: .6; cursor: wait; }
-
-    main { padding: 46px 0 85px; }
-    .welcome { position: relative; overflow: hidden; display: grid; grid-template-columns: 1.1fr .9fr; align-items: end; gap: 45px; padding: clamp(34px,6vw,65px); border: 1px solid var(--line); border-radius: 29px; background: radial-gradient(circle at 87% 15%, rgba(255,92,0,.13), transparent 25rem), linear-gradient(145deg,rgba(32,21,13,.9),rgba(12,9,7,.95)); }
-    .welcome::after { content: "AI"; position: absolute; right: -10px; top: -65px; color: rgba(255,108,20,.035); font-size: clamp(13rem,28vw,23rem); line-height: 1; font-weight: 900; letter-spacing: -.12em; }
-    .welcome-copy, .system-panel { position: relative; z-index: 1; }
-    .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: #ffb65e; font: 800 .67rem ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: .14em; text-transform: uppercase; }
-    .eyebrow::before { content: ""; width: 25px; height: 1px; background: var(--orange); box-shadow: 0 0 8px var(--orange); }
-    h1 { max-width: 690px; margin: 18px 0 18px; font-size: clamp(2.8rem,6vw,5.5rem); line-height: .94; letter-spacing: -.06em; }
-    h1 span { color: transparent; background: linear-gradient(100deg,var(--amber),var(--orange)); -webkit-background-clip: text; background-clip: text; }
-    .welcome-copy p { max-width: 620px; margin: 0; color: var(--muted); line-height: 1.72; }
-    .identity-line { display: flex; align-items: center; gap: 8px; margin-top: 27px; color: #7d7167; font-size: .72rem; }
-    .identity-line strong { color: #c8bbb0; }
-    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); box-shadow: 0 0 10px var(--success); }
-
-    .system-panel { padding: 22px; border: 1px solid rgba(255,255,255,.075); border-radius: 18px; background: rgba(4,3,2,.34); }
-    .system-title { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 20px; color: #8d8177; font: 700 .6rem ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: .12em; text-transform: uppercase; }
-    .system-title span:last-child { color: var(--success); }
-    .system-rows { display: grid; gap: 10px; }
-    .system-row { display: flex; align-items: center; justify-content: space-between; padding: 11px 12px; border: 1px solid rgba(255,255,255,.055); border-radius: 10px; color: #a99d92; font-size: .7rem; }
-    .system-row strong { color: #e2d8cf; font-size: .7rem; }
-
-    .summary-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 13px; margin-top: 14px; }
-    .summary-card { min-height: 130px; padding: 24px; border: 1px solid rgba(255,255,255,.07); border-radius: 18px; background: rgba(255,255,255,.02); }
-    .summary-card span { color: #ff8b2a; font: 750 .6rem ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: .1em; text-transform: uppercase; }
-    .summary-card strong { display: block; margin: 24px 0 5px; font-size: 1rem; }
-    .summary-card p { margin: 0; color: #776c63; font-size: .7rem; line-height: 1.45; }
-
-    .section-head { display: flex; align-items: end; justify-content: space-between; gap: 30px; margin: 70px 0 30px; }
-    .section-head h2 { margin: 9px 0 0; font-size: clamp(2rem,4vw,3.5rem); letter-spacing: -.05em; }
-    .section-head p { max-width: 390px; margin: 0; color: #82766d; font-size: .78rem; line-height: 1.6; }
-    .tracks { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
-    .track { --track:#ff7200; position: relative; overflow: hidden; min-height: 325px; padding: 28px; border: 1px solid color-mix(in srgb,var(--track) 24%,transparent); border-radius: 22px; background: linear-gradient(150deg,color-mix(in srgb,var(--track) 6%,#17100c),#0d0a08 65%); transition: transform 190ms ease,border-color 190ms ease; }
-    .track:hover { transform: translateY(-5px); border-color: color-mix(in srgb,var(--track) 55%,transparent); }
-    .track.agent { --track:#22d3ee; }
-    .track.fde { --track:#a78bfa; }
-    .track-number { display: grid; width: 43px; height: 43px; place-items: center; border: 1px solid color-mix(in srgb,var(--track) 35%,transparent); border-radius: 12px; color: var(--track); background: color-mix(in srgb,var(--track) 8%,transparent); font: 800 .63rem ui-monospace,SFMono-Regular,Menlo,monospace; }
-    .track h3 { margin: 42px 0 12px; font-size: 1.45rem; letter-spacing: -.035em; }
-    .track p { margin: 0 0 26px; color: #978b80; font-size: .82rem; line-height: 1.65; }
-    .track-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 30px; }
-    .track-tags span { padding: 6px 8px; border: 1px solid rgba(255,255,255,.065); border-radius: 7px; color: #81766c; font: 650 .55rem ui-monospace,SFMono-Regular,Menlo,monospace; }
-    .track-link { position: absolute; left: 28px; bottom: 26px; color: var(--track); font-size: .74rem; font-weight: 800; }
-
-    .action-panel { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 30px; margin-top: 17px; padding: 28px 30px; border: 1px solid rgba(255,126,26,.16); border-radius: 20px; background: linear-gradient(110deg,rgba(255,92,0,.065),rgba(255,255,255,.018)); }
-    .action-panel h3 { margin: 0 0 7px; font-size: 1.15rem; }
-    .action-panel p { margin: 0; color: #83776d; font-size: .76rem; }
-    .action-link { min-height: 47px; display: inline-flex; align-items: center; justify-content: center; padding: 0 19px; border-radius: 999px; color: #180d05; background: linear-gradient(135deg,var(--amber),var(--orange)); font-size: .77rem; font-weight: 850; }
-
-    .dashboard-status { min-height: 20px; margin: 14px 0 0; color: #ffb7aa; font-size: .72rem; text-align: right; }
-    footer { padding: 27px 0 35px; border-top: 1px solid rgba(255,255,255,.055); color: #665c54; font-size: .7rem; }
-    .footer-inner { display: flex; justify-content: space-between; gap: 20px; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    @media (max-width: 850px) {
-      .welcome { grid-template-columns: 1fr; }
-      .summary-grid,.tracks { grid-template-columns: 1fr; }
-      .section-head { align-items: flex-start; flex-direction: column; }
-      .track { min-height: 290px; }
-    }
-    @media (max-width: 600px) {
-      .container { width: min(100% - 28px,1180px); }
-      nav { min-height: 66px; }
-      .brand > span,.user-email { display: none; }
-      .logout { padding-inline: 13px; }
-      main { padding-top: 25px; }
-      .welcome { padding: 28px 22px; border-radius: 22px; }
-      .system-panel { padding: 17px; }
-      .action-panel { grid-template-columns: 1fr; }
-      .action-link { width: 100%; }
-      .footer-inner { flex-direction: column; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      *,*::before,*::after { animation-duration:1ms!important;transition-duration:1ms!important; }
-    }
-  </style>
-  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="../dashboard/base.css">
+  <link rel="stylesheet" href="../dashboard/dashboard.css">
 </head>
-<body data-auth="checking">
+<body data-auth="checking" data-page="overview">
   <div class="auth-gate" role="status" aria-live="polite">
     <div class="gate-content">
       <img class="gate-logo" src="../assets/code-init-logo.png" alt="Code Init">
@@ -143,45 +22,10 @@
     </div>
   </div>
 
-  <a class="skip-link" href="#main-content">Skip to dashboard content</a>
+  <a class="skip-link" href="#main-content">Skip to page content</a>
 
   <div class="app-shell">
-    <header>
-      <div class="container header-bar">
-        <a class="brand" href="../" aria-label="Code Init home"><img src="../assets/code-init-logo.png" alt=""><span>Code<span>Init</span></span></a>
-        <nav class="workspace-top-nav" aria-label="Dashboard pages">
-          <a class="workspace-top-link" href="#overview" data-workspace-link aria-current="page"><span class="workspace-top-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span><span>Dashboard</span></a>
-          <a class="workspace-top-link" href="#tasks" data-workspace-link><span class="workspace-top-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><span>Tasks</span></a>
-          <a class="workspace-top-link" href="#practice" data-workspace-link><span class="workspace-top-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span><span>Practice</span></a>
-          <a class="workspace-top-link" href="#notes" data-workspace-link><span class="workspace-top-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><span>Notes</span></a>
-          <a class="workspace-top-link" href="#games" data-workspace-link><span class="workspace-top-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><line x1="6" y1="11" x2="10" y2="11"/><line x1="8" y1="9" x2="8" y2="13"/><line x1="15" y1="12" x2="15.01" y2="12"/><line x1="18" y1="10" x2="18.01" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.54-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z"/></svg></span><span>Games</span></a>
-          <a class="workspace-top-link" href="#tracks" data-workspace-link><span class="workspace-top-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/><path d="M22 10v6"/></svg></span><span>Learn</span></a>
-          <a class="workspace-top-link" href="#activity" data-workspace-link><span class="workspace-top-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span><span>Activity</span></a>
-          <a class="workspace-top-link" href="#leaderboard" data-workspace-link><span class="workspace-top-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span><span>Leaderboard</span></a>
-        </nav>
-        <div class="profile-menu" id="profile-menu">
-          <button class="profile-trigger" id="profile-trigger" type="button" aria-expanded="false" aria-controls="profile-panel" aria-label="Open profile menu"><span class="user-avatar" id="user-avatar" aria-hidden="true">AI</span></button>
-          <div class="profile-panel" id="profile-panel" hidden>
-            <div class="profile-identity">
-              <span class="user-avatar profile-panel-avatar" id="profile-panel-avatar" aria-hidden="true">AI</span>
-              <div class="profile-details">
-                <strong id="profile-name">Engineer</strong>
-                <span id="nav-user-email">your account</span>
-              </div>
-            </div>
-            <dl class="profile-stats" aria-label="Your progress">
-              <div class="profile-stat profile-stat-wide"><dt>Current streak</dt><dd id="stat-streak">—</dd></div>
-              <div class="profile-stat"><dt>Badges earned</dt><dd id="stat-badges">—</dd></div>
-              <div class="profile-stat"><dt>Practice problems</dt><dd id="stat-practice">—</dd></div>
-              <div class="profile-stat"><dt>Tasks pending</dt><dd id="stat-tasks-pending">—</dd></div>
-              <div class="profile-stat"><dt>Tasks completed</dt><dd id="stat-tasks-done">—</dd></div>
-            </dl>
-            <ul class="profile-badges" id="profile-badges" aria-label="Badges earned"></ul>
-            <button class="logout" id="logout" type="button">Sign out</button>
-          </div>
-        </div>
-      </div>
-    </header>
+    <header id="app-header"></header>
 
     <main id="main-content" tabindex="-1">
       <div class="container">
@@ -191,8 +35,8 @@
             <h1 id="dashboard-title">Welcome back, <span id="user-name">Engineer.</span></h1>
             <p>Move from AI concepts to production systems with a focused path. Pick what you want to learn next, then keep your current direction close at hand.</p>
             <div class="hero-actions">
-              <a class="primary-action" id="continue-learning" href="#tracks"><span id="continue-label">Choose your learning path</span> <span aria-hidden="true">→</span></a>
-              <a class="secondary-action" href="#tracks">Explore all paths</a>
+              <a class="primary-action" id="continue-learning" href="learn/"><span id="continue-label">Choose your learning path</span> <span aria-hidden="true">→</span></a>
+              <a class="secondary-action" href="learn/">Explore all paths</a>
             </div>
             <div class="identity-line"><span class="live-dot" aria-hidden="true"></span>Signed in as <strong id="user-email">your account</strong></div>
           </div>
@@ -224,85 +68,13 @@
           </dl>
         </section>
 
-        <div class="section-head workspace-heading">
-          <div><div class="section-kicker"><span class="eyebrow">Your workspace</span><span class="section-count">5 tools</span></div><h2 id="workspace-tools-title">Everything in one place</h2></div>
-          <p>Plan your work, practise new skills, and keep your learning context close.</p>
-        </div>
-
-        <section class="workspace-grid" aria-labelledby="workspace-tools-title">
-          <article class="workspace-card" id="tasks">
-            <div class="workspace-card-head"><span class="workspace-card-icon" aria-hidden="true">✓</span><span class="workspace-card-label">Tasks</span></div>
-            <h3>Your tasks</h3>
-            <form class="task-form" id="task-form">
-              <label class="visually-hidden" for="task-input">New task</label>
-              <input id="task-input" type="text" maxlength="120" placeholder="Add a task…" autocomplete="off" disabled>
-              <button id="task-add" type="submit" disabled>Add</button>
-            </form>
-            <ul class="task-list" id="task-list" aria-label="Your tasks"><li class="list-empty">Loading…</li></ul>
-            <p class="card-status" id="task-status" role="status" aria-live="polite"></p>
-          </article>
-          <article class="workspace-card" id="practice">
-            <div class="workspace-card-head"><span class="workspace-card-icon" aria-hidden="true">◇</span><span class="workspace-card-label">Practice</span></div>
-            <h3>Practice problems</h3><p>Tick each problem once you have built it.</p>
-            <ul class="practice-list" id="practice-list" aria-label="Practice problems"><li class="list-empty">Loading…</li></ul>
-            <p class="card-status" id="practice-status" role="status" aria-live="polite"></p>
-          </article>
-          <article class="workspace-card notes-card" id="notes">
-            <div class="workspace-card-head"><span class="workspace-card-icon" aria-hidden="true">✎</span><label class="workspace-card-label" for="quick-note">Notes</label></div>
-            <textarea id="quick-note" maxlength="400" rows="4" placeholder="Capture an idea, question, or next step…"></textarea>
-            <div class="notes-actions"><span id="note-status" role="status" aria-live="polite">Notes save to your account</span><span id="note-count">0/400</span><button id="save-note" type="button">Save note</button></div>
-          </article>
-          <article class="workspace-card" id="games">
-            <div class="workspace-card-head"><span class="workspace-card-icon" aria-hidden="true">◈</span><span class="workspace-card-label">Games</span></div>
-            <h3>Test your architecture instincts</h3><p>Review a complete AI system and challenge yourself to identify every layer.</p>
-            <a class="workspace-card-link" href="../#architecture">Start a challenge <span aria-hidden="true">→</span></a>
-          </article>
+        <section class="page-body">
           <article class="workspace-card" id="activity">
             <div class="workspace-card-head"><span class="workspace-card-icon" aria-hidden="true">◌</span><span class="workspace-card-label">Activity</span></div>
-            <h3>What you have been doing</h3><p>Your latest actions on this account.</p>
-            <ol class="activity-feed" id="activity-feed" aria-label="Your recent activity"><li class="list-empty">Loading…</li></ol>
-            <span class="activity-time" id="activity-time">Active now</span>
+            <h3>Recent activity</h3><p>Your latest actions on this account.</p>
+            <ol class="activity-feed" id="activity-feed" data-limit="5" aria-label="Your recent activity"><li class="list-empty">Loading…</li></ol>
+            <div class="card-footer"><span class="activity-time" id="activity-time">Active now</span><a class="workspace-card-link" href="activity/">See all activity <span aria-hidden="true">→</span></a></div>
           </article>
-        </section>
-
-        <section class="leaderboard" id="leaderboard" aria-labelledby="leaderboard-title">
-          <div class="leaderboard-head">
-            <div>
-              <div class="section-kicker"><span class="eyebrow">Batch leaderboard</span><span class="section-count" id="online-count">0 online</span></div>
-              <h2 id="leaderboard-title">Who is leading today</h2>
-            </div>
-            <p class="leaderboard-rules">Points: practice problem solved = 20, task completed = 5 (up to 50 tasks), each streak day = 10. Only names and these numbers are shared.</p>
-          </div>
-          <div class="leaderboard-table-wrap">
-            <table class="leaderboard-table">
-              <thead>
-                <tr><th scope="col">Rank</th><th scope="col">Learner</th><th scope="col">Points</th><th scope="col">Streak</th><th scope="col">Tasks</th><th scope="col">Practice</th></tr>
-              </thead>
-              <tbody id="leaderboard-body"><tr><td colspan="6" class="leaderboard-empty">Loading leaderboard…</td></tr></tbody>
-            </table>
-          </div>
-        </section>
-
-        <div class="section-head" id="tracks">
-          <div><div class="section-kicker"><span class="eyebrow">Choose your focus</span><span class="section-count">3 paths</span></div><h2>AI engineering paths</h2></div>
-          <p>Choose one as your active focus or open any path to review its concepts and outcomes.</p>
-        </div>
-
-        <section class="tracks" aria-label="AI engineering learning paths">
-          <article class="track" data-track-card="generative-ai"><span class="track-number">01</span><h3>Generative AI</h3><p>Engineer reliable applications powered by language models, retrieval, and evaluation.</p><div class="track-tags"><span>LLMs</span><span>RAG</span><span>Embeddings</span><span>Evaluation</span></div><div class="track-footer"><a class="track-link" href="../#generative-ai">Explore path →</a><button class="track-select" type="button" data-track="generative-ai" aria-pressed="false">Set as focus</button></div></article>
-          <article class="track agent" data-track-card="agentic-ai"><span class="track-number">02</span><h3>Agentic AI</h3><p>Design systems that reason, use tools, manage context, and execute workflows safely.</p><div class="track-tags"><span>Agents</span><span>Tools</span><span>Memory</span><span>Orchestration</span></div><div class="track-footer"><a class="track-link" href="../#agentic-ai">Explore path →</a><button class="track-select" type="button" data-track="agentic-ai" aria-pressed="false">Set as focus</button></div></article>
-          <article class="track fde" data-track-card="fde"><span class="track-number">03</span><h3>Forward Deployed Engineering</h3><p>Connect customer problems to production AI through architecture and implementation.</p><div class="track-tags"><span>Discovery</span><span>Cloud</span><span>Integration</span><span>Operations</span></div><div class="track-footer"><a class="track-link" href="../#fde">Explore path →</a><button class="track-select" type="button" data-track="fde" aria-pressed="false">Set as focus</button></div></article>
-        </section>
-
-        <section class="roadmap" id="learning-roadmap" aria-label="Code Init learning method">
-          <article class="roadmap-step"><span class="roadmap-number">01</span><div><strong>Learn the system</strong><p>Understand the models, patterns, trade-offs, and architecture.</p></div></article>
-          <article class="roadmap-step"><span class="roadmap-number">02</span><div><strong>Build the workflow</strong><p>Turn theory into a working, testable engineering project.</p></div></article>
-          <article class="roadmap-step"><span class="roadmap-number">03</span><div><strong>Deploy with confidence</strong><p>Add evaluation, observability, safety, and operations.</p></div></article>
-        </section>
-
-        <section class="action-panel" id="architecture" aria-label="Production architecture action">
-          <div><h3>See the complete production system</h3><p>Connect experience, agents, knowledge, models, and cloud infrastructure in one architecture.</p></div>
-          <a class="action-link" href="../#architecture">Open architecture <span aria-hidden="true">↗</span></a>
         </section>
         <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
       </div>
@@ -311,6 +83,6 @@
     <footer><div class="container footer-inner"><span>Code Init — Learn. Build. Deploy. Innovate.</span><a href="../">Return to main site</a></div></footer>
   </div>
 
-  <script type="module" src="dashboard.js"></script>
+  <script type="module" src="../dashboard/dashboard.js"></script>
 </body>
 </html>
