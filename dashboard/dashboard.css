@@ -535,3 +535,133 @@ header nav { justify-content: flex-start; }
   .notes-actions { flex-wrap: wrap; }
   #note-status { flex: 1 0 55%; }
 }
+
+/* Glass theme */
+:root {
+  --glass-bg: linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.018));
+  --glass-border: rgba(255,255,255,.12);
+  --glass-highlight: inset 0 1px 0 rgba(255,255,255,.12);
+  --glass-shadow: 0 24px 60px rgba(0,0,0,.34);
+  --glass-blur: blur(18px) saturate(150%);
+}
+.glass-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.glass-orb {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: .55;
+  animation: glassOrbDrift 22s ease-in-out infinite alternate;
+}
+.glass-orb-one {
+  top: -12%;
+  right: -6%;
+  width: 46vw;
+  height: 46vw;
+  background: radial-gradient(circle,rgba(255,92,0,.55),transparent 68%);
+}
+.glass-orb-two {
+  bottom: -18%;
+  left: -10%;
+  width: 42vw;
+  height: 42vw;
+  background: radial-gradient(circle,rgba(34,211,238,.32),transparent 68%);
+  animation-duration: 26s;
+  animation-delay: -8s;
+}
+.glass-orb-three {
+  top: 38%;
+  left: 38%;
+  width: 30vw;
+  height: 30vw;
+  background: radial-gradient(circle,rgba(167,139,250,.3),transparent 68%);
+  animation-duration: 30s;
+  animation-delay: -14s;
+}
+@keyframes glassOrbDrift {
+  from { transform: translate3d(0,0,0) scale(1); }
+  to { transform: translate3d(-6vw,5vh,0) scale(1.12); }
+}
+.auth-gate,
+.app-shell { position: relative; z-index: 1; }
+
+header {
+  background: rgba(14,10,8,.52);
+  border-bottom-color: rgba(255,255,255,.09);
+  box-shadow: 0 10px 40px rgba(0,0,0,.25), var(--glass-highlight);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+}
+
+.welcome,
+.system-panel,
+.summary-card,
+.workspace-card,
+.roadmap,
+.action-panel,
+.profile-panel,
+.dashboard-status:not(:empty) {
+  border-color: var(--glass-border);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-shadow), var(--glass-highlight);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+.welcome {
+  background:
+    radial-gradient(circle at 87% 15%,rgba(255,92,0,.16),transparent 25rem),
+    var(--glass-bg);
+}
+.system-panel { background: rgba(255,255,255,.035); }
+.focus-state {
+  border-color: rgba(255,255,255,.1);
+  background: linear-gradient(135deg,rgba(255,92,0,.1),rgba(255,255,255,.03));
+}
+.workspace-card:hover {
+  border-color: rgba(255,126,26,.32);
+  background: linear-gradient(145deg,rgba(255,120,30,.1),rgba(255,255,255,.03));
+}
+.track {
+  border-color: color-mix(in srgb,var(--track) 30%,rgba(255,255,255,.1));
+  background: linear-gradient(150deg,color-mix(in srgb,var(--track) 12%,rgba(255,255,255,.04)),rgba(255,255,255,.015) 70%);
+  box-shadow: var(--glass-shadow), var(--glass-highlight);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+.roadmap { background: rgba(255,255,255,.08); }
+.roadmap-step { background: rgba(14,10,8,.55); }
+.profile-panel {
+  background: linear-gradient(160deg,rgba(34,24,17,.94),rgba(14,10,8,.92));
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+}
+.workspace-top-link:hover { background: rgba(255,255,255,.06); }
+.workspace-top-link[aria-current="page"] {
+  border-color: rgba(255,140,40,.3);
+  background: linear-gradient(100deg,rgba(255,92,0,.2),rgba(255,255,255,.05));
+  box-shadow: var(--glass-highlight);
+}
+.notes-card textarea {
+  border-color: rgba(255,255,255,.1);
+  background: rgba(0,0,0,.22);
+}
+
+@media (max-width: 720px) {
+  :root { --glass-blur: blur(12px) saturate(140%); }
+  .glass-orb { filter: blur(60px); }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  header { background: rgba(12,9,7,.94); }
+  .welcome,.system-panel,.summary-card,.workspace-card,.track,.roadmap,.action-panel,.profile-panel {
+    background: linear-gradient(145deg,rgba(32,23,17,.96),rgba(14,10,8,.96));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-orb { animation: none; }
+}
