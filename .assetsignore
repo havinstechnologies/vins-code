@@ -1,8 +1,11 @@
-wrangler.json
+.git
+.git/**
+.gitignore
 .assetsignore
+wrangler.json
 firebase.json
 .firebaserc
 firestore.rules
 storage.rules
-.gitignore
 node_modules
+*-debug.log
