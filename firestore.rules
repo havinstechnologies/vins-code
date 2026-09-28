@@ -140,6 +140,22 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
+      // Received messages: users/{uid}/messages/{messageId}. Added but never edited.
+      match /messages/{messageId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['title', 'body', 'link', 'at'])
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 120
+          && request.resource.data.body is string
+          && request.resource.data.body.size() <= 500
+          && request.resource.data.link is string
+          && request.resource.data.link.size() <= 500
+          && request.resource.data.at == request.time;
+        allow update: if false;
+      }
+
       // Notification devices: users/{uid}/devices/{deviceId}. One document per browser
       // that turned notifications on; deviceId is a hash of that browser's token.
       match /devices/{deviceId} {

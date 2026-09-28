@@ -121,6 +121,8 @@ export const createUserData = (app, user) => {
   const tasksCollection = collection(userDoc, "tasks");
   const leaderboardDoc = doc(db, "leaderboard", uid);
   const activityCollection = collection(userDoc, "activity");
+  const messagesCollection = collection(userDoc, "messages");
+  const devicesCollection = collection(userDoc, "devices");
   const identity = () => ({ email, name, updatedAt: serverTimestamp() });
 
   return {
@@ -302,6 +304,39 @@ export const createUserData = (app, user) => {
       const solved = [...new Set(ids)].filter((id) => PRACTICE_IDS.includes(id));
       await setDoc(practiceDoc, { solved, updatedAt: serverTimestamp() });
       return solved;
+    },
+
+    // Saves a received message so it shows in the message history.
+    async saveMessage({ title, body, link }) {
+      const entry = {
+        title: String(title || "CodeInit").slice(0, 120),
+        body: String(body || "").slice(0, 500),
+        link: String(link || "").slice(0, 500),
+        at: serverTimestamp(),
+      };
+      await addDoc(messagesCollection, entry);
+      return { ...entry, at: new Date() };
+    },
+
+    async listMessages({ count = 30 } = {}) {
+      const snap = await getDocs(query(messagesCollection, orderBy("at", "desc"), limit(count)));
+      return snap.docs.map((entry) => {
+        const data = entry.data();
+        return { id: entry.id, title: data.title, body: data.body, link: data.link, at: data.at?.toDate?.() || null };
+      });
+    },
+
+    // Browsers where this account turned notifications on.
+    async listDevices() {
+      const snap = await getDocs(query(devicesCollection, orderBy("updatedAt", "desc"), limit(20)));
+      return snap.docs.map((entry) => {
+        const data = entry.data();
+        return { id: entry.id, userAgent: String(data.userAgent || ""), updatedAt: data.updatedAt?.toDate?.() || null };
+      });
+    },
+
+    async removeDevice(deviceId) {
+      await deleteDoc(doc(devicesCollection, deviceId));
     },
 
     async saveNotificationsEnabled(enabled) {

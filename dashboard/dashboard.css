@@ -881,7 +881,7 @@ body[data-page="activity"] .page-body h3 + p { display: none; }
 .profile-notify div { display: grid; gap: 2px; min-width: 0; }
 .profile-notify strong { color: #f1e8df; font-size: .74rem; }
 .profile-notify span { color: #8d8177; font-size: .62rem; }
-#notify-toggle {
+[data-notify-toggle] {
   flex: 0 0 auto;
   min-height: 32px;
   padding: 0 12px;
@@ -893,8 +893,8 @@ body[data-page="activity"] .page-body h3 + p { display: none; }
   font-weight: 800;
   cursor: pointer;
 }
-#notify-toggle[data-state="on"] { border-color: rgba(83,230,157,.3); color: #8fdcb6; background: rgba(83,230,157,.06); }
-#notify-toggle:disabled { opacity: .55; cursor: default; }
+[data-notify-toggle][aria-pressed="true"] { border-color: rgba(83,230,157,.3); color: #8fdcb6; background: rgba(83,230,157,.06); }
+[data-notify-toggle]:disabled { opacity: .55; cursor: default; }
 
 /* Messages that arrive while the page is open */
 .toast-region {
@@ -931,3 +931,40 @@ body[data-page="activity"] .page-body h3 + p { display: none; }
   cursor: pointer;
 }
 .toast-close:hover { color: white; background: rgba(255,255,255,.06); }
+
+/* Messaging page */
+.messaging-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+.messaging-grid .profile-notify { margin: 14px 0 4px; }
+.messaging-subhead {
+  margin: 18px 0 10px;
+  color: #8d8177;
+  font: 750 .58rem ui-monospace,SFMono-Regular,Menlo,monospace;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.device-list,.message-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.device-list li:not(.list-empty) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 9px;
+  background: rgba(255,255,255,.02);
+}
+.device-list div { display: grid; gap: 2px; min-width: 0; }
+.device-list strong { color: #e4d9ce; font-size: .72rem; }
+.device-list small { color: #7f746b; font: 650 .56rem ui-monospace,SFMono-Regular,Menlo,monospace; }
+.message-list li:not(.list-empty) {
+  padding: 11px 12px;
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 10px;
+  background: rgba(255,255,255,.02);
+}
+.message-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.message-head strong { color: #f1e8df; font-size: .76rem; }
+.message-head time { color: #7f746b; font: 650 .56rem ui-monospace,SFMono-Regular,Menlo,monospace; white-space: nowrap; }
+.message-list p { margin: 6px 0 0; color: #a99b8e; font-size: .7rem; line-height: 1.5; }
+.message-list a { display: inline-block; margin-top: 8px; color: #ff9940; font-size: .68rem; font-weight: 800; }
+@media (max-width: 850px) { .messaging-grid { grid-template-columns: 1fr; } }

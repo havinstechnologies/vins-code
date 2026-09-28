@@ -42,6 +42,7 @@ const NAV_ITEMS = [
   { page: "games", path: "games/", label: "Games", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><line x1=\"6\" y1=\"11\" x2=\"10\" y2=\"11\"/><line x1=\"8\" y1=\"9\" x2=\"8\" y2=\"13\"/><line x1=\"15\" y1=\"12\" x2=\"15.01\" y2=\"12\"/><line x1=\"18\" y1=\"10\" x2=\"18.01\" y2=\"10\"/><path d=\"M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.54-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z\"/></svg>" },
   { page: "learn", path: "learn/", label: "Learn", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><path d=\"M22 10 12 5 2 10l10 5 10-5z\"/><path d=\"M6 12v5c3 3 9 3 12 0v-5\"/><path d=\"M22 10v6\"/></svg>" },
   { page: "activity", path: "activity/", label: "Activity", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><path d=\"M22 12h-4l-3 9L9 3l-3 9H2\"/></svg>" },
+  { page: "messaging", path: "messaging/", label: "Messaging", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/></svg>" },
   { page: "leaderboard", path: "leaderboard/", label: "Leaderboard", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><path d=\"M6 9H4.5a2.5 2.5 0 0 1 0-5H6\"/><path d=\"M18 9h1.5a2.5 2.5 0 0 0 0-5H18\"/><path d=\"M4 22h16\"/><path d=\"M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22\"/><path d=\"M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22\"/><path d=\"M18 2H6v7a6 6 0 0 0 12 0V2Z\"/></svg>" },
 ];
 
@@ -64,8 +65,8 @@ const PROFILE_MENU_HTML = `<div class="profile-menu" id="profile-menu">
     </dl>
     <ul class="profile-badges" id="profile-badges" aria-label="Badges earned"></ul>
     <div class="profile-notify">
-      <div><strong>Notifications</strong><span id="notify-status">Checking…</span></div>
-      <button id="notify-toggle" type="button" disabled>…</button>
+      <div><strong>Notifications</strong><span data-notify-status>Checking…</span></div>
+      <button data-notify-toggle type="button" disabled>…</button>
     </div>
     <button class="logout" id="logout" type="button">Sign out</button>
   </div>
@@ -426,16 +427,135 @@ const NOTIFY_TEXT = {
   error: ["Could not update. Try again.", "Try again"],
 };
 
+// The switch appears in the profile menu and on the Messaging page; update both.
+let notifyState = "off";
 const renderNotifyState = (state) => {
-  const status = document.querySelector("#notify-status");
-  const toggle = document.querySelector("#notify-toggle");
+  notifyState = state;
   const [statusText, buttonText] = NOTIFY_TEXT[state] || NOTIFY_TEXT.off;
-  if (status) status.textContent = statusText;
-  if (!toggle) return;
-  toggle.textContent = buttonText;
-  toggle.dataset.state = state;
-  toggle.disabled = state === "blocked" || state === "unsupported";
-  toggle.setAttribute("aria-pressed", String(state === "on"));
+  document.querySelectorAll("[data-notify-status]").forEach((el) => { el.textContent = statusText; });
+  document.querySelectorAll("[data-notify-toggle]").forEach((toggle) => {
+    toggle.textContent = buttonText;
+    toggle.disabled = state === "blocked" || state === "unsupported";
+    toggle.setAttribute("aria-pressed", String(state === "on"));
+  });
+};
+
+const messageList = document.querySelector("#message-list");
+const deviceList = document.querySelector("#device-list");
+
+const renderMessages = (messages) => {
+  if (!messageList) return;
+  if (!messages.length) {
+    const empty = document.createElement("li");
+    empty.className = "list-empty";
+    empty.textContent = "No messages yet.";
+    messageList.replaceChildren(empty);
+    return;
+  }
+  messageList.replaceChildren(...messages.map((message) => {
+    const item = document.createElement("li");
+    const head = document.createElement("div");
+    head.className = "message-head";
+    const title = document.createElement("strong");
+    title.textContent = message.title;
+    head.append(title);
+    if (message.at) {
+      const time = document.createElement("time");
+      time.dateTime = message.at.toISOString();
+      time.textContent = loginDateFormat.format(message.at);
+      head.append(time);
+    }
+    item.append(head);
+    if (message.body) {
+      const body = document.createElement("p");
+      body.textContent = message.body;
+      item.append(body);
+    }
+    if (message.link && /^https?:\/\//.test(message.link)) {
+      const link = document.createElement("a");
+      link.href = message.link;
+      link.textContent = "Open link";
+      item.append(link);
+    }
+    return item;
+  }));
+};
+
+// Turns a browser user-agent string into something readable.
+const describeBrowser = (userAgent) => {
+  const browser = /Edg\//.test(userAgent) ? "Edge"
+    : /OPR\//.test(userAgent) ? "Opera"
+    : /Chrome\//.test(userAgent) ? "Chrome"
+    : /Firefox\//.test(userAgent) ? "Firefox"
+    : /Safari\//.test(userAgent) ? "Safari"
+    : "Browser";
+  const system = /Android/.test(userAgent) ? "Android"
+    : /iPhone|iPad/.test(userAgent) ? "iOS"
+    : /Mac OS X/.test(userAgent) ? "macOS"
+    : /Windows/.test(userAgent) ? "Windows"
+    : /Linux/.test(userAgent) ? "Linux"
+    : "";
+  return system ? `${browser} on ${system}` : browser;
+};
+
+const renderDevices = (devices) => {
+  if (!deviceList) return;
+  if (!devices.length) {
+    const empty = document.createElement("li");
+    empty.className = "list-empty";
+    empty.textContent = "No browsers have notifications on.";
+    deviceList.replaceChildren(empty);
+    return;
+  }
+  deviceList.replaceChildren(...devices.map((device) => {
+    const item = document.createElement("li");
+    const text = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = describeBrowser(device.userAgent);
+    text.append(name);
+    if (device.updatedAt) {
+      const when = document.createElement("small");
+      when.textContent = `Last used ${loginDateFormat.format(device.updatedAt)}`;
+      text.append(when);
+    }
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "task-delete";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", `Remove ${describeBrowser(device.userAgent)}`);
+    remove.addEventListener("click", async () => {
+      remove.disabled = true;
+      try {
+        await userData.removeDevice(device.id);
+        await loadMessagingPage();
+        const status = document.querySelector("#device-status");
+        if (status) status.textContent = "Browser removed";
+      } catch {
+        remove.disabled = false;
+        const status = document.querySelector("#device-status");
+        if (status) status.textContent = "Could not remove that browser.";
+      }
+    });
+    item.append(text, remove);
+    return item;
+  }));
+};
+
+const loadMessagingPage = async () => {
+  if (!userData || (!messageList && !deviceList)) return;
+  const [messages, devices] = await Promise.allSettled([userData.listMessages(), userData.listDevices()]);
+  if (messages.status === "fulfilled") renderMessages(messages.value);
+  else {
+    renderMessages([]);
+    const status = document.querySelector("#message-status");
+    if (status) status.textContent = "Could not load your messages. Refresh to try again.";
+  }
+  if (devices.status === "fulfilled") renderDevices(devices.value);
+  else {
+    renderDevices([]);
+    const status = document.querySelector("#device-status");
+    if (status) status.textContent = "Could not load your browsers. Refresh to try again.";
+  }
 };
 
 // Shows a message that arrives while the page is open.
@@ -471,6 +591,11 @@ const showToast = ({ title, body, link }) => {
   toast.append(close);
   region.append(toast);
   window.setTimeout(() => toast.remove(), 10000);
+
+  // Keep a copy in the account so it shows in the message history.
+  userData?.saveMessage({ title, body, link })
+    .then(() => loadMessagingPage())
+    .catch(() => {});
 };
 
 const startMessaging = async (user) => {
@@ -489,10 +614,10 @@ const startMessaging = async (user) => {
 };
 
 const toggleNotifications = async () => {
-  const toggle = document.querySelector("#notify-toggle");
-  if (!messagingApi || !userData || !toggle) return;
-  const wasOn = toggle.dataset.state === "on";
-  toggle.disabled = true;
+  const toggles = [...document.querySelectorAll("[data-notify-toggle]")];
+  if (!messagingApi || !userData || !toggles.length) return;
+  const wasOn = notifyState === "on";
+  toggles.forEach((toggle) => { toggle.disabled = true; });
   try {
     let state;
     if (wasOn) {
@@ -509,11 +634,13 @@ const toggleNotifications = async () => {
     renderNotifyState(state);
   } catch {
     renderNotifyState("error");
-    toggle.disabled = false;
+    toggles.forEach((toggle) => { toggle.disabled = false; });
   }
 };
 
-document.querySelector("#notify-toggle")?.addEventListener("click", toggleNotifications);
+document.addEventListener("click", (event) => {
+  if (event.target.closest("[data-notify-toggle]")) toggleNotifications();
+});
 
 const setTaskStatus = (message) => {
   if (taskStatus) taskStatus.textContent = message;
@@ -840,6 +967,7 @@ const loadAccountData = async () => {
     await publishProgress();
     startHeartbeat();
     startMessaging(userData.user);
+    loadMessagingPage();
   } catch {
     setNoteStatus("Could not load your saved data. Refresh to try again.");
     renderActivity();
