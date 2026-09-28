@@ -147,15 +147,9 @@
 
   <div class="app-shell">
     <header>
-      <nav class="container" aria-label="Dashboard navigation">
+      <div class="container header-bar">
         <a class="brand" href="../" aria-label="Code Init home"><img src="../assets/code-init-logo.png" alt=""><span>Code<span>Init</span></span></a>
-        <div class="nav-actions">
-          <div class="user-chip"><span class="user-avatar" id="user-avatar" aria-hidden="true">AI</span><span class="user-email" id="nav-user-email">Engineer</span></div>
-          <button class="logout" id="logout" type="button">Sign out</button>
-        </div>
-      </nav>
-      <div class="workspace-nav-shell">
-        <nav class="container workspace-top-nav" aria-label="Dashboard pages">
+        <nav class="workspace-top-nav" aria-label="Dashboard pages">
           <a class="workspace-top-link" href="#overview" data-workspace-link aria-current="page"><span class="workspace-top-icon" aria-hidden="true">▦</span><span>Dashboard</span></a>
           <a class="workspace-top-link" href="#tasks" data-workspace-link><span class="workspace-top-icon" aria-hidden="true">✓</span><span>Tasks</span></a>
           <a class="workspace-top-link" href="#practice" data-workspace-link><span class="workspace-top-icon" aria-hidden="true">◇</span><span>Practice</span></a>
@@ -165,6 +159,19 @@
           <a class="workspace-top-link" href="#tracks" data-workspace-link><span class="workspace-top-icon" aria-hidden="true">↗</span><span>Learn</span></a>
           <a class="workspace-top-link" href="#activity" data-workspace-link><span class="workspace-top-icon" aria-hidden="true">◌</span><span>Activity</span></a>
         </nav>
+        <div class="profile-menu" id="profile-menu">
+          <button class="profile-trigger" id="profile-trigger" type="button" aria-expanded="false" aria-controls="profile-panel" aria-label="Open profile menu"><span class="user-avatar" id="user-avatar" aria-hidden="true">AI</span></button>
+          <div class="profile-panel" id="profile-panel" hidden>
+            <div class="profile-identity">
+              <span class="user-avatar profile-panel-avatar" id="profile-panel-avatar" aria-hidden="true">AI</span>
+              <div class="profile-details">
+                <strong id="profile-name">Engineer</strong>
+                <span id="nav-user-email">your account</span>
+              </div>
+            </div>
+            <button class="logout" id="logout" type="button">Sign out</button>
+          </div>
+        </div>
       </div>
     </header>
 

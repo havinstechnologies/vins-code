@@ -1,7 +1,7 @@
 /* Dashboard enhancements: navigation, focus selection, and accessibility */
 :root {
   --focus-ring: #ffd08a;
-  --dashboard-scroll-offset: 150px;
+  --dashboard-scroll-offset: 100px;
 }
 
 header nav { justify-content: flex-start; }
@@ -27,7 +27,6 @@ header nav { justify-content: flex-start; }
   outline-offset: 3px;
 }
 
-.nav-actions { margin-left: 8px; }
 
 .welcome {
   align-items: center;
@@ -243,8 +242,6 @@ header nav { justify-content: flex-start; }
   .roadmap { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
-  .nav-actions { margin-left: auto; }
-  .user-chip { padding-right: 7px; }
   .welcome-copy p { font-size: .86rem; }
   .hero-actions { display: grid; }
   .primary-action,.secondary-action { width: 100%; }
@@ -258,23 +255,83 @@ header nav { justify-content: flex-start; }
 
 /* Workspace top navigation and utility panels */
 .container { width: min(1320px, calc(100% - 40px)); }
-.nav-actions { margin-left: auto; }
-.workspace-nav-shell {
-  border-top: 1px solid rgba(255,255,255,.055);
-  background: rgba(12,9,7,.5);
+.header-bar {
+  min-height: 74px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
 }
-.workspace-top-nav {
-  min-height: 54px;
+.header-bar .brand { flex: 0 0 auto; }
+.header-bar .workspace-top-nav {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 5px;
+  gap: 3px;
+  padding-block: 4px;
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   scroll-padding-inline: 8px;
   scrollbar-width: none;
 }
 .workspace-top-nav::-webkit-scrollbar { display: none; }
+
+.profile-menu {
+  position: relative;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+.profile-trigger {
+  display: grid;
+  place-items: center;
+  padding: 3px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 50%;
+  background: rgba(255,255,255,.03);
+  cursor: pointer;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.profile-trigger:hover,
+.profile-trigger[aria-expanded="true"] {
+  border-color: rgba(255,126,26,.55);
+  box-shadow: 0 0 0 4px rgba(255,92,0,.08);
+}
+.profile-trigger .user-avatar { width: 36px; height: 36px; flex-basis: 36px; }
+.profile-panel {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 12px);
+  right: 0;
+  width: min(270px, calc(100vw - 28px));
+  padding: 16px;
+  border: 1px solid rgba(255,126,26,.18);
+  border-radius: 16px;
+  background: linear-gradient(160deg,rgba(28,19,13,.98),rgba(11,8,6,.98));
+  box-shadow: 0 24px 60px rgba(0,0,0,.45);
+}
+.profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+}
+.profile-panel-avatar { width: 42px; height: 42px; flex-basis: 42px; font-size: .78rem; }
+.profile-details { display: grid; gap: 3px; min-width: 0; }
+.profile-details strong,
+.profile-details span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-details strong { color: #f5ebe1; font-size: .86rem; }
+.profile-details span { color: #9d9186; font-size: .7rem; }
+.profile-panel .logout { width: 100%; }
+
 .workspace-top-link {
   display: inline-flex;
   flex: 0 0 auto;
@@ -445,8 +502,11 @@ header nav { justify-content: flex-start; }
 #save-note:hover { border-color: rgba(255,126,26,.46); color: white; }
 #learning-roadmap { scroll-margin-top: var(--dashboard-scroll-offset); }
 
+@media (max-width: 1180px) {
+  .header-bar { gap: 12px; }
+  .header-bar .brand > span { display: none; }
+}
 @media (max-width: 900px) {
-  .workspace-top-nav { padding-block: 7px; }
   .workspace-top-link { min-height: 36px; }
 }
 @media (max-width: 720px) {
@@ -455,7 +515,9 @@ header nav { justify-content: flex-start; }
 }
 @media (max-width: 600px) {
   .container { width: min(100% - 28px,1320px); }
-  .workspace-top-nav { min-height: 52px; padding-block: 6px; }
+  .header-bar { min-height: 66px; gap: 8px; }
+  .header-bar .brand img { width: 38px; height: 38px; }
+  .profile-trigger .user-avatar { width: 32px; height: 32px; flex-basis: 32px; }
   .workspace-top-link { gap: 7px; padding-inline: 9px; font-size: .67rem; }
   .workspace-top-icon { width: 23px; height: 23px; flex-basis: 23px; }
   .workspace-heading { margin-top: 46px; }

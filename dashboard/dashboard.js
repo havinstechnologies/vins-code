@@ -44,6 +44,11 @@ const userName = document.querySelector("#user-name");
 const userEmail = document.querySelector("#user-email");
 const navUserEmail = document.querySelector("#nav-user-email");
 const userAvatar = document.querySelector("#user-avatar");
+const profileMenu = document.querySelector("#profile-menu");
+const profileTrigger = document.querySelector("#profile-trigger");
+const profilePanel = document.querySelector("#profile-panel");
+const profileName = document.querySelector("#profile-name");
+const profilePanelAvatar = document.querySelector("#profile-panel-avatar");
 const greetingLabel = document.querySelector("#greeting-label");
 const currentDate = document.querySelector("#current-date");
 const activeTrackName = document.querySelector("#active-track-name");
@@ -165,6 +170,9 @@ const formatIdentity = (user) => {
   if (userEmail) userEmail.textContent = email;
   if (navUserEmail) navUserEmail.textContent = email;
   if (userAvatar) userAvatar.textContent = initials;
+  if (profilePanelAvatar) profilePanelAvatar.textContent = initials;
+  if (profileName) profileName.textContent = name;
+  profileTrigger?.setAttribute("aria-label", `Open profile menu for ${name}`);
 };
 
 const personalizeWorkspace = () => {
@@ -208,6 +216,28 @@ quickNote?.addEventListener("input", () => {
 });
 saveNoteButton?.addEventListener("click", saveQuickNote);
 window.addEventListener("hashchange", syncWorkspaceNavigation);
+
+const setProfileMenu = (open, restoreFocus = false) => {
+  if (!profileTrigger || !profilePanel) return;
+  profilePanel.hidden = !open;
+  profileTrigger.setAttribute("aria-expanded", String(open));
+  if (!open && restoreFocus) profileTrigger.focus();
+};
+
+profileTrigger?.addEventListener("click", () => {
+  setProfileMenu(profilePanel?.hidden ?? true);
+});
+document.addEventListener("click", (event) => {
+  if (profilePanel?.hidden || profileMenu?.contains(event.target)) return;
+  setProfileMenu(false);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || profilePanel?.hidden) return;
+  setProfileMenu(false, true);
+});
+profileMenu?.addEventListener("focusout", (event) => {
+  if (event.relatedTarget && !profileMenu.contains(event.relatedTarget)) setProfileMenu(false);
+});
 
 onAuthStateChanged(
   auth,
