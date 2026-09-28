@@ -6,11 +6,13 @@
 import {
   addDoc,
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
   getFirestore,
   limit,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
@@ -27,12 +29,56 @@ export const STORAGE_BUCKET = "gs://codeinit-bf520.firebasestorage.app";
 export const FIRESTORE_DATABASE = "default";
 export const NOTE_MAX_LENGTH = 400;
 export const LEARNING_PATH_KEYS = ["generative-ai", "agentic-ai", "fde"];
+export const TASK_TITLE_MAX_LENGTH = 120;
+export const TASK_LOAD_LIMIT = 100;
+
+// Practice problems. The ids must match the list in firestore.rules.
+export const PRACTICE_PROBLEMS = [
+  { id: "gen-prompt-eval", path: "Generative AI", title: "Write a prompt and score five model outputs" },
+  { id: "gen-rag-chunking", path: "Generative AI", title: "Chunk a document and test retrieval quality" },
+  { id: "agt-tool-call", path: "Agentic AI", title: "Build an agent that calls one external tool" },
+  { id: "agt-memory", path: "Agentic AI", title: "Add conversation memory to an agent" },
+  { id: "fde-discovery", path: "Forward Deployed Engineering", title: "Turn a customer problem into requirements" },
+  { id: "fde-deploy", path: "Forward Deployed Engineering", title: "Deploy a model API to the cloud" },
+];
+const PRACTICE_IDS = PRACTICE_PROBLEMS.map((problem) => problem.id);
+
+// Batch leaderboard scoring. The same formula is checked in firestore.rules.
+export const SCORE_RULES = {
+  practicePoints: 20,
+  taskPoints: 5,
+  taskPointsCap: 50,
+  streakPoints: 10,
+};
+export const ONLINE_WINDOW_MS = 2 * 60 * 1000;
+export const LEADERBOARD_LIMIT = 50;
+
+export const computeScore = ({ practiceSolved = 0, tasksDone = 0, currentStreak = 0 }) =>
+  practiceSolved * SCORE_RULES.practicePoints
+  + Math.min(tasksDone, SCORE_RULES.taskPointsCap) * SCORE_RULES.taskPoints
+  + currentStreak * SCORE_RULES.streakPoints;
 
 const pad = (value, size = 2) => String(value).padStart(size, "0");
 
 // Local calendar date of the login, e.g. 2026-09-28.
 export const dateKey = (date = new Date()) =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+const previousDateKey = (date = new Date()) =>
+  dateKey(new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1));
+
+// Works out the day streak after opening the dashboard today.
+// Same day: unchanged. Day after the last visit: +1. Any gap: back to 1.
+export const nextStreak = (profile, now = new Date()) => {
+  const today = dateKey(now);
+  const current = Number.isInteger(profile?.currentStreak) ? profile.currentStreak : 0;
+  const longest = Number.isInteger(profile?.longestStreak) ? profile.longestStreak : 0;
+  if (profile?.lastActiveDate === today && current > 0) {
+    return { lastActiveDate: today, currentStreak: current, longestStreak: Math.max(longest, current), changed: false };
+  }
+  const streak = profile?.lastActiveDate === previousDateKey(now) ? current + 1 : 1;
+  return { lastActiveDate: today, currentStreak: streak, longestStreak: Math.max(longest, streak), changed: true };
+};
 
 // Time-based file name for a login record, e.g. 15-11-31-324.json.
 const timeKey = (date) =>
@@ -58,6 +104,9 @@ export const createUserData = (app, user) => {
   const name = displayNameFor(user);
   const userDoc = doc(db, "users", uid);
   const noteDoc = doc(userDoc, "notes", "quick");
+  const practiceDoc = doc(userDoc, "progress", "practice");
+  const tasksCollection = collection(userDoc, "tasks");
+  const leaderboardDoc = doc(db, "leaderboard", uid);
   const identity = () => ({ email, name, updatedAt: serverTimestamp() });
 
   return {
@@ -95,27 +144,133 @@ export const createUserData = (app, user) => {
       return { date };
     },
 
-    // Reads this account's profile, quick note, and most recent sign-ins.
+    // Reads everything for this account. Each part loads on its own, so one failure
+    // (for example, rules not yet published) does not hide the rest.
     async load({ loginCount = 5 } = {}) {
-      const [profileSnap, noteSnap, loginSnap] = await Promise.all([
+      const [profileResult, noteResult, loginResult, practiceResult, taskResult] = await Promise.allSettled([
         getDoc(userDoc),
         getDoc(noteDoc),
         getDocs(query(collection(userDoc, "logins"), orderBy("at", "desc"), limit(loginCount))),
+        getDoc(practiceDoc),
+        getDocs(query(tasksCollection, orderBy("createdAt", "asc"), limit(TASK_LOAD_LIMIT))),
       ]);
+      if (profileResult.status === "rejected") throw profileResult.reason;
+
+      const profileSnap = profileResult.value;
       const profile = profileSnap.exists() ? profileSnap.data() : {};
       const activeLearningPath = LEARNING_PATH_KEYS.includes(profile.activeLearningPath)
         ? profile.activeLearningPath
         : null;
+      const noteSnap = noteResult.status === "fulfilled" ? noteResult.value : null;
+      const practiceSnap = practiceResult.status === "fulfilled" ? practiceResult.value : null;
+      const solved = practiceSnap?.exists() && Array.isArray(practiceSnap.data().solved)
+        ? practiceSnap.data().solved.filter((id) => PRACTICE_IDS.includes(id))
+        : [];
+
       return {
+        profile,
         activeLearningPath,
         lastLoginDate: profile.lastLoginDate || null,
-        note: noteSnap.exists() ? String(noteSnap.data().text || "") : "",
-        noteExists: noteSnap.exists(),
-        logins: loginSnap.docs.map((entry) => {
-          const data = entry.data();
-          return { id: entry.id, date: data.date, at: data.at?.toDate?.() || null };
-        }),
+        note: noteSnap?.exists() ? String(noteSnap.data().text || "") : "",
+        noteExists: Boolean(noteSnap?.exists()),
+        logins: loginResult.status === "fulfilled"
+          ? loginResult.value.docs.map((entry) => {
+            const data = entry.data();
+            return { id: entry.id, date: data.date, at: data.at?.toDate?.() || null };
+          })
+          : [],
+        practiceSolved: solved,
+        tasks: taskResult.status === "fulfilled"
+          ? taskResult.value.docs.map((entry) => ({ id: entry.id, title: String(entry.data().title || ""), done: entry.data().done === true }))
+          : [],
+        failed: {
+          note: noteResult.status === "rejected",
+          logins: loginResult.status === "rejected",
+          practice: practiceResult.status === "rejected",
+          tasks: taskResult.status === "rejected",
+        },
       };
+    },
+
+    // Updates the day streak for today's visit and returns it.
+    async recordVisit(profile) {
+      const streak = nextStreak(profile);
+      const { changed, ...fields } = streak;
+      if (changed) await setDoc(userDoc, { ...identity(), ...fields }, { merge: true });
+      return fields;
+    },
+
+    async addTask(title) {
+      const value = String(title || "").trim().slice(0, TASK_TITLE_MAX_LENGTH);
+      if (!value) throw new Error("A task needs a title.");
+      const created = await addDoc(tasksCollection, {
+        title: value,
+        done: false,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      return { id: created.id, title: value, done: false };
+    },
+
+    async setTaskDone(task, done) {
+      await setDoc(
+        doc(tasksCollection, task.id),
+        { title: task.title, done: Boolean(done), updatedAt: serverTimestamp() },
+        { merge: true },
+      );
+    },
+
+    async deleteTask(taskId) {
+      await deleteDoc(doc(tasksCollection, taskId));
+    },
+
+    // Writes this account's public leaderboard entry. Only the name and progress numbers
+    // are shared with other signed-in users; email, notes, tasks and logins stay private.
+    async publishLeaderboard({ practiceSolved, tasksDone, tasksTotal, currentStreak, longestStreak }) {
+      const entry = {
+        name,
+        practiceSolved,
+        tasksDone,
+        tasksTotal,
+        currentStreak,
+        longestStreak,
+        points: computeScore({ practiceSolved, tasksDone, currentStreak }),
+        lastSeen: serverTimestamp(),
+      };
+      await setDoc(leaderboardDoc, entry);
+      return entry;
+    },
+
+    // Live list of the top learners. Calls onChange with rows sorted by points.
+    watchLeaderboard(onChange, onError) {
+      return onSnapshot(
+        query(collection(db, "leaderboard"), orderBy("points", "desc"), limit(LEADERBOARD_LIMIT)),
+        (snapshot) => {
+          // The first result can come from memory with only this user's own write; wait for the server.
+          if (snapshot.metadata.fromCache) return;
+          onChange(snapshot.docs.map((entry) => {
+            const data = entry.data();
+            return {
+              uid: entry.id,
+              name: String(data.name || "Learner"),
+              points: Number(data.points) || 0,
+              practiceSolved: Number(data.practiceSolved) || 0,
+              tasksDone: Number(data.tasksDone) || 0,
+              tasksTotal: Number(data.tasksTotal) || 0,
+              currentStreak: Number(data.currentStreak) || 0,
+              longestStreak: Number(data.longestStreak) || 0,
+              lastSeen: data.lastSeen?.toDate?.() || null,
+            };
+          }));
+        },
+        onError,
+      );
+    },
+
+    async savePracticeSolved(ids) {
+      const solved = [...new Set(ids)].filter((id) => PRACTICE_IDS.includes(id));
+      await setDoc(practiceDoc, { solved, updatedAt: serverTimestamp() });
+      return solved;
     },
 
     async saveFocus(pathKey) {

@@ -1,6 +1,7 @@
 rules_version = '2';
 
 // Each signed-in account can only reach its own folder: users/{uid}.
+// The only shared data is leaderboard/{uid}: a name and progress numbers, readable by signed-in users.
 // Everything else in the database is closed.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -20,14 +21,70 @@ service cloud.firestore {
     // Profile document: users/{uid}
     function validProfile() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['email', 'name', 'lastLoginAt', 'lastLoginDate', 'activeLearningPath', 'rememberSession', 'updatedAt'])
+      return d.keys().hasOnly(['email', 'name', 'lastLoginAt', 'lastLoginDate', 'lastActiveDate', 'currentStreak', 'longestStreak', 'activeLearningPath', 'rememberSession', 'updatedAt'])
         && ownEmail(d.email)
         && d.name is string && d.name.size() <= 120
         && d.updatedAt == request.time
         && (!('lastLoginAt' in d) || d.lastLoginAt is timestamp)
         && (!('lastLoginDate' in d) || isDate(d.lastLoginDate))
         && (!('activeLearningPath' in d) || d.activeLearningPath in ['generative-ai', 'agentic-ai', 'fde'])
-        && (!('rememberSession' in d) || d.rememberSession is bool);
+        && (!('rememberSession' in d) || d.rememberSession is bool)
+        && (!('lastActiveDate' in d) || isDate(d.lastActiveDate))
+        && (!('currentStreak' in d) || (d.currentStreak is int && d.currentStreak >= 0 && d.currentStreak <= 100000))
+        && (!('longestStreak' in d) || (d.longestStreak is int && d.longestStreak >= 0 && d.longestStreak <= 100000))
+        && streakChangeOk();
+    }
+
+    // A date string (YYYY-MM-DD) that is not later than tomorrow.
+    function notFuture(value) {
+      return timestamp.date(int(value[0:4]), int(value[5:7]), int(value[8:10])) <= request.time + duration.value(1, 'd');
+    }
+
+    // The streak can only stay the same, go up by one, or reset to one,
+    // and only when the visit date moves forward to a real day.
+    function streakChangeOk() {
+      let d = request.resource.data;
+      let old = resource == null ? {} : resource.data;
+      let oldStreak = old.get('currentStreak', 0);
+      let oldLongest = old.get('longestStreak', 0);
+      let oldDate = old.get('lastActiveDate', '');
+      let newStreak = d.get('currentStreak', 0);
+      let newLongest = d.get('longestStreak', 0);
+      let newDate = d.get('lastActiveDate', '');
+      return (
+          (newDate == oldDate && newStreak == oldStreak)
+          || (newDate > oldDate && notFuture(newDate) && (newStreak == 1 || newStreak == oldStreak + 1))
+        )
+        && newLongest >= newStreak
+        && (newLongest == oldLongest || newLongest == newStreak);
+    }
+
+    // Public leaderboard entry. Streak and practice numbers must match the account's own data,
+    // and points must follow the scoring formula.
+    function validLeaderboard(uid) {
+      let d = request.resource.data;
+      let profile = get(/databases/$(database)/documents/users/$(uid)).data;
+      let practicePath = /databases/$(database)/documents/users/$(uid)/progress/practice;
+      let solved = exists(practicePath) ? get(practicePath).data.solved.size() : 0;
+      let taskPoints = d.tasksDone < 50 ? d.tasksDone : 50;
+      return d.keys().hasOnly(['name', 'points', 'practiceSolved', 'tasksDone', 'tasksTotal', 'currentStreak', 'longestStreak', 'lastSeen'])
+        && d.name == profile.name
+        && d.practiceSolved == solved
+        && d.currentStreak == profile.get('currentStreak', 0)
+        && d.longestStreak == profile.get('longestStreak', 0)
+        && d.tasksDone is int && d.tasksDone >= 0
+        && d.tasksTotal is int && d.tasksTotal >= d.tasksDone && d.tasksTotal <= 10000
+        && d.points == d.practiceSolved * 20 + taskPoints * 5 + d.currentStreak * 10
+        && d.lastSeen == request.time;
+    }
+
+    // Task: users/{uid}/tasks/{taskId}
+    function validTask() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['title', 'done', 'createdAt', 'updatedAt'])
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 120
+        && d.done is bool
+        && d.updatedAt == request.time;
     }
 
     match /users/{uid} {
@@ -60,6 +117,35 @@ service cloud.firestore {
           && request.resource.data.updatedAt == request.time;
         allow delete: if isOwner(uid);
       }
+
+      // Tasks: users/{uid}/tasks/{taskId}. The creation time is set once by the server.
+      match /tasks/{taskId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && validTask() && request.resource.data.createdAt == request.time;
+        allow update: if isOwner(uid) && validTask() && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isOwner(uid);
+      }
+
+      // Practice progress: users/{uid}/progress/practice. Only known problem ids are allowed.
+      match /progress/{docId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && docId == 'practice'
+          && request.resource.data.keys().hasOnly(['solved', 'updatedAt'])
+          && request.resource.data.solved is list
+          && request.resource.data.solved.size() <= 20
+          && request.resource.data.solved.hasOnly(['gen-prompt-eval', 'gen-rag-chunking', 'agt-tool-call', 'agt-memory', 'fde-discovery', 'fde-deploy'])
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if false;
+      }
+    }
+
+    // Batch leaderboard: leaderboard/{uid}. Any signed-in user can read it;
+    // only the owner can write their own entry. It holds a name and progress numbers only.
+    match /leaderboard/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if isOwner(uid) && validLeaderboard(uid);
+      allow delete: if isOwner(uid);
     }
 
     match /{document=**} {
