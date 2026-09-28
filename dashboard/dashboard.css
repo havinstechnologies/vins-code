@@ -269,8 +269,10 @@ header nav { justify-content: flex-start; }
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 3px;
-  padding-block: 4px;
+  gap: 6px;
+  margin-left: 14px;
+  padding: 4px 0 4px 26px;
+  border-left: 1px solid rgba(255,255,255,.09);
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   scroll-padding-inline: 8px;
@@ -367,6 +369,11 @@ header nav { justify-content: flex-start; }
   color: #8d8177;
   background: rgba(255,255,255,.025);
   font: 800 .65rem ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+.workspace-top-icon svg {
+  width: 15px;
+  height: 15px;
+  display: block;
 }
 .workspace-top-link[aria-current="page"] .workspace-top-icon {
   border-color: rgba(255,126,26,.25);
@@ -505,6 +512,7 @@ header nav { justify-content: flex-start; }
 @media (max-width: 1180px) {
   .header-bar { gap: 12px; }
   .header-bar .brand > span { display: none; }
+  .header-bar .workspace-top-nav { margin-left: 6px; padding-left: 16px; }
 }
 @media (max-width: 900px) {
   .workspace-top-link { min-height: 36px; }
@@ -516,6 +524,8 @@ header nav { justify-content: flex-start; }
 @media (max-width: 600px) {
   .container { width: min(100% - 28px,1320px); }
   .header-bar { min-height: 66px; gap: 8px; }
+  .header-bar .workspace-top-nav { margin-left: 2px; padding-left: 10px; }
+  .workspace-top-icon svg { width: 14px; height: 14px; }
   .header-bar .brand img { width: 38px; height: 38px; }
   .profile-trigger .user-avatar { width: 32px; height: 32px; flex-basis: 32px; }
   .workspace-top-link { gap: 7px; padding-inline: 9px; font-size: .67rem; }
