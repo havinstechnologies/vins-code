@@ -1,18 +1,4 @@
 <!doctype html>
-<!--
-╔══════════════════════════════════════════════════════════════════════════════════════╗
-║                                                                                      ║
-║   ██╗   ██╗  ██████╗  ██╗   ██╗                                                     ║
-║   ╚██╗ ██╔╝ ██╔═══██╗ ██║   ██║                                                     ║
-║    ╚████╔╝  ██║   ██║ ██║   ██║                                                     ║
-║     ╚██╔╝   ██║   ██║ ██║   ██║                                                     ║
-║      ██║    ╚██████╔╝ ╚██████╔╝                                                     ║
-║      ╚═╝     ╚═════╝   ╚═════╝                                                      ║
-║                                                                                      ║
-║              YOU ARE SMART BUT IM SMATERT THEN YOU ,  BY ABINASH                     ║
-║                                                                                      ║
-╚══════════════════════════════════════════════════════════════════════════════════════╝
--->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -144,6 +130,7 @@
       *,*::before,*::after { animation-duration:1ms!important;transition-duration:1ms!important; }
     }
   </style>
+  <link rel="stylesheet" href="dashboard.css">
 </head>
 <body data-auth="checking">
   <div class="auth-gate" role="status" aria-live="polite">
@@ -156,10 +143,17 @@
     </div>
   </div>
 
+  <a class="skip-link" href="#main-content">Skip to dashboard content</a>
+
   <div class="app-shell">
     <header>
       <nav class="container" aria-label="Dashboard navigation">
-        <a class="brand" href="../" aria-label="Code Init home"><img src="../assets/code-init-logo.png" alt="Code Init logo"><span>Code<span>Init</span></span></a>
+        <a class="brand" href="../" aria-label="Code Init home"><img src="../assets/code-init-logo.png" alt=""><span>Code<span>Init</span></span></a>
+        <div class="nav-main" aria-label="Dashboard sections">
+          <a href="#overview">Overview</a>
+          <a href="#tracks">Learning paths</a>
+          <a href="#architecture">Architecture</a>
+        </div>
         <div class="nav-actions">
           <div class="user-chip"><span class="user-avatar" id="user-avatar" aria-hidden="true">AI</span><span class="user-email" id="nav-user-email">Engineer</span></div>
           <button class="logout" id="logout" type="button">Sign out</button>
@@ -167,44 +161,58 @@
       </nav>
     </header>
 
-    <main>
+    <main id="main-content" tabindex="-1">
       <div class="container">
-        <section class="welcome" aria-labelledby="dashboard-title">
+        <section class="welcome" id="overview" aria-labelledby="dashboard-title">
           <div class="welcome-copy">
-            <span class="eyebrow">Authenticated learning workspace</span>
+            <span class="eyebrow" id="greeting-label">Your learning workspace</span>
             <h1 id="dashboard-title">Welcome back, <span id="user-name">Engineer.</span></h1>
-            <p>Your path from AI concepts to production systems continues here. Choose a discipline, understand the architecture, and build beyond the demo.</p>
+            <p>Move from AI concepts to production systems with a focused path. Pick what you want to learn next, then keep your current direction close at hand.</p>
+            <div class="hero-actions">
+              <a class="primary-action" id="continue-learning" href="#tracks"><span id="continue-label">Choose your learning path</span> <span aria-hidden="true">→</span></a>
+              <a class="secondary-action" href="#tracks">Explore all paths</a>
+            </div>
             <div class="identity-line"><span class="live-dot" aria-hidden="true"></span>Signed in as <strong id="user-email">your account</strong></div>
           </div>
-          <aside class="system-panel" aria-label="Learning workspace status">
-            <div class="system-title"><span>Workspace status</span><span>Online</span></div>
-            <div class="system-rows">
-              <div class="system-row"><span>Authentication</span><strong>Firebase secured</strong></div>
-              <div class="system-row"><span>Learning mode</span><strong>Hands-on</strong></div>
-              <div class="system-row"><span>Target</span><strong>Production ready</strong></div>
+          <aside class="system-panel focus-panel" aria-label="Current learning focus">
+            <div class="system-title"><span>Current focus</span><span>Workspace online</span></div>
+            <div class="focus-state">
+              <span class="focus-icon" aria-hidden="true">◎</span>
+              <div>
+                <span class="focus-label">Active learning path</span>
+                <strong id="active-track-name">No path selected</strong>
+                <p id="active-track-description">Choose a path below and it will be ready when you return.</p>
+              </div>
             </div>
+            <div class="focus-meta"><span id="current-date">Ready when you are</span><a href="#tracks">Change focus ↓</a></div>
           </aside>
         </section>
 
-        <section class="summary-grid" aria-label="Learning summary">
-          <article class="summary-card"><span>Current path</span><strong>AI Engineering</strong><p>Models, agents, systems, and production operations.</p></article>
-          <article class="summary-card"><span>Learning loop</span><strong>Learn → Build → Deploy</strong><p>Turn each concept into a working engineering outcome.</p></article>
-          <article class="summary-card"><span>Workspace</span><strong>Ready to begin</strong><p>Select a learning track and continue your journey.</p></article>
+        <section class="summary-grid" aria-label="Workspace summary">
+          <article class="summary-card"><span class="summary-icon" aria-hidden="true">03</span><div><span>Learning paths</span><strong>Three core disciplines</strong><p>Build breadth across models, agents, and delivery.</p></div></article>
+          <article class="summary-card"><span class="summary-icon" aria-hidden="true">↗</span><div><span>Learning loop</span><strong>Learn → Build → Deploy</strong><p>Turn every concept into an engineering outcome.</p></div></article>
+          <article class="summary-card"><span class="summary-icon" aria-hidden="true">●</span><div><span>Workspace</span><strong id="workspace-summary">Ready to begin</strong><p id="workspace-detail">Select a path to personalize your next action.</p></div></article>
         </section>
 
-        <div class="section-head">
-          <div><span class="eyebrow">Choose your focus</span><h2>AI engineering tracks</h2></div>
-          <p>Build durable foundations across intelligence, orchestration, and real-world deployment.</p>
+        <div class="section-head" id="tracks">
+          <div><div class="section-kicker"><span class="eyebrow">Choose your focus</span><span class="section-count">3 paths</span></div><h2>AI engineering paths</h2></div>
+          <p>Choose one as your active focus or open any path to review its concepts and outcomes.</p>
         </div>
 
-        <section class="tracks" aria-label="AI engineering learning tracks">
-          <article class="track"><span class="track-number">01</span><h3>Generative AI</h3><p>Engineer reliable applications powered by language models, retrieval, and evaluation.</p><div class="track-tags"><span>LLMs</span><span>RAG</span><span>Embeddings</span><span>Evaluation</span></div><a class="track-link" href="../#generative-ai">Explore track →</a></article>
-          <article class="track agent"><span class="track-number">02</span><h3>Agentic AI</h3><p>Design systems that reason, use tools, manage context, and execute workflows safely.</p><div class="track-tags"><span>Agents</span><span>Tools</span><span>Memory</span><span>Orchestration</span></div><a class="track-link" href="../#agentic-ai">Explore track →</a></article>
-          <article class="track fde"><span class="track-number">03</span><h3>Forward Deployed Engineering</h3><p>Connect customer problems to production AI through architecture and implementation.</p><div class="track-tags"><span>Discovery</span><span>Cloud</span><span>Integration</span><span>Operations</span></div><a class="track-link" href="../#fde">Explore track →</a></article>
+        <section class="tracks" aria-label="AI engineering learning paths">
+          <article class="track" data-track-card="generative-ai"><span class="track-number">01</span><h3>Generative AI</h3><p>Engineer reliable applications powered by language models, retrieval, and evaluation.</p><div class="track-tags"><span>LLMs</span><span>RAG</span><span>Embeddings</span><span>Evaluation</span></div><div class="track-footer"><a class="track-link" href="../#generative-ai">Explore path →</a><button class="track-select" type="button" data-track="generative-ai" aria-pressed="false">Set as focus</button></div></article>
+          <article class="track agent" data-track-card="agentic-ai"><span class="track-number">02</span><h3>Agentic AI</h3><p>Design systems that reason, use tools, manage context, and execute workflows safely.</p><div class="track-tags"><span>Agents</span><span>Tools</span><span>Memory</span><span>Orchestration</span></div><div class="track-footer"><a class="track-link" href="../#agentic-ai">Explore path →</a><button class="track-select" type="button" data-track="agentic-ai" aria-pressed="false">Set as focus</button></div></article>
+          <article class="track fde" data-track-card="fde"><span class="track-number">03</span><h3>Forward Deployed Engineering</h3><p>Connect customer problems to production AI through architecture and implementation.</p><div class="track-tags"><span>Discovery</span><span>Cloud</span><span>Integration</span><span>Operations</span></div><div class="track-footer"><a class="track-link" href="../#fde">Explore path →</a><button class="track-select" type="button" data-track="fde" aria-pressed="false">Set as focus</button></div></article>
         </section>
 
-        <section class="action-panel" aria-label="Production architecture action">
-          <div><h3>Understand the complete production system</h3><p>See how experience, agents, knowledge, models, and cloud infrastructure work together.</p></div>
+        <section class="roadmap" aria-label="Code Init learning method">
+          <article class="roadmap-step"><span class="roadmap-number">01</span><div><strong>Learn the system</strong><p>Understand the models, patterns, trade-offs, and architecture.</p></div></article>
+          <article class="roadmap-step"><span class="roadmap-number">02</span><div><strong>Build the workflow</strong><p>Turn theory into a working, testable engineering project.</p></div></article>
+          <article class="roadmap-step"><span class="roadmap-number">03</span><div><strong>Deploy with confidence</strong><p>Add evaluation, observability, safety, and operations.</p></div></article>
+        </section>
+
+        <section class="action-panel" id="architecture" aria-label="Production architecture action">
+          <div><h3>See the complete production system</h3><p>Connect experience, agents, knowledge, models, and cloud infrastructure in one architecture.</p></div>
           <a class="action-link" href="../#architecture">Open architecture <span aria-hidden="true">↗</span></a>
         </section>
         <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>

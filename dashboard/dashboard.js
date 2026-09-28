@@ -15,6 +15,25 @@ const firebaseConfig = {
   measurementId: "G-MQR44G1QYQ",
 };
 
+const learningPaths = {
+  "generative-ai": {
+    name: "Generative AI",
+    description: "Build reliable LLM applications with retrieval, evaluation, and production patterns.",
+    href: "../#generative-ai",
+  },
+  "agentic-ai": {
+    name: "Agentic AI",
+    description: "Design safe agents that reason, use tools, manage context, and run workflows.",
+    href: "../#agentic-ai",
+  },
+  fde: {
+    name: "Forward Deployed Engineering",
+    description: "Translate real customer problems into integrated, production-ready AI systems.",
+    href: "../#fde",
+  },
+};
+
+const focusPreferenceKey = "codeInitActiveLearningPath";
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const logoutButton = document.querySelector("#logout");
@@ -24,13 +43,65 @@ const userName = document.querySelector("#user-name");
 const userEmail = document.querySelector("#user-email");
 const navUserEmail = document.querySelector("#nav-user-email");
 const userAvatar = document.querySelector("#user-avatar");
+const greetingLabel = document.querySelector("#greeting-label");
+const currentDate = document.querySelector("#current-date");
+const activeTrackName = document.querySelector("#active-track-name");
+const activeTrackDescription = document.querySelector("#active-track-description");
+const continueLearning = document.querySelector("#continue-learning");
+const continueLabel = document.querySelector("#continue-label");
+const workspaceSummary = document.querySelector("#workspace-summary");
+const workspaceDetail = document.querySelector("#workspace-detail");
+const trackButtons = [...document.querySelectorAll("[data-track]")];
+const trackCards = [...document.querySelectorAll("[data-track-card]")];
 
 const setGateError = (message) => {
   document.body.dataset.auth = "error";
   if (gateMessage) gateMessage.textContent = message;
 };
 
-const displayIdentity = (user) => {
+const readFocusPreference = () => {
+  try {
+    const preference = window.localStorage.getItem(focusPreferenceKey);
+    return Object.hasOwn(learningPaths, preference) ? preference : null;
+  } catch {
+    return null;
+  }
+};
+
+const saveFocusPreference = (pathKey) => {
+  try {
+    window.localStorage.setItem(focusPreferenceKey, pathKey);
+  } catch {
+    // The dashboard remains usable when browser storage is unavailable.
+  }
+};
+
+const renderFocus = (pathKey, announce = false) => {
+  const path = learningPaths[pathKey];
+  if (!path) return;
+
+  if (activeTrackName) activeTrackName.textContent = path.name;
+  if (activeTrackDescription) activeTrackDescription.textContent = path.description;
+  if (continueLearning) continueLearning.href = path.href;
+  if (continueLabel) continueLabel.textContent = `Continue ${path.name}`;
+  if (workspaceSummary) workspaceSummary.textContent = `${path.name} selected`;
+  if (workspaceDetail) workspaceDetail.textContent = "Your focus is saved on this device for your next visit.";
+
+  trackButtons.forEach((button) => {
+    const isActive = button.dataset.track === pathKey;
+    button.setAttribute("aria-pressed", String(isActive));
+    button.textContent = isActive ? "Current focus" : "Set as focus";
+  });
+  trackCards.forEach((card) => {
+    card.dataset.active = String(card.dataset.trackCard === pathKey);
+  });
+
+  if (announce && dashboardStatus) {
+    dashboardStatus.textContent = `${path.name} is now your active learning path.`;
+  }
+};
+
+const formatIdentity = (user) => {
   const email = user.email || "Authenticated account";
   const rawName = user.displayName?.trim() || email.split("@")[0] || "Engineer";
   const name = rawName
@@ -48,8 +119,33 @@ const displayIdentity = (user) => {
   if (userEmail) userEmail.textContent = email;
   if (navUserEmail) navUserEmail.textContent = email;
   if (userAvatar) userAvatar.textContent = initials;
-  document.body.dataset.auth = "ready";
 };
+
+const personalizeWorkspace = () => {
+  const now = new Date();
+  const hour = now.getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  if (greetingLabel) greetingLabel.textContent = `${greeting} · Your learning workspace`;
+  if (currentDate) {
+    currentDate.textContent = new Intl.DateTimeFormat(undefined, {
+      weekday: "long",
+      month: "short",
+      day: "numeric",
+    }).format(now);
+  }
+
+  const savedFocus = readFocusPreference();
+  if (savedFocus) renderFocus(savedFocus);
+};
+
+trackButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    const pathKey = button.dataset.track;
+    if (!Object.hasOwn(learningPaths, pathKey)) return;
+    saveFocusPreference(pathKey);
+    renderFocus(pathKey, true);
+  });
+});
 
 onAuthStateChanged(
   auth,
@@ -58,7 +154,9 @@ onAuthStateChanged(
       window.location.replace("../login/");
       return;
     }
-    displayIdentity(user);
+    formatIdentity(user);
+    personalizeWorkspace();
+    document.body.dataset.auth = "ready";
   },
   () => setGateError("We could not verify your session. Please return to login and try again."),
 );
@@ -80,18 +178,3 @@ logoutButton?.addEventListener("click", async () => {
     if (dashboardStatus) dashboardStatus.textContent = "Unable to sign out. Please try again.";
   }
 });
-
-const blockInspectionShortcut = (event) => {
-  const key = event.key.toLowerCase();
-  const modifier = event.ctrlKey || event.metaKey;
-  const viewSource = modifier && !event.shiftKey && !event.altKey && key === "u";
-  const commonDevTools = modifier && event.shiftKey && ["i", "j", "c", "k"].includes(key);
-  const macDevTools = event.metaKey && event.altKey && ["i", "j", "c", "u"].includes(key);
-  if (key === "f12" || viewSource || commonDevTools || macDevTools) {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-  }
-};
-
-document.addEventListener("contextmenu", (event) => event.preventDefault(), { capture: true });
-document.addEventListener("keydown", blockInspectionShortcut, { capture: true });
