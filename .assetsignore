@@ -1,0 +1,8 @@
+wrangler.json
+.assetsignore
+firebase.json
+.firebaserc
+firestore.rules
+storage.rules
+.gitignore
+node_modules
