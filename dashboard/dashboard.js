@@ -34,6 +34,7 @@ const learningPaths = {
 };
 
 const focusPreferenceKey = "codeInitActiveLearningPath";
+const notePreferenceKey = "codeInitQuickNote";
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const logoutButton = document.querySelector("#logout");
@@ -53,6 +54,14 @@ const workspaceSummary = document.querySelector("#workspace-summary");
 const workspaceDetail = document.querySelector("#workspace-detail");
 const trackButtons = [...document.querySelectorAll("[data-track]")];
 const trackCards = [...document.querySelectorAll("[data-track-card]")];
+const myCoursesFocus = document.querySelector("#my-courses-focus");
+const activityFocus = document.querySelector("#activity-focus");
+const activityTime = document.querySelector("#activity-time");
+const quickNote = document.querySelector("#quick-note");
+const saveNoteButton = document.querySelector("#save-note");
+const noteStatus = document.querySelector("#note-status");
+const noteCount = document.querySelector("#note-count");
+const sidebarLinks = [...document.querySelectorAll("[data-sidebar-link]")];
 
 const setGateError = (message) => {
   document.body.dataset.auth = "error";
@@ -76,6 +85,41 @@ const saveFocusPreference = (pathKey) => {
   }
 };
 
+const updateNoteCount = () => {
+  if (noteCount) noteCount.textContent = `${quickNote?.value.length || 0}/400`;
+};
+
+const loadQuickNote = () => {
+  if (!quickNote) return;
+  try {
+    quickNote.value = window.localStorage.getItem(notePreferenceKey) || "";
+  } catch {
+    if (noteStatus) noteStatus.textContent = "Local notes unavailable";
+  }
+  updateNoteCount();
+};
+
+const saveQuickNote = () => {
+  if (!quickNote) return;
+  try {
+    window.localStorage.setItem(notePreferenceKey, quickNote.value);
+    if (noteStatus) noteStatus.textContent = quickNote.value.trim() ? "Note saved" : "Note cleared";
+  } catch {
+    if (noteStatus) noteStatus.textContent = "Could not save note";
+  }
+};
+
+const syncSidebarNavigation = () => {
+  const activeHash = window.location.hash || "#overview";
+  sidebarLinks.forEach((link) => {
+    if (link.getAttribute("href") === activeHash) {
+      link.setAttribute("aria-current", "page");
+    } else {
+      link.removeAttribute("aria-current");
+    }
+  });
+};
+
 const renderFocus = (pathKey, announce = false) => {
   const path = learningPaths[pathKey];
   if (!path) return;
@@ -86,6 +130,8 @@ const renderFocus = (pathKey, announce = false) => {
   if (continueLabel) continueLabel.textContent = `Continue ${path.name}`;
   if (workspaceSummary) workspaceSummary.textContent = `${path.name} selected`;
   if (workspaceDetail) workspaceDetail.textContent = "Your focus is saved on this device for your next visit.";
+  if (myCoursesFocus) myCoursesFocus.textContent = path.name;
+  if (activityFocus) activityFocus.textContent = `${path.name} selected`;
 
   trackButtons.forEach((button) => {
     const isActive = button.dataset.track === pathKey;
@@ -134,6 +180,15 @@ const personalizeWorkspace = () => {
     }).format(now);
   }
 
+  if (activityTime) {
+    activityTime.textContent = `Active ${new Intl.DateTimeFormat(undefined, {
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(now)}`;
+  }
+
+  loadQuickNote();
+  syncSidebarNavigation();
   const savedFocus = readFocusPreference();
   if (savedFocus) renderFocus(savedFocus);
 };
@@ -146,6 +201,13 @@ trackButtons.forEach((button) => {
     renderFocus(pathKey, true);
   });
 });
+
+quickNote?.addEventListener("input", () => {
+  updateNoteCount();
+  if (noteStatus) noteStatus.textContent = "Unsaved changes";
+});
+saveNoteButton?.addEventListener("click", saveQuickNote);
+window.addEventListener("hashchange", syncSidebarNavigation);
 
 onAuthStateChanged(
   auth,

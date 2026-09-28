@@ -149,11 +149,6 @@
     <header>
       <nav class="container" aria-label="Dashboard navigation">
         <a class="brand" href="../" aria-label="Code Init home"><img src="../assets/code-init-logo.png" alt=""><span>Code<span>Init</span></span></a>
-        <div class="nav-main" aria-label="Dashboard sections">
-          <a href="#overview">Overview</a>
-          <a href="#tracks">Learning paths</a>
-          <a href="#architecture">Architecture</a>
-        </div>
         <div class="nav-actions">
           <div class="user-chip"><span class="user-avatar" id="user-avatar" aria-hidden="true">AI</span><span class="user-email" id="nav-user-email">Engineer</span></div>
           <button class="logout" id="logout" type="button">Sign out</button>
@@ -162,7 +157,23 @@
     </header>
 
     <main id="main-content" tabindex="-1">
-      <div class="container">
+      <div class="container dashboard-layout">
+        <aside class="dashboard-sidebar" aria-label="Workspace navigation">
+          <p class="sidebar-title">Dashboard</p>
+          <nav class="sidebar-nav" aria-label="Dashboard pages">
+            <a class="sidebar-link" href="#overview" data-sidebar-link aria-current="page"><span class="sidebar-icon" aria-hidden="true">▦</span><span>Dashboard</span></a>
+            <a class="sidebar-link" href="#tasks" data-sidebar-link><span class="sidebar-icon" aria-hidden="true">✓</span><span>Tasks</span></a>
+            <a class="sidebar-link" href="#practice" data-sidebar-link><span class="sidebar-icon" aria-hidden="true">◇</span><span>Practice</span></a>
+            <a class="sidebar-link" href="#my-courses" data-sidebar-link><span class="sidebar-icon" aria-hidden="true">▤</span><span>My Courses</span></a>
+            <a class="sidebar-link" href="#notes" data-sidebar-link><span class="sidebar-icon" aria-hidden="true">✎</span><span>Notes</span></a>
+            <a class="sidebar-link" href="#games" data-sidebar-link><span class="sidebar-icon" aria-hidden="true">◈</span><span>Games</span></a>
+            <a class="sidebar-link sidebar-link-spaced" href="#tracks" data-sidebar-link><span class="sidebar-icon" aria-hidden="true">↗</span><span>Learn</span></a>
+            <a class="sidebar-link" href="#activity" data-sidebar-link><span class="sidebar-icon" aria-hidden="true">◌</span><span>Activity</span></a>
+          </nav>
+          <div class="sidebar-footer"><span class="live-dot" aria-hidden="true"></span><span>Workspace online</span></div>
+        </aside>
+
+        <div class="dashboard-content">
         <section class="welcome" id="overview" aria-labelledby="dashboard-title">
           <div class="welcome-copy">
             <span class="eyebrow" id="greeting-label">Your learning workspace</span>
@@ -194,6 +205,44 @@
           <article class="summary-card"><span class="summary-icon" aria-hidden="true">●</span><div><span>Workspace</span><strong id="workspace-summary">Ready to begin</strong><p id="workspace-detail">Select a path to personalize your next action.</p></div></article>
         </section>
 
+        <div class="section-head workspace-heading">
+          <div><div class="section-kicker"><span class="eyebrow">Your workspace</span><span class="section-count">6 tools</span></div><h2 id="workspace-tools-title">Everything in one place</h2></div>
+          <p>Plan your work, practise new skills, and keep your learning context close.</p>
+        </div>
+
+        <section class="workspace-grid" aria-labelledby="workspace-tools-title">
+          <article class="workspace-card" id="tasks">
+            <div class="workspace-card-head"><span class="workspace-card-icon" aria-hidden="true">✓</span><span class="workspace-card-label">Tasks</span></div>
+            <h3>Follow your build plan</h3><p>Move from understanding the system to shipping a production-ready outcome.</p>
+            <a class="workspace-card-link" href="#learning-roadmap">View your plan <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="workspace-card" id="practice">
+            <div class="workspace-card-head"><span class="workspace-card-icon" aria-hidden="true">◇</span><span class="workspace-card-label">Practice</span></div>
+            <h3>Learn by building</h3><p>Choose a focused AI discipline and turn its core concepts into working software.</p>
+            <a class="workspace-card-link" href="#tracks">Choose an exercise <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="workspace-card" id="my-courses">
+            <div class="workspace-card-head"><span class="workspace-card-icon" aria-hidden="true">▤</span><span class="workspace-card-label">My Courses</span></div>
+            <h3 id="my-courses-focus">Choose your first path</h3><p>Your active learning path stays synced with this dashboard on this device.</p>
+            <a class="workspace-card-link" href="#tracks">Manage courses <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="workspace-card notes-card" id="notes">
+            <div class="workspace-card-head"><span class="workspace-card-icon" aria-hidden="true">✎</span><label class="workspace-card-label" for="quick-note">Notes</label></div>
+            <textarea id="quick-note" maxlength="400" rows="4" placeholder="Capture an idea, question, or next step…"></textarea>
+            <div class="notes-actions"><span id="note-status" role="status" aria-live="polite">Notes save on this device</span><span id="note-count">0/400</span><button id="save-note" type="button">Save note</button></div>
+          </article>
+          <article class="workspace-card" id="games">
+            <div class="workspace-card-head"><span class="workspace-card-icon" aria-hidden="true">◈</span><span class="workspace-card-label">Games</span></div>
+            <h3>Test your architecture instincts</h3><p>Review a complete AI system and challenge yourself to identify every layer.</p>
+            <a class="workspace-card-link" href="../#architecture">Start a challenge <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="workspace-card" id="activity">
+            <div class="workspace-card-head"><span class="workspace-card-icon" aria-hidden="true">◌</span><span class="workspace-card-label">Activity</span></div>
+            <h3 id="activity-focus">Workspace opened</h3><p>Your latest focus and learning actions appear here as you use the dashboard.</p>
+            <span class="activity-time" id="activity-time">Active now</span>
+          </article>
+        </section>
+
         <div class="section-head" id="tracks">
           <div><div class="section-kicker"><span class="eyebrow">Choose your focus</span><span class="section-count">3 paths</span></div><h2>AI engineering paths</h2></div>
           <p>Choose one as your active focus or open any path to review its concepts and outcomes.</p>
@@ -205,7 +254,7 @@
           <article class="track fde" data-track-card="fde"><span class="track-number">03</span><h3>Forward Deployed Engineering</h3><p>Connect customer problems to production AI through architecture and implementation.</p><div class="track-tags"><span>Discovery</span><span>Cloud</span><span>Integration</span><span>Operations</span></div><div class="track-footer"><a class="track-link" href="../#fde">Explore path →</a><button class="track-select" type="button" data-track="fde" aria-pressed="false">Set as focus</button></div></article>
         </section>
 
-        <section class="roadmap" aria-label="Code Init learning method">
+        <section class="roadmap" id="learning-roadmap" aria-label="Code Init learning method">
           <article class="roadmap-step"><span class="roadmap-number">01</span><div><strong>Learn the system</strong><p>Understand the models, patterns, trade-offs, and architecture.</p></div></article>
           <article class="roadmap-step"><span class="roadmap-number">02</span><div><strong>Build the workflow</strong><p>Turn theory into a working, testable engineering project.</p></div></article>
           <article class="roadmap-step"><span class="roadmap-number">03</span><div><strong>Deploy with confidence</strong><p>Add evaluation, observability, safety, and operations.</p></div></article>
@@ -216,6 +265,7 @@
           <a class="action-link" href="../#architecture">Open architecture <span aria-hidden="true">↗</span></a>
         </section>
         <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
+        </div>
       </div>
     </main>
 
