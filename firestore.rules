@@ -140,7 +140,7 @@ service cloud.firestore {
         allow read: if isOwner(uid);
         allow create: if isOwner(uid)
           && request.resource.data.keys().hasOnly(['type', 'label', 'at'])
-          && request.resource.data.type in ['task_added', 'task_completed', 'task_reopened', 'task_deleted', 'practice_solved', 'practice_unsolved', 'note_saved', 'focus_set']
+          && request.resource.data.type in ['task_added', 'task_completed', 'task_reopened', 'task_deleted', 'practice_solved', 'practice_unsolved', 'note_saved', 'focus_set', 'lesson_completed', 'lesson_reopened']
           && request.resource.data.label is string
           && request.resource.data.label.size() > 0
           && request.resource.data.label.size() <= 160
@@ -162,6 +162,34 @@ service cloud.firestore {
           && request.resource.data.link.size() <= 500
           && request.resource.data.at == request.time;
         allow update: if false;
+      }
+
+      // Course progress: users/{uid}/courses/{courseId}. Lessons must belong to the course
+      // when you have added it in Firestore.
+      match /courses/{courseId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['completedLessons', 'updatedAt'])
+          && request.resource.data.completedLessons is list
+          && request.resource.data.completedLessons.size() <= 40
+          && (courseLessonIds(courseId).size() == 0
+              || request.resource.data.completedLessons.hasOnly(courseLessonIds(courseId)))
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if isOwner(uid);
+      }
+
+      // Certificates: users/{uid}/certificates/{courseId}. Only once the course is finished,
+      // and never edited afterwards.
+      match /certificates/{courseId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && courseFinished(uid, courseId)
+          && request.resource.data.keys().hasOnly(['courseTitle', 'issuedAt'])
+          && request.resource.data.courseTitle is string
+          && request.resource.data.courseTitle.size() > 0
+          && request.resource.data.courseTitle.size() <= 160
+          && request.resource.data.issuedAt == request.time;
+        allow update, delete: if false;
       }
 
       // Notification devices: users/{uid}/devices/{deviceId}. One document per browser
@@ -197,6 +225,28 @@ service cloud.firestore {
           && request.resource.data.updatedAt == request.time;
         allow delete: if false;
       }
+    }
+
+    // Lesson ids allowed for a course: from courses/{courseId} when it exists.
+    function courseLessonIds(courseId) {
+      let path = /databases/$(database)/documents/courses/$(courseId);
+      return exists(path) ? get(path).data.get('lessonIds', []) : [];
+    }
+
+    // True when every lesson of the course has been finished.
+    function courseFinished(uid, courseId) {
+      let progressPath = /databases/$(database)/documents/users/$(uid)/courses/$(courseId);
+      let ids = courseLessonIds(courseId);
+      return exists(progressPath)
+        && ids.size() > 0
+        && get(progressPath).data.completedLessons.size() >= ids.size();
+    }
+
+    // Courses: courses/{courseId}. Any signed-in user can read them.
+    // Only you can change them, from the Firebase console.
+    match /courses/{courseId} {
+      allow read: if request.auth != null;
+      allow write: if false;
     }
 
     // Site content: content/{docId}. Any signed-in user can read it.

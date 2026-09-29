@@ -38,6 +38,7 @@ const currentPage = document.body.dataset.page || "overview";
 const NAV_ITEMS = [
   { page: "overview", path: "", label: "Dashboard", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1\"/></svg>" },
   { page: "tasks", path: "tasks/", label: "Tasks", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><path d=\"m9 11 3 3L22 4\"/><path d=\"M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11\"/></svg>" },
+  { page: "courses", path: "courses/", label: "Courses", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><path d=\"M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z\"/><path d=\"M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z\"/></svg>" },
   { page: "practice", path: "practice/", label: "Practice", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><polyline points=\"16 18 22 12 16 6\"/><polyline points=\"8 6 2 12 8 18\"/></svg>" },
   { page: "notes", path: "notes/", label: "Notes", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><path d=\"M12 20h9\"/><path d=\"M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z\"/></svg>" },
   { page: "games", path: "games/", label: "Games", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><line x1=\"6\" y1=\"11\" x2=\"10\" y2=\"11\"/><line x1=\"8\" y1=\"9\" x2=\"8\" y2=\"13\"/><line x1=\"15\" y1=\"12\" x2=\"15.01\" y2=\"12\"/><line x1=\"18\" y1=\"10\" x2=\"18.01\" y2=\"10\"/><path d=\"M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.54-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z\"/></svg>" },
@@ -211,6 +212,9 @@ let messagingApi = null;
 const content = createContent(app);
 let practiceProblems = PRACTICE_PROBLEMS;
 let settings = { ...DEFAULT_SETTINGS };
+let courses = [];
+let courseProgress = {};
+let certificates = {};
 let notificationsEnabled = false;
 let leaderboardRows = [];
 let heartbeatTimer = 0;
@@ -237,6 +241,8 @@ const BADGES = [
   { name: "Problem solver", earned: (p) => p.practiceSolved.length >= 1 },
   { name: "Practice pro", earned: (p) => p.practiceSolved.length >= practiceProblems.length },
   { name: "Task finisher", earned: (p) => p.tasks.some((task) => task.done) },
+  { name: "First lesson", earned: () => Object.values(courseProgress).some((done) => done.length > 0) },
+  { name: "Course finisher", earned: () => Object.keys(certificates).length > 0 },
 ];
 
 const renderStats = () => {
@@ -615,14 +621,14 @@ const renderActivityChart = () => {
 const READINESS_PARTS = [
   {
     label: "Practice problems",
-    weight: 40,
+    weight: 30,
     ratio: () => (practiceProblems.length ? progress.practiceSolved.length / practiceProblems.length : 0),
     detail: () => `${progress.practiceSolved.length} of ${practiceProblems.length} solved`,
     next: () => "Solve another practice problem",
   },
   {
     label: "Tasks completed",
-    weight: 20,
+    weight: 15,
     ratio: () => Math.min(progress.tasks.filter((task) => task.done).length / 10, 1),
     detail: () => `${progress.tasks.filter((task) => task.done).length} of 10 counted`,
     next: () => "Complete another task",
@@ -640,6 +646,22 @@ const READINESS_PARTS = [
     ratio: () => BADGES.filter((badge) => badge.earned(progress)).length / BADGES.length,
     detail: () => `${BADGES.filter((badge) => badge.earned(progress)).length} of ${BADGES.length} badges`,
     next: () => "Earn another badge",
+  },
+  {
+    label: "Course lessons",
+    weight: 15,
+    ratio: () => {
+      const total = courses.reduce((sum, course) => sum + course.lessons.length, 0);
+      if (!total) return 0;
+      const done = courses.reduce((sum, course) => sum + lessonsDone(course.id).length, 0);
+      return done / total;
+    },
+    detail: () => {
+      const total = courses.reduce((sum, course) => sum + course.lessons.length, 0);
+      const done = courses.reduce((sum, course) => sum + lessonsDone(course.id).length, 0);
+      return total ? `${done} of ${total} lessons` : "No courses loaded";
+    },
+    next: () => "Finish another lesson",
   },
   {
     label: "Learning path chosen",
@@ -711,6 +733,229 @@ const renderReadiness = () => {
   if (next) {
     const weakest = parts.filter((part) => part.ratio < 1).sort((a, b) => (b.weight - b.earned) - (a.weight - a.earned))[0];
     next.textContent = weakest ? `Next step: ${weakest.next()}.` : "You have completed every part of the score.";
+  }
+};
+
+// ---- Courses, lessons and certificates ----
+const courseGrid = document.querySelector("#course-grid");
+const lessonList = document.querySelector("#lesson-list");
+const certificateBox = document.querySelector("#certificate");
+const courseIdFromUrl = () => new URLSearchParams(window.location.search).get("id") || "";
+const lessonsDone = (courseId) => courseProgress[courseId] || [];
+const courseById = (courseId) => courses.find((course) => course.id === courseId) || null;
+const isCourseFinished = (course) => Boolean(course) && lessonsDone(course.id).length >= course.lessons.length;
+
+const setCourseStatus = (message) => {
+  const status = document.querySelector("#course-status");
+  if (status) status.textContent = message;
+};
+
+const renderCourseList = () => {
+  if (!courseGrid) return;
+  if (!courses.length) {
+    const empty = document.createElement("p");
+    empty.className = "list-empty";
+    empty.textContent = "No courses yet.";
+    courseGrid.replaceChildren(empty);
+    return;
+  }
+  courseGrid.replaceChildren(...courses.map((course) => {
+    const done = lessonsDone(course.id).length;
+    const percent = Math.round((done / course.lessons.length) * 100);
+    const card = document.createElement("article");
+    card.className = "course-card";
+    card.dataset.done = String(done >= course.lessons.length);
+
+    const path = document.createElement("span");
+    path.className = "course-card-path";
+    path.textContent = course.path || "Course";
+    const title = document.createElement("h2");
+    title.textContent = course.title;
+    const summary = document.createElement("p");
+    summary.textContent = course.summary;
+
+    const bar = document.createElement("div");
+    bar.className = "readiness-bar";
+    const fill = document.createElement("span");
+    fill.style.width = `${percent}%`;
+    bar.append(fill);
+
+    const meta = document.createElement("div");
+    meta.className = "course-card-meta";
+    const count = document.createElement("span");
+    count.textContent = `${done} of ${course.lessons.length} lessons`;
+    const pct = document.createElement("strong");
+    pct.textContent = `${percent}%`;
+    meta.append(count, pct);
+
+    const open = document.createElement("a");
+    open.className = "workspace-card-link";
+    open.href = `${pageUrl("course/")}?id=${encodeURIComponent(course.id)}`;
+    open.textContent = done === 0 ? "Start course →" : done >= course.lessons.length ? "Review course →" : "Continue course →";
+
+    card.append(path, title, summary, bar, meta, open);
+    if (certificates[course.id]) {
+      const badge = document.createElement("a");
+      badge.className = "course-certificate";
+      badge.href = `${pageUrl("certificate/")}?course=${encodeURIComponent(course.id)}`;
+      badge.textContent = "Certificate earned";
+      card.append(badge);
+    }
+    return card;
+  }));
+};
+
+const renderCoursePage = () => {
+  if (!lessonList) return;
+  const course = courseById(courseIdFromUrl());
+  const setText = (id, text) => {
+    const el = document.querySelector(id);
+    if (el) el.textContent = text;
+  };
+  if (!course) {
+    setText("#course-title", "Course not found");
+    setText("#course-summary", "Pick a course from the courses page.");
+    const empty = document.createElement("li");
+    empty.className = "list-empty";
+    empty.textContent = "No lessons to show.";
+    lessonList.replaceChildren(empty);
+    return;
+  }
+  document.title = `${course.title} — Code Init`;
+  setText("#course-path", course.path || "Course");
+  setText("#course-title", course.title);
+  setText("#course-summary", course.summary);
+
+  const done = lessonsDone(course.id);
+  const percent = Math.round((done.length / course.lessons.length) * 100);
+  setText("#course-progress-text", `${done.length} of ${course.lessons.length} lessons finished`);
+  setText("#course-progress-percent", `${percent}%`);
+  const bar = document.querySelector("#course-progress-bar");
+  if (bar) bar.style.width = `${percent}%`;
+
+  lessonList.replaceChildren(...course.lessons.map((lesson, index) => {
+    const item = document.createElement("li");
+    item.className = "lesson";
+    item.dataset.done = String(done.includes(lesson.id));
+
+    const label = document.createElement("label");
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = done.includes(lesson.id);
+    const text = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = `${index + 1}. ${lesson.title}`;
+    text.append(title);
+    if (lesson.summary) {
+      const summary = document.createElement("p");
+      summary.textContent = lesson.summary;
+      text.append(summary);
+    }
+    if (lesson.minutes) {
+      const minutes = document.createElement("small");
+      minutes.textContent = `${lesson.minutes} min`;
+      text.append(minutes);
+    }
+    label.append(checkbox, text);
+    item.append(label);
+
+    checkbox.addEventListener("change", async () => {
+      const wanted = checkbox.checked;
+      checkbox.disabled = true;
+      const next = wanted
+        ? [...lessonsDone(course.id), lesson.id]
+        : lessonsDone(course.id).filter((id) => id !== lesson.id);
+      try {
+        courseProgress[course.id] = await userData.saveCourseProgress(course.id, next);
+        setCourseStatus(wanted ? "Lesson marked as finished" : "Lesson marked as not finished");
+        logActivity(wanted ? "lesson_completed" : "lesson_reopened", `${wanted ? "Finished" : "Reopened"} lesson: ${lesson.title}`);
+        if (isCourseFinished(course) && !certificates[course.id]) {
+          try {
+            certificates[course.id] = await userData.issueCertificate(course.id, course.title);
+            setCourseStatus("Course finished. Your certificate is ready.");
+          } catch {
+            setCourseStatus("Course finished, but the certificate could not be created yet.");
+          }
+        }
+        renderCoursePage();
+        renderReadiness();
+        renderStats();
+      } catch {
+        checkbox.checked = !wanted;
+        checkbox.disabled = false;
+        setCourseStatus("Could not save that lesson. Check your connection.");
+      }
+    });
+    return item;
+  }));
+
+  const footer = document.querySelector("#course-footer");
+  if (footer) {
+    const finished = isCourseFinished(course);
+    footer.hidden = !finished;
+    const link = document.querySelector("#certificate-link");
+    if (link) link.href = `${pageUrl("certificate/")}?course=${encodeURIComponent(course.id)}`;
+    const text = document.querySelector("#course-done-text");
+    if (text) {
+      text.textContent = certificates[course.id]
+        ? "Every lesson is finished and your certificate has been issued."
+        : "Every lesson is finished.";
+    }
+  }
+};
+
+const renderCertificatePage = () => {
+  if (!certificateBox) return;
+  const status = document.querySelector("#certificate-status");
+  const actions = document.querySelector("#certificate-actions");
+  const requested = new URLSearchParams(window.location.search).get("course") || "";
+  const earned = Object.keys(certificates);
+  // Only fall back to another certificate when no particular course was asked for.
+  const courseId = requested ? (certificates[requested] ? requested : "") : earned[0] || "";
+  const certificate = certificates[courseId];
+
+  if (!certificate) {
+    certificateBox.hidden = true;
+    if (actions) actions.hidden = true;
+    if (status) {
+      const name = courseById(requested)?.title;
+      status.textContent = requested
+        ? `No certificate yet for ${name || "that course"}. Finish every lesson to earn it.`
+        : "No certificate yet. Finish every lesson in a course to earn one.";
+    }
+    return;
+  }
+  const setText = (id, text) => {
+    const el = document.querySelector(id);
+    if (el) el.textContent = text;
+  };
+  setText("#certificate-name", userData?.name || "Engineer");
+  setText("#certificate-course", certificate.courseTitle || courseById(courseId)?.title || "Course");
+  setText("#certificate-date", certificate.issuedAt
+    ? new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long", year: "numeric" }).format(certificate.issuedAt)
+    : "");
+  certificateBox.hidden = false;
+  if (actions) actions.hidden = false;
+  if (status) status.textContent = earned.length > 1 ? `You have ${earned.length} certificates.` : "";
+};
+
+document.querySelector("#print-certificate")?.addEventListener("click", () => window.print());
+
+const loadCourses = async () => {
+  if (!courseGrid && !lessonList && !certificateBox) return;
+  try {
+    const [list, saved] = await Promise.all([content.courses(), userData.loadCourseProgress()]);
+    courses = list;
+    courseProgress = saved.progress;
+    certificates = saved.certificates;
+    renderCourseList();
+    renderCoursePage();
+    renderCertificatePage();
+    renderReadiness();
+  } catch {
+    setCourseStatus("Could not load your courses. Refresh to try again.");
+    const status = document.querySelector("#certificate-status");
+    if (status && certificateBox) status.textContent = "Could not load your certificate. Refresh to try again.";
   }
 };
 
@@ -1065,6 +1310,8 @@ const ACTIVITY_ICONS = {
   practice_solved: "★",
   practice_unsolved: "☆",
   note_saved: "✎",
+  lesson_completed: "✓",
+  lesson_reopened: "↺",
   focus_set: "◎",
 };
 
@@ -1335,6 +1582,7 @@ onAuthStateChanged(
     document.body.dataset.auth = "ready";
     loadAccountData();
     loadSiteContent();
+    loadCourses();
     startLeaderboard();
   },
   () => setGateError("We could not verify your session. Please return to login and try again."),

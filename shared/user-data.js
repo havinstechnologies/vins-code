@@ -63,6 +63,8 @@ export const ACTIVITY_TYPES = [
   "practice_unsolved",
   "note_saved",
   "focus_set",
+  "lesson_completed",
+  "lesson_reopened",
 ];
 export const ACTIVITY_LABEL_MAX_LENGTH = 160;
 
@@ -123,6 +125,8 @@ export const createUserData = (app, user) => {
   const activityCollection = collection(userDoc, "activity");
   const messagesCollection = collection(userDoc, "messages");
   const devicesCollection = collection(userDoc, "devices");
+  const coursesCollection = collection(userDoc, "courses");
+  const certificatesCollection = collection(userDoc, "certificates");
   const identity = () => ({ email, name, updatedAt: serverTimestamp() });
 
   return {
@@ -337,6 +341,40 @@ export const createUserData = (app, user) => {
 
     async removeDevice(deviceId) {
       await deleteDoc(doc(devicesCollection, deviceId));
+    },
+
+    // Which lessons this account has finished, for every course.
+    async loadCourseProgress() {
+      const [progressSnap, certificateSnap] = await Promise.all([
+        getDocs(query(coursesCollection, limit(30))),
+        getDocs(query(certificatesCollection, limit(30))),
+      ]);
+      const progress = {};
+      progressSnap.docs.forEach((entry) => {
+        const done = entry.data().completedLessons;
+        progress[entry.id] = Array.isArray(done) ? done.filter((id) => typeof id === "string") : [];
+      });
+      const certificates = {};
+      certificateSnap.docs.forEach((entry) => {
+        certificates[entry.id] = {
+          courseTitle: String(entry.data().courseTitle || ""),
+          issuedAt: entry.data().issuedAt?.toDate?.() || null,
+        };
+      });
+      return { progress, certificates };
+    },
+
+    async saveCourseProgress(courseId, completedLessons) {
+      const lessons = [...new Set(completedLessons.filter((id) => typeof id === "string"))].slice(0, 40);
+      await setDoc(doc(coursesCollection, courseId), { completedLessons: lessons, updatedAt: serverTimestamp() });
+      return lessons;
+    },
+
+    // Only works once every lesson is finished; the rules check that too.
+    async issueCertificate(courseId, courseTitle) {
+      const entry = { courseTitle: String(courseTitle || "").slice(0, 160), issuedAt: serverTimestamp() };
+      await setDoc(doc(certificatesCollection, courseId), entry);
+      return { ...entry, issuedAt: new Date() };
     },
 
     async saveNotificationsEnabled(enabled) {
