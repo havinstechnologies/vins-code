@@ -106,12 +106,14 @@ service cloud.firestore {
       match /logins/{loginId} {
         allow read: if isOwner(uid);
         allow create: if isOwner(uid)
-          && request.resource.data.keys().hasOnly(['at', 'date', 'email', 'userAgent'])
+          && request.resource.data.keys().hasOnly(['at', 'date', 'email', 'userAgent', 'device', 'location'])
           && request.resource.data.at == request.time
           && isDate(request.resource.data.date)
           && ownEmail(request.resource.data.email)
           && request.resource.data.userAgent is string
-          && request.resource.data.userAgent.size() <= 300;
+          && request.resource.data.userAgent.size() <= 300
+          && request.resource.data.device is map
+          && request.resource.data.location is map;
         allow update, delete: if false;
       }
 
