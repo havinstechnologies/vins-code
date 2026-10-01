@@ -1,3 +1,6 @@
 # Firebase emulator logs
 *-debug.log
-node_modules/
+node_modules
+
+# Local source of truth for the obfuscation build (keep private, do NOT publish)
+src//

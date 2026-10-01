@@ -1,0 +1,13 @@
+{
+  "name": "codeinti",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Obfuscation build pipeline for the codeinti client-side JS.",
+  "scripts": {
+    "obfuscate": "node build.mjs"
+  },
+  "devDependencies": {
+    "javascript-obfuscator": "4.1.1"
+  }
+}
