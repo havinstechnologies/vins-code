@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FDE Practice Test · Modules 1–6 (up to 6.9)</title>
+<style>
+  :root{
+    --bg:#0b0f1a; --bg2:#121829; --card:#161d33; --card2:#1d2744;
+    --line:#2a3350; --txt:#e8ecf6; --mut:#9aa6c4;
+    --brand:#7c5cff; --brand2:#19c3b2; --ok:#2ecc71; --bad:#ff5c70;
+    --warn:#ffb020; --radius:16px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    background:radial-gradient(1200px 700px at 15% -10%,#1b2342 0%,transparent 55%),
+               radial-gradient(1000px 600px at 110% 10%,#17313a 0%,transparent 50%),
+               var(--bg);
+    color:var(--txt); line-height:1.55; padding:0 0 80px;
+  }
+  header.top{
+    position:sticky; top:0; z-index:50; backdrop-filter:blur(10px);
+    background:rgba(11,15,26,.78); border-bottom:1px solid rgba(255,255,255,.07);
+    padding:14px 22px; display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  }
+  .brandmark{font-weight:800; letter-spacing:.3px}
+  .brandmark .dot{color:var(--brand)}
+  .top .spacer{flex:1}
+  .pill{font-size:12px; color:var(--mut); border:1px solid rgba(255,255,255,.12);
+    padding:6px 10px; border-radius:999px}
+  .wrap{max-width:900px; margin:0 auto; padding:0 20px}
+  .hero{
+    margin:34px 0 10px; padding:30px; border-radius:var(--radius);
+    background:linear-gradient(135deg,rgba(124,92,255,.18),rgba(25,195,178,.12));
+    border:1px solid rgba(255,255,255,.08);
+  }
+  .hero h1{margin:0 0 8px; font-size:30px}
+  .hero p{margin:0; color:var(--mut)}
+  .meta{display:flex; gap:18px; flex-wrap:wrap; margin-top:18px}
+  .meta b{font-size:22px; color:var(--brand2)}
+  .meta span{display:block; font-size:12px; color:var(--mut)}
+
+  .controls{display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:22px 0}
+  .progress{flex:1; height:10px; background:#0f1526; border-radius:999px; overflow:hidden; min-width:160px}
+  .progress>i{display:block; height:100%; width:0;
+    background:linear-gradient(90deg,var(--brand),var(--brand2)); transition:width .25s}
+  .count{font-size:13px; color:var(--mut); white-space:nowrap}
+
+  .module{margin:26px 0 10px}
+  .module h2{display:flex; align-items:center; gap:10px; font-size:19px; margin:0 0 4px}
+  .module h2 .mi{font-size:22px}
+  .module .msub{color:var(--mut); font-size:13px; margin:0 0 4px}
+
+  .q{
+    background:var(--card); border:1px solid rgba(255,255,255,.07);
+    border-radius:14px; padding:18px 18px 8px; margin:14px 0;
+    transition:border-color .2s, background .2s;
+  }
+  .q .qhead{display:flex; gap:10px; align-items:flex-start; margin-bottom:12px}
+  .q .tag{flex:0 0 auto; font-size:11px; font-weight:700; color:#cdbcff;
+    background:rgba(124,92,255,.16); border:1px solid rgba(124,92,255,.35);
+    padding:3px 8px; border-radius:8px}
+  .q .qtext{font-weight:600}
+  .opts{display:grid; gap:8px}
+  label.opt{
+    display:flex; gap:10px; align-items:flex-start; cursor:pointer;
+    padding:11px 13px; border:1px solid rgba(255,255,255,.1); border-radius:10px;
+    background:var(--bg2); transition:all .15s;
+  }
+  label.opt:hover{border-color:rgba(124,92,255,.6)}
+  label.opt input{margin-top:3px; accent-color:var(--brand)}
+  label.opt.correct{border-color:var(--ok); background:rgba(46,204,113,.12)}
+  label.opt.wrong{border-color:var(--bad); background:rgba(255,92,112,.12)}
+  .explain{display:none; margin:4px 0 10px; padding:10px 12px; border-left:3px solid var(--brand2);
+    background:rgba(25,195,178,.08); border-radius:0 8px 8px 0; font-size:13.5px; color:#cfe9e6}
+  .explain b{color:var(--brand2)}
+  .q.revealed .explain{display:block}
+
+  .actionbar{position:sticky; bottom:0; margin-top:28px; padding:16px 0;
+    background:linear-gradient(0deg,var(--bg) 60%,transparent); display:flex; gap:12px; flex-wrap:wrap}
+  button{font:inherit; font-weight:700; cursor:pointer; border-radius:12px; padding:13px 22px; border:0}
+  .btn-primary{background:linear-gradient(135deg,var(--brand),#9b7bff); color:#fff}
+  .btn-primary:hover{filter:brightness(1.08)}
+  .btn-ghost{background:transparent; color:var(--txt); border:1px solid rgba(255,255,255,.2)}
+  .btn-ghost:hover{border-color:var(--brand)}
+  button:disabled{opacity:.5; cursor:not-allowed}
+
+  .result{display:none; margin:24px 0; padding:26px; border-radius:var(--radius);
+    background:var(--card2); border:1px solid rgba(255,255,255,.1)}
+  .result.show{display:block}
+  .score-big{font-size:46px; font-weight:800}
+  .score-big small{font-size:16px; color:var(--mut); font-weight:600}
+  .verdict{font-weight:700; margin:6px 0 16px}
+  .bars{display:grid; gap:10px}
+  .bar{display:grid; grid-template-columns:150px 1fr 56px; gap:10px; align-items:center; font-size:13px}
+  .bar .track{height:9px; background:#0f1526; border-radius:999px; overflow:hidden}
+  .bar .track>i{display:block; height:100%; background:linear-gradient(90deg,var(--brand),var(--brand2))}
+  .bar .pct{text-align:right; color:var(--mut)}
+  footer{max-width:900px; margin:40px auto 0; padding:20px; color:var(--mut); font-size:13px; text-align:center;
+    border-top:1px solid rgba(255,255,255,.07)}
+  a{color:var(--brand2)}
+  @media(max-width:560px){ .bar{grid-template-columns:110px 1fr 46px} .hero h1{font-size:24px} }
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brandmark">FDE<span class="dot">·</span>Practice Test</span>
+  <span class="pill">Modules 1 → 6.9</span>
+  <span class="spacer"></span>
+  <a class="pill" href="index.html" style="text-decoration:none">← Back to home</a>
+</header>
+
+<div class="wrap">
+  <section class="hero">
+    <h1>Forward Deployed Engineer — Practice Test</h1>
+    <p>Covers everything from <b>1.1 Object-Oriented Programming</b> through <b>6.9 Agent Evaluation &amp; Production Readiness</b>: Python, Backend &amp; Databases, Generative AI, Prompt Engineering, RAG and Agentic AI.</p>
+    <div class="meta">
+      <div><b id="qTotal">0</b><span>Questions</span></div>
+      <div><b>6</b><span>Modules</span></div>
+      <div><b>70%</b><span>Pass mark</span></div>
+      <div><b>∞</b><span>Attempts</span></div>
+    </div>
+  </section>
+
+  <div class="controls">
+    <div class="progress"><i id="progBar"></i></div>
+    <div class="count"><span id="answered">0</span> / <span id="total">0</span> answered</div>
+  </div>
+
+  <form id="quiz"></form>
+
+  <div class="actionbar">
+    <button type="button" id="submitBtn" class="btn-primary">Submit test</button>
+    <button type="button" id="resetBtn" class="btn-ghost">Reset</button>
+  </div>
+
+  <section class="result" id="result">
+    <div class="score-big"><span id="scoreNum">0</span><small> / <span id="scoreDen">0</span> (<span id="scorePct">0</span>%)</small></div>
+    <div class="verdict" id="verdict"></div>
+    <div class="bars" id="bars"></div>
+  </section>
+</div>
+
+<footer>
+  FDE Practice Test · Modules 1–6 (up to 6.9) · Trainer: veera sir — NareshIT ·
+  Review the explanations under each question after submitting.
+</footer>
+
+<script>
+/* ---------- Question bank: submodules 1.1 → 6.9 ---------- */
+const MODULES = [
+  { id:"m1", icon:"🐍", title:"Module 01 · Python", sub:"OOP, DSA, errors & types, testing, Git, clean code, async" },
+  { id:"m2", icon:"🗄️", title:"Module 02 · Backend & Databases", sub:"REST, FastAPI, auth, SQL, NoSQL/cache, ORM & migrations" },
+  { id:"m3", icon:"🤖", title:"Module 03 · Generative AI & LLM Foundations", sub:"landscape, internals, tokens, embeddings, provider APIs, cost" },
+  { id:"m4", icon:"✍️", title:"Module 04 · Prompt Engineering", sub:"fundamentals, advanced, tool calling, prompt ops, guardrails, multimodal" },
+  { id:"m5", icon:"📚", title:"Module 05 · Retrieval-Augmented Generation", sub:"architecture, ingestion, vector DBs, retrieval quality, frameworks, grounding" },
+  { id:"m6", icon:"🕹️", title:"Module 06 · Agentic AI", sub:"fundamentals → evaluation & production readiness (6.9)" },
+];
+
+const Q = [
+  /* ---- Module 1 · Python ---- */
+  {m:"m1",t:"1.1",q:"In Python OOP, what is the Method Resolution Order (MRO)?",
+   o:["The order attributes are garbage-collected","The order in which base classes are searched for a method","The order methods are defined in a file","The order of decorators on a method"],a:1,
+   e:"MRO (computed via C3 linearisation) defines the order Python searches base classes when resolving a method on an instance."},
+  {m:"m1",t:"1.1",q:"Which feature best replaces a boilerplate class that mainly stores data?",
+   o:["@staticmethod","@dataclass","@property","__slots__ only"],a:1,
+   e:"@dataclass auto-generates __init__, __repr__, __eq__ etc. for data-holding classes."},
+  {m:"m1",t:"1.2",q:"Which collection gives O(1) appends and pops from BOTH ends?",
+   o:["list","collections.deque","tuple","set"],a:1,
+   e:"deque is optimised for O(1) operations at both ends; list pop(0) is O(n)."},
+  {m:"m1",t:"1.2",q:"What is the average-case time complexity of a dict key lookup?",
+   o:["O(n)","O(log n)","O(1)","O(n log n)"],a:2,
+   e:"Dictionaries are hash maps, giving average O(1) lookup, insert and delete."},
+  {m:"m1",t:"1.3",q:"Which try/except block runs whether or not an exception occurred?",
+   o:["else","except","finally","raise"],a:2,
+   e:"finally always runs — ideal for cleanup such as closing files or connections."},
+  {m:"m1",t:"1.3",q:"What is mypy used for?",
+   o:["Running unit tests","Static type checking of type hints","Formatting code","Managing virtual environments"],a:1,
+   e:"mypy statically analyses type hints to catch type errors before runtime."},
+  {m:"m1",t:"1.4",q:"Which pytest feature runs the same test with multiple input sets?",
+   o:["@pytest.fixture","@pytest.mark.parametrize","conftest.py","assert"],a:1,
+   e:"@pytest.mark.parametrize feeds several argument sets into one test function."},
+  {m:"m1",t:"1.4",q:"What is the main purpose of conftest.py?",
+   o:["Configure the OS","Share fixtures and hooks across test files","Store secrets","Define the package version"],a:1,
+   e:"conftest.py holds fixtures/plugins auto-discovered by pytest for the whole directory tree."},
+  {m:"m1",t:"1.5",q:"How does 'git rebase' differ from 'git merge'?",
+   o:["Rebase deletes branches","Rebase rewrites commit history onto a new base","Merge rewrites history; rebase does not","They are identical"],a:1,
+   e:"Rebase replays commits onto a new base (linear history, rewritten SHAs); merge preserves history with a merge commit."},
+  {m:"m1",t:"1.6",q:"Which tool is an opinionated Python CODE FORMATTER?",
+   o:["mypy","black","pytest","pip"],a:1,
+   e:"black auto-formats code to a consistent style; ruff/flake8 lint, mypy type-checks."},
+  {m:"m1",t:"1.6",q:"Why use a virtual environment (venv)?",
+   o:["To speed up the CPU","To isolate per-project dependencies","To encrypt source code","To replace Git"],a:1,
+   e:"venv isolates packages per project so dependencies don't collide system-wide."},
+  {m:"m1",t:"1.7",q:"In async Python, what does asyncio.gather() do?",
+   o:["Runs awaitables concurrently and collects results","Blocks the event loop","Creates OS threads","Spawns subprocesses"],a:0,
+   e:"gather schedules multiple coroutines concurrently on the event loop and returns their results together."},
+  {m:"m1",t:"1.7",q:"Concurrency vs parallelism in Python — which is TRUE?",
+   o:["asyncio gives true CPU parallelism","Threads bypass the GIL for CPU-bound work","asyncio suits I/O-bound work; multiprocessing suits CPU-bound work","They mean the same thing"],a:2,
+   e:"asyncio/threads help I/O-bound tasks; CPU-bound work needs multiprocessing to use multiple cores (GIL)."},
+
+  /* ---- Module 2 · Backend & Databases ---- */
+  {m:"m2",t:"2.1",q:"Which HTTP status code means a resource was successfully CREATED?",
+   o:["200","201","204","400"],a:1,
+   e:"201 Created signals a new resource was made; 200 is generic success, 204 is success with no body."},
+  {m:"m2",t:"2.1",q:"Which HTTP method is idempotent and typically REPLACES a resource?",
+   o:["POST","PUT","PATCH","CONNECT"],a:1,
+   e:"PUT is idempotent (same request repeated = same state) and replaces the target resource."},
+  {m:"m2",t:"2.2",q:"In FastAPI, request body validation and parsing is handled by…",
+   o:["Jinja templates","Pydantic models","SQLAlchemy","Celery"],a:1,
+   e:"FastAPI uses Pydantic models to validate, parse and serialise request/response data."},
+  {m:"m2",t:"2.3",q:"How should user passwords be stored?",
+   o:["Plain text","Reversibly encrypted","Salted and hashed (e.g. bcrypt/argon2)","Base64 encoded"],a:2,
+   e:"Passwords must be salted + hashed with a slow algorithm; hashing is one-way, unlike encryption/encoding."},
+  {m:"m2",t:"2.3",q:"In JWT auth, which token is short-lived and sent on each request?",
+   o:["Refresh token","Access token","Session cookie only","CSRF token"],a:1,
+   e:"The access token is short-lived and sent per request; the refresh token (longer-lived) obtains new access tokens."},
+  {m:"m2",t:"2.4",q:"Which JOIN returns only rows with matches in BOTH tables?",
+   o:["LEFT JOIN","RIGHT JOIN","INNER JOIN","FULL OUTER JOIN"],a:2,
+   e:"INNER JOIN keeps only rows where the join condition matches on both sides."},
+  {m:"m2",t:"2.4",q:"What is the primary benefit of a database index?",
+   o:["Faster read/lookup queries","Smaller disk usage always","Automatic backups","Encryption at rest"],a:0,
+   e:"Indexes speed up lookups/filtering at the cost of extra storage and slower writes."},
+  {m:"m2",t:"2.5",q:"In Redis, what does setting a TTL on a key do?",
+   o:["Makes it read-only","Expires/auto-deletes it after a time","Replicates it","Encrypts it"],a:1,
+   e:"TTL (time-to-live) causes Redis to expire the key automatically — key to cache invalidation."},
+  {m:"m2",t:"2.5",q:"MongoDB primarily stores data as…",
+   o:["Rows in fixed tables","Key-value pairs only","Flexible JSON-like documents","Graph edges"],a:2,
+   e:"MongoDB is a document store holding BSON/JSON-like documents in collections."},
+  {m:"m2",t:"2.6",q:"What is Alembic used for with SQLAlchemy?",
+   o:["Caching queries","Schema migrations and rollbacks","Load balancing","Password hashing"],a:1,
+   e:"Alembic version-controls database schema changes with upgrade/downgrade migrations."},
+
+  /* ---- Module 3 · Generative AI & LLM Foundations ---- */
+  {m:"m3",t:"3.1",q:"What chiefly distinguishes GENERATIVE AI from traditional predictive ML?",
+   o:["It only classifies inputs","It generates new content (text/image/etc.)","It needs no data","It cannot use GPUs"],a:1,
+   e:"Generative models produce new content; classic predictive models output labels or numbers."},
+  {m:"m3",t:"3.2",q:"The core architecture behind modern LLMs is the…",
+   o:["Convolutional network","Transformer (attention)","Decision tree","Recurrent SVM"],a:1,
+   e:"Transformers with self-attention power modern LLMs."},
+  {m:"m3",t:"3.2",q:"What does RLHF stand for?",
+   o:["Rapid Linear Hashing Function","Reinforcement Learning from Human Feedback","Recurrent Latent Hidden Features","Random Layer Hyper-Fitting"],a:1,
+   e:"RLHF aligns model outputs to human preferences after pre-training/instruction tuning."},
+  {m:"m3",t:"3.3",q:"Raising the 'temperature' parameter generally makes output…",
+   o:["More deterministic","More random/varied","Shorter","Cheaper"],a:1,
+   e:"Higher temperature increases randomness; lower temperature is more focused/deterministic."},
+  {m:"m3",t:"3.3",q:"The 'context window' of an LLM is…",
+   o:["The UI chat box size","The max tokens it can consider at once","The training dataset size","The GPU memory"],a:1,
+   e:"Context window = maximum number of tokens (prompt + output) the model processes in one call."},
+  {m:"m3",t:"3.4",q:"Which metric is most common for comparing text EMBEDDINGS?",
+   o:["Cosine similarity","Mean squared error","F1 score","BLEU"],a:0,
+   e:"Cosine similarity measures the angle between embedding vectors — closer vectors ≈ more similar meaning."},
+  {m:"m3",t:"3.5",q:"Amazon Bedrock is best described as…",
+   o:["A vector database","A managed service to access/invoke foundation models","A Python web framework","A CI/CD tool"],a:1,
+   e:"Bedrock provides API access to multiple foundation models plus guardrails and knowledge bases on AWS."},
+  {m:"m3",t:"3.5",q:"When a provider API returns HTTP 429 (rate limit), the right response is…",
+   o:["Immediately retry in a tight loop","Retry with exponential backoff","Crash the app","Switch to plain text"],a:1,
+   e:"429 means too many requests; retry with exponential backoff + jitter to recover gracefully."},
+  {m:"m3",t:"3.6",q:"Which lever most directly reduces per-request LLM COST?",
+   o:["Using more output tokens","Choosing a smaller/cheaper model matched to the task","Disabling caching","Increasing temperature"],a:1,
+   e:"Right-sizing the model to task difficulty (and caching/trimming tokens) controls cost."},
+
+  /* ---- Module 4 · Prompt Engineering ---- */
+  {m:"m4",t:"4.1",q:"In chat prompting, which role sets overall behaviour/rules?",
+   o:["user","assistant","system","tool"],a:2,
+   e:"The system role defines persona, constraints and output rules for the conversation."},
+  {m:"m4",t:"4.1",q:"'Few-shot' prompting means…",
+   o:["Giving no examples","Including a few worked examples in the prompt","Fine-tuning the model","Using few tokens"],a:1,
+   e:"Few-shot adds example input/output pairs to steer the model; zero-shot gives none."},
+  {m:"m4",t:"4.2",q:"'Chain-of-thought' prompting encourages the model to…",
+   o:["Answer instantly with one word","Reason step by step before answering","Call more tools","Lower its temperature"],a:1,
+   e:"CoT elicits intermediate reasoning steps, improving multi-step/arithmetic tasks."},
+  {m:"m4",t:"4.3",q:"To make a model return reliably parseable structured data you use…",
+   o:["Higher temperature","JSON mode / schema-constrained output","Longer system prompts only","Streaming"],a:1,
+   e:"JSON/structured-output modes with a schema constrain responses so they validate and parse."},
+  {m:"m4",t:"4.4",q:"A good practice for prompt operations is to…",
+   o:["Hard-code prompts and never change them","Version prompts and run regression tests on changes","Keep prompts only in chat history","Avoid templates"],a:1,
+   e:"Treat prompts like code: version them and test against golden datasets to catch regressions."},
+  {m:"m4",t:"4.5",q:"'Prompt injection' is an attack where…",
+   o:["The GPU overheats","Untrusted input makes the model ignore its instructions","Tokens are too long","The API key leaks via DNS"],a:1,
+   e:"Malicious/untrusted content overrides intended instructions; mitigate with input/output filtering and trust boundaries."},
+  {m:"m4",t:"4.6",q:"Choose RAG over fine-tuning when you need to…",
+   o:["Change the model's writing style permanently","Ground answers on frequently-changing private data","Reduce model parameters","Remove the system prompt"],a:1,
+   e:"RAG injects fresh/private knowledge at query time; fine-tuning better changes style/behaviour."},
+
+  /* ---- Module 5 · RAG ---- */
+  {m:"m5",t:"5.1",q:"Which ordering describes a RAG pipeline?",
+   o:["Generate → retrieve → ingest","Ingest → index → retrieve → augment → generate","Train → deploy → monitor","Encrypt → store → delete"],a:1,
+   e:"Documents are ingested and indexed, then relevant chunks are retrieved and used to augment generation."},
+  {m:"m5",t:"5.1",q:"RAG is preferred over fine-tuning for private data mainly because…",
+   o:["It is always cheaper to train","Knowledge can be updated without retraining the model","It needs no vector store","It removes hallucinations entirely"],a:1,
+   e:"You update the knowledge base, not the model weights — fresh data without retraining."},
+  {m:"m5",t:"5.2",q:"Why add 'overlap' between text chunks during ingestion?",
+   o:["To save storage","To avoid splitting context across chunk boundaries","To encrypt chunks","To shuffle data"],a:1,
+   e:"Overlap preserves context that would otherwise be cut at a boundary, improving retrieval relevance."},
+  {m:"m5",t:"5.3",q:"Which of these is a VECTOR database / index?",
+   o:["Pinecone","Nginx","Alembic","RabbitMQ"],a:0,
+   e:"Pinecone (also Chroma, FAISS, pgvector) stores embeddings for similarity search."},
+  {m:"m5",t:"5.4",q:"'Hybrid search' typically combines…",
+   o:["Two LLMs","Semantic (vector) + keyword (BM25) retrieval","SQL + NoSQL","GPU + CPU"],a:1,
+   e:"Hybrid search blends dense semantic similarity with sparse keyword matching for better recall."},
+  {m:"m5",t:"5.4",q:"A cross-encoder re-ranker is used to…",
+   o:["Generate embeddings faster","Re-score retrieved candidates for better ordering","Chunk documents","Encrypt vectors"],a:1,
+   e:"Re-rankers jointly score query+document pairs to reorder top candidates more accurately."},
+  {m:"m5",t:"5.5",q:"Which is a popular RAG/LLM orchestration FRAMEWORK?",
+   o:["LangChain","Terraform","Prometheus","Helm"],a:0,
+   e:"LangChain and LlamaIndex provide chains, retrievers and query engines for RAG apps."},
+  {m:"m5",t:"5.6",q:"In RAG, 'faithfulness' as an evaluation metric measures whether…",
+   o:["The answer is grammatically correct","The answer is supported by the retrieved context","Latency is low","The index is small"],a:1,
+   e:"Faithfulness checks the generated answer is grounded in retrieved sources, not hallucinated."},
+  {m:"m5",t:"5.6",q:"When retrieved context is insufficient, a well-grounded system should…",
+   o:["Invent a plausible answer","Refuse or say it doesn't know","Return the raw vectors","Increase temperature"],a:1,
+   e:"Good grounding means refusing/abstaining rather than fabricating unsupported answers."},
+
+  /* ---- Module 6 · Agentic AI (through 6.9) ---- */
+  {m:"m6",t:"6.1",q:"What best distinguishes an AGENT from a fixed chain/workflow?",
+   o:["Agents never use tools","Agents decide actions dynamically in a reason-act loop","Chains are always smarter","Agents cannot call LLMs"],a:1,
+   e:"Agents iterate: reason, choose a tool/action, observe, and repeat — rather than following a fixed sequence."},
+  {m:"m6",t:"6.2",q:"A key security principle when giving an agent tools is…",
+   o:["Grant admin rights for convenience","Least-privilege credentials per tool","Disable all logging","Share one global API key"],a:1,
+   e:"Scope each tool to the minimum permissions it needs to limit blast radius."},
+  {m:"m6",t:"6.3",q:"In the Model Context Protocol (MCP), the components are…",
+   o:["Nodes, pods, services","Hosts, clients and servers","Mappers, reducers, shufflers","Rows, columns, keys"],a:1,
+   e:"MCP standardises how hosts/clients connect to servers exposing tools, resources and prompts."},
+  {m:"m6",t:"6.4",q:"How are short-term and long-term agent memory different?",
+   o:["Short-term = conversation window; long-term = retrievable persistent store","They are identical","Long-term lives only in RAM","Short-term is encrypted, long-term is not"],a:0,
+   e:"Short-term is the current context window; long-term persists facts to retrieve across sessions."},
+  {m:"m6",t:"6.5",q:"Why impose step/budget limits on an agent loop?",
+   o:["To make it slower on purpose","To prevent runaway/infinite loops and cost blow-ups","To disable tools","To avoid logging"],a:1,
+   e:"Caps on steps/spend stop agents from looping forever or burning unbounded cost."},
+  {m:"m6",t:"6.6",q:"A 'supervisor / specialist' topology is an example of…",
+   o:["A single-prompt chain","A multi-agent system","A vector index","A database migration"],a:1,
+   e:"Multi-agent systems coordinate a supervisor delegating to specialist agents with handoffs."},
+  {m:"m6",t:"6.7",q:"Which framework models agents as a GRAPH with state and checkpoints?",
+   o:["LangGraph","pytest","Alembic","Nginx"],a:0,
+   e:"LangGraph represents agent workflows as stateful graphs supporting checkpoints and human interrupts."},
+  {m:"m6",t:"6.8",q:"An 'approval gate' (human-in-the-loop) is most important before…",
+   o:["Reading a public web page","Write or irreversible actions","Logging a span","Counting tokens"],a:1,
+   e:"HITL approval protects destructive/irreversible operations; reads are typically low-risk."},
+  {m:"m6",t:"6.9",q:"For agent PRODUCTION READINESS, success should be measured by…",
+   o:["Subjective 'vibes'","Task-success metrics and regression suites","Model file size","Number of tools only"],a:1,
+   e:"6.9 stresses objective task-success metrics, regression tests, and cost/latency/step monitoring over gut feel."},
+  {m:"m6",t:"6.9",q:"Which rollout strategy safely introduces an agent to production first?",
+   o:["Full autonomy on day one","Shadow mode, then gradual rollout","Delete the old system immediately","Disable monitoring"],a:1,
+   e:"Shadow mode runs the agent alongside production without acting, then you progressively increase autonomy."},
+];
+
+/* ---------- Render ---------- */
+const form = document.getElementById("quiz");
+const byModule = {};
+Q.forEach((q,i)=>{ q._i=i; (byModule[q.m] ||= []).push(q); });
+
+MODULES.forEach(mod=>{
+  const list = byModule[mod.id]; if(!list) return;
+  const sec = document.createElement("section");
+  sec.className = "module";
+  sec.innerHTML = `<h2><span class="mi">${mod.icon}</span>${mod.title}</h2><p class="msub">${mod.sub}</p>`;
+  list.forEach(q=>{
+    const card = document.createElement("div");
+    card.className = "q"; card.id = "q"+q._i;
+    const opts = q.o.map((text,oi)=>`
+      <label class="opt" data-oi="${oi}">
+        <input type="radio" name="q${q._i}" value="${oi}">
+        <span>${text}</span>
+      </label>`).join("");
+    card.innerHTML = `
+      <div class="qhead"><span class="tag">${q.t}</span>
+        <span class="qtext">${q.q}</span></div>
+      <div class="opts">${opts}</div>
+      <div class="explain"><b>Answer:</b> ${q.o[q.a]}<br>${q.e}</div>`;
+    sec.appendChild(card);
+  });
+  form.appendChild(sec);
+});
+
+const total = Q.length;
+document.getElementById("qTotal").textContent = total;
+document.getElementById("total").textContent = total;
+document.getElementById("scoreDen").textContent = total;
+
+/* ---------- Progress ---------- */
+function updateProgress(){
+  const answered = form.querySelectorAll("input[type=radio]:checked").length;
+  document.getElementById("answered").textContent = answered;
+  document.getElementById("progBar").style.width = (answered/total*100)+"%";
+}
+form.addEventListener("change", updateProgress);
+
+/* ---------- Submit / grade ---------- */
+const result = document.getElementById("result");
+let graded = false;
+document.getElementById("submitBtn").addEventListener("click", ()=>{
+  let correct = 0;
+  const perMod = {};
+  MODULES.forEach(m=>perMod[m.id]={c:0,t:0});
+
+  Q.forEach(q=>{
+    perMod[q.m].t++;
+    const card = document.getElementById("q"+q._i);
+    const picked = form.querySelector(`input[name=q${q._i}]:checked`);
+    const labels = card.querySelectorAll("label.opt");
+    labels.forEach(l=>l.classList.remove("correct","wrong"));
+    // mark correct answer
+    labels[q.a].classList.add("correct");
+    if(picked){
+      const pi = Number(picked.value);
+      if(pi === q.a){ correct++; perMod[q.m].c++; }
+      else { labels[pi].classList.add("wrong"); }
+    }
+    card.classList.add("revealed");
+  });
+
+  const pct = Math.round(correct/total*100);
+  document.getElementById("scoreNum").textContent = correct;
+  document.getElementById("scorePct").textContent = pct;
+  const v = document.getElementById("verdict");
+  if(pct>=85){ v.textContent="🏆 Excellent — you're production-ready on this material."; v.style.color="#2ecc71"; }
+  else if(pct>=70){ v.textContent="✅ Pass — solid, review the modules below where you dropped marks."; v.style.color="#19c3b2"; }
+  else { v.textContent="📚 Keep studying — aim for 70%+. Focus on the weakest modules below."; v.style.color="#ffb020"; }
+
+  const bars = document.getElementById("bars");
+  bars.innerHTML = MODULES.map(m=>{
+    const d = perMod[m.id]; const p = d.t? Math.round(d.c/d.t*100):0;
+    return `<div class="bar">
+      <span>${m.icon} ${m.title.split("·")[1].trim()}</span>
+      <span class="track"><i style="width:${p}%"></i></span>
+      <span class="pct">${d.c}/${d.t}</span></div>`;
+  }).join("");
+
+  result.classList.add("show");
+  graded = true;
+  result.scrollIntoView({behavior:"smooth"});
+});
+
+/* ---------- Reset ---------- */
+document.getElementById("resetBtn").addEventListener("click", ()=>{
+  form.reset();
+  form.querySelectorAll(".q").forEach(c=>c.classList.remove("revealed"));
+  form.querySelectorAll("label.opt").forEach(l=>l.classList.remove("correct","wrong"));
+  result.classList.remove("show");
+  graded = false;
+  updateProgress();
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+
+updateProgress();
+</script>
+</body>
+</html>
