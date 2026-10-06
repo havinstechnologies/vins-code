@@ -185,6 +185,7 @@ print(f"Nice to meet you, {name or 'friend'}!")
     let saveTimer = 0;
     let inputCtrl = null;
     let inputData = null;
+    let runState = null;          // { file, payload, answers, mark } for the replay fallback
 
     // ---------- Firestore ----------
     const filesCol = () => collection(db, "users", uid, "pythonFiles");
@@ -446,6 +447,8 @@ print(f"Nice to meet you, {name or 'friend'}!")
         case "output": appendOut(msg.stream, msg.text); break;
         case "image": appendImage(msg.data); break;
         case "input": askInput(msg.prompt); break;
+        case "needInput": askInput(msg.prompt, true); break;
+        case "echo": appendOut("in", msg.text); break;
         case "installed":
           msg.results.filter((r) => !r.ok).forEach((r) => appendOut("err", `Could not install ${r.pkg}: ${r.error}\n`));
           renderPackages(msg.results);
@@ -493,6 +496,7 @@ print(f"Nice to meet you, {name or 'friend'}!")
       if (els.out.childElementCount) appendOut("info", "\n");
       appendOut("info", `$ python ${file.name}\n`);
       const payload = Object.fromEntries([...files.values()].map((f) => [f.name, f.content]));
+      runState = { code: file.content, filename: file.name, payload, answers: [], mark: els.out.childElementCount };
       worker.postMessage({ type: "run", code: file.content, filename: file.name, files: payload, stdin: "" });
     };
 
@@ -507,7 +511,9 @@ print(f"Nice to meet you, {name or 'friend'}!")
     // ---------- input() pop-up ----------
     const dlg = $("py-input-dialog"), dlgForm = $("py-input-form"), dlgField = $("py-input-field"), dlgPrompt = $("py-input-prompt");
     let waiting = false;
-    const askInput = (prompt) => {
+    let replayMode = false;
+    const askInput = (prompt, replay = false) => {
+      replayMode = replay;
       if (prompt) appendOut("out", prompt);
       waiting = true;
       setEnv("busy", "Waiting for input…");
@@ -516,8 +522,22 @@ print(f"Nice to meet you, {name or 'friend'}!")
       if (!dlg.open) dlg.showModal();
       dlgField.focus();
     };
+    // Replay fallback: rewind the output to the start of the run and run again with all answers so far.
+    const replay = (eof) => {
+      while (els.out.childElementCount > runState.mark) els.out.lastElementChild.remove();
+      worker.postMessage({ type: "run", code: runState.code, filename: runState.filename, files: runState.payload, answers: runState.answers, eof });
+    };
     const answerInput = (value) => {
-      if (!waiting || !inputCtrl) return;
+      if (!waiting) return;
+      if (replayMode) {
+        waiting = false;
+        if (value !== null) runState.answers.push(value);
+        closeInput();
+        setEnv("busy", "Running…");
+        replay(value === null);
+        return;
+      }
+      if (!inputCtrl) return;
       waiting = false;
       if (value === null) {
         Atomics.store(inputCtrl, 0, 2);

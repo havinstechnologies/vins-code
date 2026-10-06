@@ -20,9 +20,11 @@ let inputData = null;
 const readInput = (prompt) => {
   flush();
   if (!inputCtrl) {
-    queue("err", "input() needs a newer browser on this page (cross-origin isolation is off).\n");
-    flush();
-    return undefined;
+    // No shared memory (page not cross-origin isolated): stop here, the page asks the user and
+    // re-runs the program with every answer so far queued up.
+    if (replayEOF) return undefined;
+    self._codeinit_pending_prompt = prompt;
+    return NEED_INPUT;
   }
   Atomics.store(inputCtrl, 0, 0);
   post({ type: "input", prompt });
@@ -32,6 +34,9 @@ const readInput = (prompt) => {
   return new TextDecoder().decode(inputData.slice(0, length));
 };
 let stdinLines = [];
+let replayEOF = false;          // replay mode: input was cancelled, so further input() gets EOF
+let echoAnswers = false;        // replay mode: show queued answers in the output
+const NEED_INPUT = "__CODEINIT_NEED_INPUT__7f3a__";
 let outBuffer = { out: "", err: "" };
 let flushTimer = 0;
 
@@ -100,12 +105,17 @@ def _codeinit_show_figures():
         _codeinit_image(base64.b64encode(buf.getvalue()).decode())
     plt.close("all")
 
+class _CodeinitNeedInput(BaseException):
+    """Internal: pauses the program until the page has an answer (not catchable by except Exception)."""
+
 def _codeinit_input(prompt=""):
     # Shows the input pop-up on the page and waits for the answer.
     from js import _codeinit_read
     answer = _codeinit_read(str(prompt))
     if answer is None:
         raise EOFError("input() was cancelled")
+    if answer == "__CODEINIT_NEED_INPUT__7f3a__":
+        raise _CodeinitNeedInput()
     return answer
 builtins.input = _codeinit_input
 
@@ -143,7 +153,16 @@ const init = async (packages, inputBuffer) => {
     stdin: () => (stdinLines.length ? stdinLines.shift() : readInput("")),
     autoEOF: true,
   });
-  self._codeinit_read = (prompt) => (stdinLines.length ? stdinLines.shift() : readInput(prompt));
+  self._codeinit_read = (prompt) => {
+    if (!stdinLines.length) return readInput(prompt);
+    const answer = stdinLines.shift();
+    if (echoAnswers) {
+      if (prompt) queue("out", prompt);
+      flush();
+      post({ type: "echo", text: answer + "\n" });
+    }
+    return answer;
+  };
   self._codeinit_image = (b64) => { flush(); post({ type: "image", data: b64 }); };
   await pyodide.loadPackage("micropip", { messageCallback: () => {} });
   pyodide.runPython(SETUP);
@@ -182,11 +201,13 @@ const cleanTraceback = (text) => {
   return out.join("\n").trimEnd();
 };
 
-const run = async ({ code, filename, files, stdin }) => {
+const run = async ({ code, filename, files, stdin, answers, eof }) => {
   writeFiles(files);
   const before = snapshot();
-  stdinLines = stdin ? stdin.split("\n") : [];
-  if (stdinLines.length && stdinLines[stdinLines.length - 1] === "") stdinLines.pop();
+  stdinLines = Array.isArray(answers) ? [...answers] : (stdin ? stdin.split("\n") : []);
+  if (!answers && stdinLines.length && stdinLines[stdinLines.length - 1] === "") stdinLines.pop();
+  echoAnswers = Array.isArray(answers);
+  replayEOF = Boolean(eof);
   const started = performance.now();
   let ok = true;
   try {
@@ -208,6 +229,13 @@ const run = async ({ code, filename, files, stdin }) => {
       globals.destroy();
     }
   } catch (error) {
+    if (error && error.type === "_CodeinitNeedInput") {
+      // Ask the page for input; this partial run's output and file changes are discarded.
+      outBuffer = { out: "", err: "" };
+      clearTimeout(flushTimer); flushTimer = 0;
+      post({ type: "needInput", prompt: self._codeinit_pending_prompt || "" });
+      return;
+    }
     ok = false;
     queue("err", cleanTraceback(String(error.message || error)) + "\n");
   }
