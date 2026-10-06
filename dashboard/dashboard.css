@@ -56,10 +56,9 @@ header nav { justify-content: flex-start; }
   transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
 }
 .primary-action {
-  color: #0d0a08;
-  background: #f4ede5;
-  border: 1px solid rgba(255,255,255,.55);
-  box-shadow: inset 0 -1px 0 rgba(0,0,0,.14), 0 1px 2px rgba(0,0,0,.45);
+  color: #180d05;
+  background: linear-gradient(135deg,var(--amber),var(--orange));
+  box-shadow: 0 12px 32px rgba(255,92,0,.16);
 }
 .secondary-action {
   border: 1px solid rgba(255,255,255,.12);
@@ -68,7 +67,7 @@ header nav { justify-content: flex-start; }
 }
 .primary-action:hover,
 .secondary-action:hover { transform: translateY(-2px); }
-.secondary-action:hover { border-color: rgba(255,255,255,.3); }
+.secondary-action:hover { border-color: rgba(255,108,20,.45); }
 
 .focus-panel { align-self: stretch; display: flex; flex-direction: column; }
 .focus-state {
@@ -626,8 +625,8 @@ header nav { justify-content: flex-start; }
   padding: 0 14px;
   border: 0;
   border-radius: 10px;
-  color: #0d0a08;
-  background: #f4ede5;
+  color: #180d05;
+  background: linear-gradient(135deg,var(--amber),var(--orange));
   font-size: .7rem;
   font-weight: 850;
   cursor: pointer;
@@ -1213,7 +1212,3 @@ body[data-page="activity"] .page-body h3 + p { display: none; }
 .lab-panel[hidden] { display: none; }
 .lab-panel iframe { display: block; width: 100%; height: calc(100vh - var(--dashboard-scroll-offset) - 16px); min-height: 640px; border: 0; background: #fff; }
 .practice-path .track[data-lab-card] { cursor: pointer; }
-
-/* Buttons inside cards size to their label instead of stretching */
-.workspace-card > .primary-action,
-.workspace-card > .secondary-action { align-self: flex-start; justify-self: start; width: auto; }
