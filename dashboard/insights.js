@@ -378,6 +378,8 @@ function renderGoal(d, ev) {
 
 function render(d) {
   state = d;
+  window.__insightsData = d;
+  window.dispatchEvent(new CustomEvent("insights:data", { detail: d }));
   const ev = events(d);
   root.dataset.state = "ready";
   renderKpis(d, ev);
