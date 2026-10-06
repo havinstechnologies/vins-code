@@ -95,6 +95,52 @@
           </article>
         </section>
 
+        <section class="insights" id="insights" data-state="loading" aria-labelledby="insights-title">
+          <div class="ins-top">
+            <div><span class="eyebrow">Analytics</span><h2 id="insights-title">Your insights</h2></div>
+            <span class="ins-updated" data-insights-updated>Loading your data…</span>
+          </div>
+          <div class="ins-kpis" data-chart="kpis"><div class="ins-skeleton"></div></div>
+          <div class="ins-grid">
+          <article class="ins-card ins-span-2">
+            <div class="ins-card-head"><h3>Activity heatmap</h3><span class="ins-meta" data-meta="heatmap">—</span></div>
+            <div class="ins-body" data-chart="heatmap"><div class="ins-skeleton"></div></div>
+          </article>
+          <article class="ins-card ">
+            <div class="ins-card-head"><h3>Weekly goal</h3><span class="ins-meta" data-meta="goal">—</span></div>
+            <div class="ins-body" data-chart="goal"><div class="ins-skeleton"></div></div>
+          </article>
+          <article class="ins-card ins-span-2">
+            <div class="ins-card-head"><h3>Daily activity</h3><span class="ins-meta" data-meta="trend">—</span><div class="ins-range" role="group" aria-label="Trend range"><button type="button" data-range="7" aria-pressed="false">7D</button><button type="button" data-range="30" aria-pressed="true">30D</button><button type="button" data-range="90" aria-pressed="false">90D</button></div></div>
+            <div class="ins-body" data-chart="trend"><div class="ins-skeleton"></div></div>
+          </article>
+          <article class="ins-card ">
+            <div class="ins-card-head"><h3>Activity mix</h3><span class="ins-meta" data-meta="mix">—</span></div>
+            <div class="ins-body" data-chart="mix"><div class="ins-skeleton"></div></div>
+          </article>
+          <article class="ins-card ">
+            <div class="ins-card-head"><h3>Time of day</h3><span class="ins-meta" data-meta="hours">—</span></div>
+            <div class="ins-body" data-chart="hours"><div class="ins-skeleton"></div></div>
+          </article>
+          <article class="ins-card ">
+            <div class="ins-card-head"><h3>Day of week</h3><span class="ins-meta" data-meta="weekday">—</span></div>
+            <div class="ins-body" data-chart="weekday"><div class="ins-skeleton"></div></div>
+          </article>
+          <article class="ins-card ">
+            <div class="ins-card-head"><h3>Devices</h3><span class="ins-meta" data-meta="devices">—</span></div>
+            <div class="ins-body" data-chart="devices"><div class="ins-skeleton"></div></div>
+          </article>
+          <article class="ins-card ins-span-2">
+            <div class="ins-card-head"><h3>Where you stand</h3><span class="ins-meta" data-meta="rank">—</span></div>
+            <div class="ins-body" data-chart="rank"><div class="ins-skeleton"></div></div>
+          </article>
+          <article class="ins-card ">
+            <div class="ins-card-head"><h3>Python workspace</h3><span class="ins-meta" data-meta="python">—</span></div>
+            <div class="ins-body" data-chart="python"><div class="ins-skeleton"></div></div>
+          </article>
+          </div>
+        </section>
+
         <section class="announcements" id="announcements" aria-label="Announcements" hidden></section>
 
         <section class="page-body">
@@ -113,5 +159,6 @@
   </div>
 
   <script type="module" src="../dashboard/dashboard.js"></script>
+  <script type="module" src="../dashboard/insights.js"></script>
 </body>
 </html>
