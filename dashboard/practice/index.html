@@ -33,12 +33,12 @@
       <div class="container">
         <div class="page-head">
           <span class="eyebrow">Practice</span>
-          <h1 class="page-title">Practice problems</h1>
-          <p>Each problem you solve is worth 20 points on the batch leaderboard.</p>
+          <h1 class="page-title">Practice</h1>
+          <p>Follow the path step by step: Jupyter, Python, then Gen AI and Agentic AI.</p>
         </div>
         <section class="tracks practice-path" aria-label="Practice path">
-          <article class="track"><span class="track-number">01</span><h3>Jupyter</h3><p>Get comfortable with notebooks: cells, kernels, markdown and running code step by step.</p><div class="track-tags"><span>Notebooks</span><span>Cells</span><span>Kernels</span></div><div class="track-footer"><button class="track-link path-open" type="button" id="jupyter-open" aria-controls="jupyter-lab" aria-expanded="false">Start practising →</button><span class="path-status">Available</span></div></article>
-          <article class="track agent"><span class="track-number">02</span><h3>Python</h3><p>Build core Python skills: data types, control flow, functions and working with files.</p><div class="track-tags"><span>Basics</span><span>Functions</span><span>Data</span></div><div class="track-footer"><a class="track-link" href="#practice">Start practising →</a><span class="path-status">Available</span></div></article>
+          <article class="track"><span class="track-number">01</span><h3>Jupyter</h3><p>Get comfortable with notebooks: cells, kernels, markdown and running code step by step.</p><div class="track-tags"><span>Notebooks</span><span>Cells</span><span>Kernels</span></div><div class="track-footer"><button class="track-link path-open" type="button" id="jupyter-open" data-open-lab aria-controls="jupyter-lab" aria-expanded="false">Start practising →</button><span class="path-status">Available</span></div></article>
+          <article class="track agent"><span class="track-number">02</span><h3>Python</h3><p>Build core Python skills: data types, control flow, functions and working with files.</p><div class="track-tags"><span>Basics</span><span>Functions</span><span>Data</span></div><div class="track-footer"><button class="track-link path-open" type="button" data-open-lab aria-controls="jupyter-lab" aria-expanded="false">Start practising →</button><span class="path-status">Available</span></div></article>
           <article class="track fde" data-soon="true" aria-disabled="true"><span class="track-number">03</span><h3>Gen AI</h3><p>Prompting, embeddings, retrieval and evaluating model output.</p><div class="track-tags"><span>LLMs</span><span>RAG</span><span>Embeddings</span></div><div class="track-footer"><span class="path-status">Coming soon</span></div></article>
           <article class="track fde" data-soon="true" aria-disabled="true"><span class="track-number">04</span><h3>Agentic AI</h3><p>Tool calling, memory, multi-step workflows and guardrails.</p><div class="track-tags"><span>Agents</span><span>Tools</span><span>Memory</span></div><div class="track-footer"><span class="path-status">Coming soon</span></div></article>
         </section>
@@ -52,14 +52,6 @@
           </div>
           <iframe id="jupyter-frame" title="JupyterLab" data-src="https://jupyter.org/try-jupyter/lab/" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads allow-modals" allow="clipboard-read; clipboard-write"></iframe>
         </section>
-        <section class="page-body">
-          <article class="workspace-card" id="practice">
-            <div class="workspace-card-head"><span class="workspace-card-icon" aria-hidden="true">◇</span><span class="workspace-card-label">Practice</span></div>
-            <h3>Practice problems</h3><p id="practice-intro">Tick each problem once you have built it.</p>
-            <ul class="practice-list" id="practice-list" aria-label="Practice problems"><li class="list-empty">Loading…</li></ul>
-            <p class="card-status" id="practice-status" role="status" aria-live="polite"></p>
-          </article>
-        </section>
         <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
       </div>
     </main>
@@ -71,23 +63,24 @@
   <script>
     // Opens JupyterLab inside the page instead of navigating away.
     (() => {
-      const openBtn = document.getElementById("jupyter-open");
+      const openBtns = [...document.querySelectorAll("[data-open-lab]")];
       const closeBtn = document.getElementById("jupyter-close");
       const panel = document.getElementById("jupyter-lab");
       const frame = document.getElementById("jupyter-frame");
-      if (!openBtn || !panel || !frame) return;
+      if (!openBtns.length || !panel || !frame) return;
+      let lastOpener = openBtns[0];
       const setOpen = (open) => {
         panel.hidden = !open;
-        openBtn.setAttribute("aria-expanded", String(open));
+        openBtns.forEach((btn) => btn.setAttribute("aria-expanded", String(open)));
         if (open) {
           // Load only on first open so the page stays fast.
           if (!frame.src) frame.src = frame.dataset.src;
           panel.scrollIntoView({ behavior: "smooth", block: "start" });
         } else {
-          openBtn.focus();
+          lastOpener.focus();
         }
       };
-      openBtn.addEventListener("click", () => setOpen(true));
+      openBtns.forEach((btn) => btn.addEventListener("click", () => { lastOpener = btn; setOpen(true); }));
       closeBtn?.addEventListener("click", () => setOpen(false));
     })();
   </script>
