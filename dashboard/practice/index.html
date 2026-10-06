@@ -43,13 +43,6 @@
           <article class="track fde" data-soon="true" aria-disabled="true"><span class="track-number">04</span><h3>Agentic AI</h3><p>Tool calling, memory, multi-step workflows and guardrails.</p><div class="track-tags"><span>Agents</span><span>Tools</span><span>Memory</span></div><div class="track-footer"><span class="path-status">Coming soon</span></div></article>
         </section>
         <section class="lab-panel" id="jupyter-lab" aria-label="JupyterLab" hidden>
-          <div class="lab-panel-head">
-            <strong>JupyterLab</strong>
-            <div class="lab-panel-actions">
-              <a class="lab-panel-link" href="https://jupyter.org/try-jupyter/lab/" target="_blank" rel="noopener noreferrer">Open in new tab ↗</a>
-              <button class="lab-panel-close" type="button" id="jupyter-close">Close</button>
-            </div>
-          </div>
           <iframe id="jupyter-frame" title="JupyterLab" data-src="https://jupyter.org/try-jupyter/lab/" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads allow-modals" allow="clipboard-read; clipboard-write"></iframe>
         </section>
         <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
@@ -64,24 +57,17 @@
     // Opens JupyterLab inside the page instead of navigating away.
     (() => {
       const openBtns = [...document.querySelectorAll("[data-open-lab]")];
-      const closeBtn = document.getElementById("jupyter-close");
       const panel = document.getElementById("jupyter-lab");
       const frame = document.getElementById("jupyter-frame");
       if (!openBtns.length || !panel || !frame) return;
-      let lastOpener = openBtns[0];
-      const setOpen = (open) => {
-        panel.hidden = !open;
-        openBtns.forEach((btn) => btn.setAttribute("aria-expanded", String(open)));
-        if (open) {
-          // Load only on first open so the page stays fast.
-          if (!frame.src) frame.src = frame.dataset.src;
-          panel.scrollIntoView({ behavior: "smooth", block: "start" });
-        } else {
-          lastOpener.focus();
-        }
+      const open = () => {
+        panel.hidden = false;
+        openBtns.forEach((btn) => btn.setAttribute("aria-expanded", "true"));
+        // Load only on first open so the page stays fast.
+        if (!frame.src) frame.src = frame.dataset.src;
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
       };
-      openBtns.forEach((btn) => btn.addEventListener("click", () => { lastOpener = btn; setOpen(true); }));
-      closeBtn?.addEventListener("click", () => setOpen(false));
+      openBtns.forEach((btn) => btn.addEventListener("click", open));
     })();
   </script>
 </body>
