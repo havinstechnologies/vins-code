@@ -123,22 +123,42 @@ button:hover > span[aria-hidden="true"]:last-child { transform: translateX(4px);
    Dashboard top navigation: skiper underline inside each pill
    ===================================================================== */
 .workspace-top-link {
-  background-image: linear-gradient(var(--ui-accent), var(--ui-accent));
-  background-repeat: no-repeat;
-  background-size: 0% 2px;
-  background-position: 100% calc(100% - 3px);
-  transition: background-size var(--ui-dur) var(--ui-ease), color 200ms var(--ui-ease), background-color 200ms var(--ui-ease), border-color 200ms var(--ui-ease);
+  position: relative;
+  border-color: transparent !important;
+  border-radius: 0 !important;
+  background: none !important;
+  transition: color 200ms var(--ui-ease);
 }
-.workspace-top-link:hover, .workspace-top-link:focus-visible {
-  background-image: linear-gradient(var(--ui-accent), var(--ui-accent));
-  background-size: calc(100% - 24px) 2px;
-  background-position: 12px calc(100% - 3px);
+/* skiper40 underline: grows in from the left, leaves to the right */
+.workspace-top-link::after {
+  content: "";
+  position: absolute;
+  left: 11px;
+  right: 11px;
+  bottom: 0;
+  height: 1.5px;
+  border-radius: 2px;
+  background: #fff;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform var(--ui-dur) var(--ui-ease);
+  pointer-events: none;
 }
-.workspace-top-link[aria-current="page"] {
-  background-image: linear-gradient(var(--ui-accent), var(--ui-accent));
-  background-size: calc(100% - 24px) 2px;
-  background-position: 12px calc(100% - 3px);
+.workspace-top-link:hover::after, .workspace-top-link:focus-visible::after,
+.workspace-top-link[aria-current="page"]::after { transform: scaleX(1); transform-origin: left; }
+.workspace-top-link:hover, .workspace-top-link:focus-visible,
+.workspace-top-link[aria-current="page"] { color: #fff !important; }
+
+/* Icons: muted at rest, white (not orange) on hover and on the current page */
+.workspace-top-link .workspace-top-icon {
+  border-color: transparent !important;
+  background: none !important;
+  color: #8d8177 !important;
+  transition: color 200ms var(--ui-ease);
 }
+.workspace-top-link:hover .workspace-top-icon,
+.workspace-top-link:focus-visible .workspace-top-icon,
+.workspace-top-link[aria-current="page"] .workspace-top-icon { color: #fff !important; }
 .workspace-top-icon svg { transition: transform var(--ui-dur) var(--ui-spring); }
 .workspace-top-link:hover .workspace-top-icon svg { transform: translateY(-1px) scale(1.12); }
 

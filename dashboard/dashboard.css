@@ -1212,3 +1212,7 @@ body[data-page="activity"] .page-body h3 + p { display: none; }
 .lab-panel[hidden] { display: none; }
 .lab-panel iframe { display: block; width: 100%; height: calc(100vh - var(--dashboard-scroll-offset) - 16px); min-height: 640px; border: 0; background: #fff; }
 .practice-path .track[data-lab-card] { cursor: pointer; }
+
+/* Buttons inside cards size to their label instead of stretching */
+.workspace-card > .primary-action,
+.workspace-card > .secondary-action { align-self: flex-start; justify-self: start; width: auto; }
