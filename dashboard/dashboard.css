@@ -1185,3 +1185,23 @@ body[data-page="activity"] .page-body h3 + p { display: none; }
 #continue-learning {
   display: none !important;
 }
+
+/* Practice path: Jupyter -> Python -> Gen AI -> Agentic AI */
+.practice-path { grid-template-columns: repeat(4, 1fr); margin-bottom: 24px; }
+.practice-path .track { min-height: 0; }
+.path-status {
+  margin-left: auto;
+  padding: 5px 9px;
+  border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
+  border-radius: 999px;
+  color: var(--success);
+  font: 700 .58rem ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.practice-path .track[data-soon="true"] { opacity: .55; }
+.practice-path .track[data-soon="true"]:hover { transform: none; }
+.practice-path .track[data-soon="true"] .path-status { margin-left: 0; border-color: rgba(255,255,255,.14); color: var(--muted); }
+#practice { scroll-margin-top: var(--dashboard-scroll-offset, 96px); }
+@media (max-width: 1100px) { .practice-path { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .practice-path { grid-template-columns: 1fr; } }
