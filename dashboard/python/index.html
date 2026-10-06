@@ -105,6 +105,25 @@
       </div>
       <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
     </main>
+
+    <!-- input() pop-up -->
+    <dialog class="py-dialog" id="py-input-dialog" aria-labelledby="py-input-title">
+      <form method="dialog" class="py-dialog-card" id="py-input-form">
+        <div class="py-dialog-head">
+          <span class="py-dialog-badge" aria-hidden="true">&gt;_</span>
+          <div>
+            <strong id="py-input-title">Your program is asking for input</strong>
+            <span class="py-dialog-sub">input()</span>
+          </div>
+        </div>
+        <label class="py-dialog-prompt" for="py-input-field" id="py-input-prompt"></label>
+        <input class="py-dialog-field" id="py-input-field" type="text" autocomplete="off" spellcheck="false" maxlength="4000">
+        <div class="py-dialog-actions">
+          <button class="py-dialog-btn" type="button" id="py-input-cancel">Cancel</button>
+          <button class="py-dialog-btn py-dialog-primary" type="submit" id="py-input-send">Send <kbd>↵</kbd></button>
+        </div>
+      </form>
+    </dialog>
   </div>
 
   <script type="module" src="../../dashboard/dashboard.js"></script>
@@ -140,8 +159,8 @@
 import sys
 print("Hello from Python", sys.version.split()[0])
 
-name = "friend"
-print(f"Nice to meet you, {name}!")
+name = input("What is your name? ")   # a pop-up asks you
+print(f"Nice to meet you, {name or 'friend'}!")
 
 # Charts show up in Output:
 # import matplotlib.pyplot as plt
@@ -164,6 +183,8 @@ print(f"Nice to meet you, {name}!")
     let ready = false;
     let running = false;
     let saveTimer = 0;
+    let inputCtrl = null;
+    let inputData = null;
 
     // ---------- Firestore ----------
     const filesCol = () => collection(db, "users", uid, "pythonFiles");
@@ -408,7 +429,14 @@ print(f"Nice to meet you, {name}!")
       worker = new Worker("./py-worker.js", { type: "module" });
       worker.onmessage = ({ data }) => onWorker(data);
       worker.onerror = (e) => { setEnv("error", "Python failed to start"); appendOut("err", `${e.message || "Python failed to start."}\n`); };
-      worker.postMessage({ type: "init", packages });
+      inputCtrl = null; inputData = null;
+      let inputBuffer = null;
+      if (self.crossOriginIsolated && typeof SharedArrayBuffer === "function") {
+        inputBuffer = new SharedArrayBuffer(8 + 16384);
+        inputCtrl = new Int32Array(inputBuffer, 0, 2);
+        inputData = new Uint8Array(inputBuffer, 8);
+      }
+      worker.postMessage({ type: "init", packages, inputBuffer });
     };
 
     const onWorker = async (msg) => {
@@ -417,6 +445,7 @@ print(f"Nice to meet you, {name}!")
         case "ready": ready = true; setEnv("ready", `Python ${msg.version} ready`); updateButtons(); break;
         case "output": appendOut(msg.stream, msg.text); break;
         case "image": appendImage(msg.data); break;
+        case "input": askInput(msg.prompt); break;
         case "installed":
           msg.results.filter((r) => !r.ok).forEach((r) => appendOut("err", `Could not install ${r.pkg}: ${r.error}\n`));
           renderPackages(msg.results);
@@ -470,9 +499,44 @@ print(f"Nice to meet you, {name}!")
     const stop = () => {
       if (!running) return;
       worker.terminate();
+      closeInput();
       appendOut("err", "\n[Stopped]\n");
       startWorker();
     };
+
+    // ---------- input() pop-up ----------
+    const dlg = $("py-input-dialog"), dlgForm = $("py-input-form"), dlgField = $("py-input-field"), dlgPrompt = $("py-input-prompt");
+    let waiting = false;
+    const askInput = (prompt) => {
+      if (prompt) appendOut("out", prompt);
+      waiting = true;
+      setEnv("busy", "Waiting for input…");
+      dlgPrompt.textContent = prompt || "Type a value and press Enter";
+      dlgField.value = "";
+      if (!dlg.open) dlg.showModal();
+      dlgField.focus();
+    };
+    const answerInput = (value) => {
+      if (!waiting || !inputCtrl) return;
+      waiting = false;
+      if (value === null) {
+        Atomics.store(inputCtrl, 0, 2);
+      } else {
+        let bytes = new TextEncoder().encode(value);
+        if (bytes.length > inputData.length) bytes = bytes.slice(0, inputData.length);
+        inputData.set(bytes);
+        Atomics.store(inputCtrl, 1, bytes.length);
+        Atomics.store(inputCtrl, 0, 1);
+        appendOut("in", value + "\n");
+      }
+      Atomics.notify(inputCtrl, 0);
+      setEnv("busy", "Running…");
+      closeInput();
+    };
+    function closeInput() { waiting = false; if (dlg.open) dlg.close(); }
+    dlgForm.addEventListener("submit", (e) => { e.preventDefault(); answerInput(dlgField.value); });
+    $("py-input-cancel").addEventListener("click", () => answerInput(null));
+    dlg.addEventListener("cancel", (e) => { e.preventDefault(); answerInput(null); }); // Esc = cancel
 
     // ---------- Packages ----------
     const renderPackages = (results = []) => {

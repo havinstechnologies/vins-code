@@ -1,0 +1,6 @@
+# Cloudflare static-asset headers.
+# The Python page needs cross-origin isolation so input() can pause the Python worker
+# (SharedArrayBuffer + Atomics) while the input pop-up is open. Only applied to that page.
+/dashboard/python/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp

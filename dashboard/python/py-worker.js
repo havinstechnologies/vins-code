@@ -13,6 +13,24 @@ const MAX_FILE_CHARS = 300000;
 const pyodideModule = import(`${INDEX_URL}pyodide.mjs`);
 
 let pyodide = null;
+// Shared with the page: [0] state (0 waiting, 1 answered, 2 cancelled), [1] byte length, then UTF-8 text.
+let inputCtrl = null;
+let inputData = null;
+
+const readInput = (prompt) => {
+  flush();
+  if (!inputCtrl) {
+    queue("err", "input() needs a newer browser on this page (cross-origin isolation is off).\n");
+    flush();
+    return undefined;
+  }
+  Atomics.store(inputCtrl, 0, 0);
+  post({ type: "input", prompt });
+  Atomics.wait(inputCtrl, 0, 0);
+  if (Atomics.load(inputCtrl, 0) === 2) return undefined; // undefined -> Python None (null would be jsnull)
+  const length = Atomics.load(inputCtrl, 1);
+  return new TextDecoder().decode(inputData.slice(0, length));
+};
 let stdinLines = [];
 let outBuffer = { out: "", err: "" };
 let flushTimer = 0;
@@ -83,9 +101,12 @@ def _codeinit_show_figures():
     plt.close("all")
 
 def _codeinit_input(prompt=""):
-    # There is no keyboard input box on this page, so input() explains that instead of hanging.
-    raise EOFError("input() is not supported on this page. Put the value directly in your code, "
-                   "for example name = 'Veera' instead of name = input().")
+    # Shows the input pop-up on the page and waits for the answer.
+    from js import _codeinit_read
+    answer = _codeinit_read(str(prompt))
+    if answer is None:
+        raise EOFError("input() was cancelled")
+    return answer
 builtins.input = _codeinit_input
 
 def _codeinit_reset_modules():
@@ -104,7 +125,11 @@ def _codeinit_patch_matplotlib():
         plt.show = _codeinit_show
 `;
 
-const init = async (packages) => {
+const init = async (packages, inputBuffer) => {
+  if (inputBuffer) {
+    inputCtrl = new Int32Array(inputBuffer, 0, 2);
+    inputData = new Uint8Array(inputBuffer, 8);
+  }
   post({ type: "status", text: "Loading Python…" });
   const { loadPyodide } = await pyodideModule;
   pyodide = await loadPyodide({
@@ -113,10 +138,12 @@ const init = async (packages) => {
     stderr: (line) => queue("err", line + "\n"),
   });
   // input() reads from the "Program input" box, one line per call.
+  // sys.stdin reads use the same pop-up as input().
   pyodide.setStdin({
-    stdin: () => (stdinLines.length ? stdinLines.shift() : null),
+    stdin: () => (stdinLines.length ? stdinLines.shift() : readInput("")),
     autoEOF: true,
   });
+  self._codeinit_read = (prompt) => (stdinLines.length ? stdinLines.shift() : readInput(prompt));
   self._codeinit_image = (b64) => { flush(); post({ type: "image", data: b64 }); };
   await pyodide.loadPackage("micropip", { messageCallback: () => {} });
   pyodide.runPython(SETUP);
@@ -197,7 +224,7 @@ const run = async ({ code, filename, files, stdin }) => {
 
 self.onmessage = async ({ data }) => {
   try {
-    if (data.type === "init") await init(data.packages || []);
+    if (data.type === "init") await init(data.packages || [], data.inputBuffer);
     else if (data.type === "run") await run(data);
     else if (data.type === "install") await install(data.packages || []);
   } catch (error) {
