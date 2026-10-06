@@ -163,14 +163,23 @@ button:hover > span[aria-hidden="true"]:last-child { transform: translateX(4px);
 }
 :where(button, input[type="submit"], input[type="button"]):disabled { cursor: not-allowed; opacity: .55; transform: none !important; box-shadow: none !important; }
 
-/* Gradient / filled primaries: lift + glow */
-.primary-action:hover, .button-primary:hover, .nav-cta:hover, .mobile-cta:hover,
-.gate-login:hover, .primary:hover, .btn-primary:hover, .input-submit:hover,
-.reset-submit:hover, .task-form button:hover:not(:disabled) {
+/* Gradient / filled primaries on the main site: lift + glow */
+.button-primary:hover, .nav-cta:hover, .mobile-cta:hover,
+.primary:hover, .btn-primary:hover, .input-submit:hover, .reset-submit:hover {
   transform: translateY(-2px);
   filter: brightness(1.06) saturate(1.05);
   box-shadow: 0 12px 30px -8px rgba(255, 92, 0, .45), 0 0 0 1px rgba(255, 176, 0, .18) inset;
 }
+
+/* Dashboard primaries: neutral, no orange */
+.primary-action:hover, .action-link:hover, .gate-login:hover, .task-form button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background-color: #fff !important;
+  background-image: none !important;
+  color: #0d0a08 !important;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .14), 0 10px 24px -14px rgba(255, 255, 255, .55);
+}
+.action-link { background-image: none !important; }
 
 /* Outline / ghost buttons: skiper005-style fill sweeping in from the left */
 .secondary-action, .button-secondary, .secondary, .btn-ghost, .pill,

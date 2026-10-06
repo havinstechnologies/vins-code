@@ -25,7 +25,7 @@ button { font: inherit; }
 .gate-spinner { width: 30px; height: 30px; margin-bottom: 18px; border: 2px solid rgba(255,255,255,.1); border-top-color: var(--orange); border-radius: 50%; animation: spin .8s linear infinite; }
 .auth-gate strong { margin-bottom: 7px; font-size: 1rem; }
 .auth-gate p { max-width: 370px; margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.55; }
-.gate-login { display: none; margin-top: 22px; padding: 12px 19px; border-radius: 999px; color: #180d05; background: linear-gradient(135deg,var(--amber),var(--orange)); font-weight: 800; }
+.gate-login { display: none; margin-top: 22px; padding: 12px 19px; border-radius: 999px; color: #0d0a08; background: #f4ede5; border: 1px solid rgba(255,255,255,.55); font-weight: 800; }
 body[data-auth="error"] .gate-spinner { display: none; }
 body[data-auth="error"] .gate-login { display: inline-flex; }
 
@@ -90,7 +90,7 @@ h1 span { color: transparent; background: linear-gradient(100deg,var(--amber),va
 .action-panel { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 30px; margin-top: 17px; padding: 28px 30px; border: 1px solid rgba(255,126,26,.16); border-radius: 20px; background: linear-gradient(110deg,rgba(255,92,0,.065),rgba(255,255,255,.018)); }
 .action-panel h3 { margin: 0 0 7px; font-size: 1.15rem; }
 .action-panel p { margin: 0; color: #83776d; font-size: .76rem; }
-.action-link { min-height: 47px; display: inline-flex; align-items: center; justify-content: center; padding: 0 19px; border-radius: 999px; color: #180d05; background: linear-gradient(135deg,var(--amber),var(--orange)); font-size: .77rem; font-weight: 850; }
+.action-link { min-height: 47px; display: inline-flex; align-items: center; justify-content: center; padding: 0 19px; border-radius: 999px; color: #0d0a08; background: #f4ede5; border: 1px solid rgba(255,255,255,.55); font-size: .77rem; font-weight: 850; }
 
 .dashboard-status { min-height: 20px; margin: 14px 0 0; color: #ffb7aa; font-size: .72rem; text-align: right; }
 footer { padding: 27px 0 35px; border-top: 1px solid rgba(255,255,255,.055); color: #665c54; font-size: .7rem; }
