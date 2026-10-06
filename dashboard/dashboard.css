@@ -1459,3 +1459,19 @@ body[data-auth="ready"].lab-page .app-shell { display: flex; flex-direction: col
 .progress-grid .progress-tile:nth-child(4) { --c: #22d3ee; } /* Practice        — cyan   */
 .progress-grid .progress-tile:nth-child(5) { --c: #f472b6; } /* Tasks pending   — pink   */
 .progress-grid .progress-tile:nth-child(6) { --c: #53e69d; } /* Tasks completed — green  */
+
+/* ---- Placement readiness as percentages (dashboard/readiness.js) ---- */
+.readiness-parts li { --rc: #22d3ee; }
+.readiness-parts .rd-pct { color: var(--rc) !important; font: 800 .7rem ui-monospace, SFMono-Regular, Menlo, monospace !important; font-variant-numeric: tabular-nums; }
+.readiness-parts li .readiness-bar span { background: linear-gradient(90deg, color-mix(in srgb, var(--rc) 55%, transparent), var(--rc)) !important; transform-origin: left; animation: rd-grow .8s cubic-bezier(.34,1.2,.64,1) both; }
+.readiness-parts li:nth-child(2) .readiness-bar span { animation-delay: 80ms; }
+.readiness-parts li:nth-child(3) .readiness-bar span { animation-delay: 160ms; }
+.readiness-parts li:nth-child(4) .readiness-bar span { animation-delay: 240ms; }
+.readiness-ring strong { color: #fff6eb; font-variant-numeric: tabular-nums; }
+.rd-arc { filter: drop-shadow(0 0 6px rgba(83,230,157,.35)); animation: rd-arc 1.1s cubic-bezier(.4,0,.2,1) both; }
+#readiness-level { color: #53e69d !important; }
+.readiness-next { color: #8fdcb6 !important; }
+@keyframes rd-grow { from { transform: scaleX(0); } }
+@keyframes rd-arc { from { stroke-dashoffset: var(--c); } }
+.readiness-ring strong { display: flex !important; align-items: baseline; justify-content: center; gap: 1px; place-items: unset; padding-top: 0; line-height: 118px; font-size: 1.7rem !important; }
+.readiness-ring strong small { font-size: .85rem !important; color: #8fdcb6 !important; font-weight: 800; }
