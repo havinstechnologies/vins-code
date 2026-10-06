@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Code Init authenticated AI engineering learning dashboard.">
+  <meta name="theme-color" content="#090705">
+  <link rel="icon" type="image/png" sizes="64x64" href="../../assets/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png">
+  <title>Python — Code Init</title>
+  <link rel="stylesheet" href="../../dashboard/base.css">
+  <link rel="stylesheet" href="../../dashboard/dashboard.css">
+  <link rel="stylesheet" href="../../assets/ui.css">
+</head>
+<!-- data-page="practice" keeps "Practice" highlighted in the top nav -->
+<body class="lab-page py-page" data-auth="checking" data-page="practice">
+  <div class="auth-gate" role="status" aria-live="polite">
+    <div class="gate-content">
+      <img class="gate-logo" src="../../assets/code-init-logo.png" alt="Code Init">
+      <span class="gate-spinner" aria-hidden="true"></span>
+      <strong>Securing your workspace</strong>
+      <p id="auth-gate-message">Checking your CodeInit session before opening the dashboard.</p>
+      <a class="gate-login" href="../../login/">Return to login</a>
+    </div>
+  </div>
+
+  <a class="skip-link" href="#main-content">Skip to page content</a>
+
+  <div class="app-shell">
+    <header id="app-header"></header>
+
+    <p class="site-banner" id="site-banner" role="status" hidden></p>
+
+    <main id="main-content" tabindex="-1">
+      <div class="lab-stage" id="lab-stage">
+        <div class="lab-toolbar">
+          <a class="lab-back" href="../practice/"><span aria-hidden="true">←</span> Practice</a>
+          <h1 class="lab-title">Python</h1>
+          <span class="py-env" id="py-env" role="status" aria-live="polite"><span class="py-dot" aria-hidden="true"></span><span id="py-env-text">Starting…</span></span>
+          <div class="lab-tools">
+            <span class="py-save" id="py-save" role="status" aria-live="polite"></span>
+            <button class="lab-tool py-run" type="button" id="py-run" disabled title="Run (Ctrl/⌘ + Enter)">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true" focusable="false"><path d="M7 4v16l13-8z"/></svg><span>Run</span>
+            </button>
+            <button class="lab-tool" type="button" id="py-stop" disabled title="Stop the running program">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true" focusable="false"><rect x="5" y="5" width="14" height="14" rx="2"/></svg><span>Stop</span>
+            </button>
+            <button class="lab-tool" type="button" id="lab-fullscreen" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+              <span id="lab-fullscreen-label">Full screen</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="py-body">
+          <!-- Files saved to this account -->
+          <aside class="py-side" aria-label="Your files">
+            <div class="py-side-head">
+              <strong>Files</strong>
+              <div class="py-side-actions">
+                <button class="py-icon" type="button" id="py-new" title="New file" aria-label="New file">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
+                </button>
+                <label class="py-icon" title="Upload files" aria-label="Upload files">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+                  <input type="file" id="py-upload" multiple accept=".py,.txt,.csv,.json,.md,.tsv,.xml,.html,.yaml,.yml,.ini,.cfg,.toml" hidden>
+                </label>
+              </div>
+            </div>
+            <ul class="py-files" id="py-files"><li class="py-files-empty">Loading…</li></ul>
+
+            <div class="py-side-head">
+              <strong>Packages</strong>
+            </div>
+            <form class="py-pkg-form" id="py-pkg-form">
+              <label class="visually-hidden" for="py-pkg-input">Package name</label>
+              <input id="py-pkg-input" type="text" placeholder="e.g. requests" autocomplete="off" spellcheck="false" maxlength="80">
+              <button type="submit" class="py-icon" aria-label="Install package" title="Install">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg>
+              </button>
+            </form>
+            <ul class="py-pkgs" id="py-pkgs"></ul>
+            <p class="py-side-note">Built in: numpy, pandas, matplotlib, scipy, scikit-learn and more load automatically when you import them.</p>
+          </aside>
+
+          <!-- Editor -->
+          <section class="py-editor-wrap" aria-label="Code editor">
+            <div class="py-tab" id="py-tab">main.py</div>
+            <div class="py-editor">
+              <pre class="py-gutter" id="py-gutter" aria-hidden="true">1</pre>
+              <label class="visually-hidden" for="py-code">Python code</label>
+              <textarea id="py-code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" disabled></textarea>
+            </div>
+          </section>
+
+          <!-- Output -->
+          <section class="py-out-wrap" aria-label="Output">
+            <div class="py-out-head">
+              <strong>Output</strong>
+              <button class="py-link" type="button" id="py-clear">Clear</button>
+            </div>
+            <div class="py-out" id="py-out" role="log" aria-live="polite"></div>
+            <div class="py-stdin">
+              <label for="py-stdin">Program input <span>(one line per <code>input()</code>)</span></label>
+              <textarea id="py-stdin" rows="3" spellcheck="false" placeholder="Type input lines here before you run"></textarea>
+            </div>
+          </section>
+        </div>
+      </div>
+      <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
+    </main>
+  </div>
+
+  <script type="module" src="../../dashboard/dashboard.js"></script>
+  <script type="module">
+    // Per-account Python environment.
+    // Code runs in the browser (Pyodide in a Web Worker). Files and the package list are saved in
+    // Firestore under users/{uid}/pythonFiles and users/{uid}/pythonEnv/config, readable only by that account.
+    import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+    import {
+      getFirestore, collection, doc, getDocs, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp,
+    } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
+      authDomain: "codeinit-bf520.firebaseapp.com",
+      projectId: "codeinit-bf520",
+      storageBucket: "codeinit-bf520.firebasestorage.app",
+      messagingSenderId: "85108962011",
+      appId: "1:85108962011:web:f780a2207ee5db2d8812fe",
+      measurementId: "G-MQR44G1QYQ",
+    };
+    const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app, "default");
+
+    const MAX_CHARS = 300000;
+    const NAME_RE = /^[A-Za-z0-9_][A-Za-z0-9_. -]{0,79}$/;
+    const PKG_RE = /^[A-Za-z0-9][A-Za-z0-9._\-\[\],<>=!~ ]{0,79}$/;
+    const STARTER = `# Your own Python environment — saved to your account.
+# Press Run (or Ctrl/⌘ + Enter). Files you create with open() are saved too.
+
+import sys
+print("Hello from Python", sys.version.split()[0])
+
+name = input("What is your name? ")   # reads from "Program input"
+print(f"Nice to meet you, {name or 'friend'}!")
+
+# Charts show up in Output:
+# import matplotlib.pyplot as plt
+# plt.plot([1, 4, 9, 16]); plt.title("Squares"); plt.show()
+`;
+
+    const $ = (id) => document.getElementById(id);
+    const els = {
+      env: $("py-env"), envText: $("py-env-text"), save: $("py-save"), run: $("py-run"), stop: $("py-stop"),
+      files: $("py-files"), code: $("py-code"), gutter: $("py-gutter"), tab: $("py-tab"), out: $("py-out"),
+      stdin: $("py-stdin"), clear: $("py-clear"), newBtn: $("py-new"), upload: $("py-upload"),
+      pkgForm: $("py-pkg-form"), pkgInput: $("py-pkg-input"), pkgs: $("py-pkgs"),
+    };
+
+    let uid = null;
+    let files = new Map();        // id -> { id, name, content, saved }
+    let currentId = null;
+    let packages = [];
+    let worker = null;
+    let ready = false;
+    let running = false;
+    let saveTimer = 0;
+
+    // ---------- Firestore ----------
+    const filesCol = () => collection(db, "users", uid, "pythonFiles");
+    const envDoc = () => doc(db, "users", uid, "pythonEnv", "config");
+    const newId = () => crypto.randomUUID().replace(/-/g, "").slice(0, 20);
+
+    const setSave = (text, isError = false) => {
+      els.save.textContent = text;
+      els.save.dataset.error = String(isError);
+    };
+
+    const loadAccount = async () => {
+      const [snap, env] = await Promise.all([getDocs(filesCol()), getDoc(envDoc())]);
+      files = new Map();
+      snap.forEach((d) => {
+        const data = d.data();
+        files.set(d.id, { id: d.id, name: data.name, content: data.content, saved: data.content });
+      });
+      packages = env.exists() ? (env.data().packages || []).filter((p) => typeof p === "string") : [];
+      if (!files.size) await createFile("main.py", STARTER);
+    };
+
+    const createFile = async (name, content = "") => {
+      const id = newId();
+      await setDoc(doc(filesCol(), id), { name, content, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+      files.set(id, { id, name, content, saved: content });
+      return id;
+    };
+
+    const saveFile = async (file) => {
+      if (file.content === file.saved) return;
+      if (file.content.length > MAX_CHARS) { setSave(`${file.name} is too large to save (max ${MAX_CHARS.toLocaleString()} characters)`, true); return; }
+      const content = file.content;
+      await updateDoc(doc(filesCol(), file.id), { name: file.name, content, updatedAt: serverTimestamp() });
+      file.saved = content;
+    };
+
+    const saveAll = async () => {
+      clearTimeout(saveTimer);
+      const dirty = [...files.values()].filter((f) => f.content !== f.saved);
+      if (!dirty.length) return;
+      setSave("Saving…");
+      try {
+        await Promise.all(dirty.map(saveFile));
+        setSave("Saved");
+      } catch (error) {
+        console.error(error);
+        setSave("Could not save. Check your connection.", true);
+      }
+    };
+    const scheduleSave = () => { clearTimeout(saveTimer); setSave("Unsaved changes"); saveTimer = setTimeout(saveAll, 1200); };
+
+    const savePackages = () => setDoc(envDoc(), { packages, updatedAt: serverTimestamp() })
+      .catch((e) => { console.error(e); setSave("Could not save the package list.", true); });
+
+    // ---------- Files UI ----------
+    const sortedFiles = () => [...files.values()].sort((a, b) => a.name.localeCompare(b.name));
+    const byName = (name) => [...files.values()].find((f) => f.name === name);
+
+    const renderFiles = () => {
+      els.files.replaceChildren(...sortedFiles().map((file) => {
+        const li = document.createElement("li");
+        li.className = "py-file";
+        if (file.id === currentId) li.setAttribute("aria-current", "true");
+        const open = document.createElement("button");
+        open.type = "button";
+        open.className = "py-file-open";
+        open.textContent = file.name;
+        open.title = file.name.endsWith(".py") ? "Open (double-click to run)" : "Open";
+        open.addEventListener("click", () => openFile(file.id));
+        open.addEventListener("dblclick", () => { openFile(file.id); if (file.name.endsWith(".py")) runCurrent(); });
+        const actions = document.createElement("span");
+        actions.className = "py-file-actions";
+        actions.append(
+          iconButton("Rename", "M4 20h4L19 9l-4-4L4 16zM13 7l4 4", () => renameFile(file.id)),
+          iconButton("Download", "M12 4v12M7 11l5 5 5-5M4 20h16", () => downloadFile(file)),
+          iconButton("Delete", "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3", () => removeFile(file.id)),
+        );
+        li.append(open, actions);
+        return li;
+      }));
+    };
+
+    function iconButton(label, path, onClick) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "py-icon py-icon-sm";
+      b.title = label;
+      b.setAttribute("aria-label", label);
+      b.innerHTML = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${path}"/></svg>`;
+      b.addEventListener("click", (e) => { e.stopPropagation(); onClick(); });
+      return b;
+    }
+
+    const openFile = (id) => {
+      const file = files.get(id);
+      if (!file) return;
+      currentId = id;
+      els.code.value = file.content;
+      els.tab.textContent = file.name;
+      els.run.title = file.name.endsWith(".py") ? "Run (Ctrl/⌘ + Enter)" : "Only .py files can be run";
+      updateGutter();
+      renderFiles();
+      updateButtons();
+    };
+
+    const askName = (message, fallback) => {
+      const name = (window.prompt(message, fallback) || "").trim();
+      if (!name) return null;
+      if (!NAME_RE.test(name)) { alert("Use letters, numbers, spaces, dots, dashes or underscores (max 80 characters)."); return null; }
+      return name;
+    };
+
+    const newFile = async () => {
+      let n = 1; while (byName(`script${n}.py`)) n++;
+      const name = askName("New file name", `script${n}.py`);
+      if (!name) return;
+      if (byName(name)) { alert("A file with that name already exists."); return; }
+      try { openFile(await createFile(name, "")); setSave("Saved"); els.code.focus(); }
+      catch (e) { console.error(e); setSave("Could not create the file.", true); }
+    };
+
+    const renameFile = async (id) => {
+      const file = files.get(id);
+      const name = askName("Rename file", file.name);
+      if (!name || name === file.name) return;
+      if (byName(name)) { alert("A file with that name already exists."); return; }
+      const old = file.name;
+      file.name = name;
+      try { await updateDoc(doc(filesCol(), id), { name, content: file.content, updatedAt: serverTimestamp() }); file.saved = file.content; }
+      catch (e) { console.error(e); file.name = old; setSave("Could not rename the file.", true); }
+      if (id === currentId) els.tab.textContent = file.name;
+      renderFiles(); updateButtons();
+    };
+
+    const removeFile = async (id) => {
+      const file = files.get(id);
+      if (!window.confirm(`Delete ${file.name}? This cannot be undone.`)) return;
+      try { await deleteDoc(doc(filesCol(), id)); } catch (e) { console.error(e); setSave("Could not delete the file.", true); return; }
+      files.delete(id);
+      if (!files.size) await createFile("main.py", "");
+      if (id === currentId) openFile(sortedFiles()[0].id); else renderFiles();
+    };
+
+    const downloadFile = (file) => {
+      const url = URL.createObjectURL(new Blob([file.content], { type: "text/plain" }));
+      const a = Object.assign(document.createElement("a"), { href: url, download: file.name });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    const uploadFiles = async (list) => {
+      for (const f of list) {
+        const name = f.name.replace(/[^A-Za-z0-9_. -]/g, "_").slice(0, 80);
+        const text = await f.text();
+        if (text.length > MAX_CHARS) { appendOut("err", `${f.name} is too large (max ${MAX_CHARS.toLocaleString()} characters).\n`); continue; }
+        const existing = byName(name);
+        try {
+          if (existing) { existing.content = text; await saveFile(existing); if (existing.id === currentId) els.code.value = text; }
+          else await createFile(name, text);
+        } catch (e) { console.error(e); appendOut("err", `Could not upload ${f.name}.\n`); }
+      }
+      renderFiles(); updateGutter(); setSave("Saved");
+    };
+
+    // ---------- Editor ----------
+    const updateGutter = () => {
+      const lines = els.code.value.split("\n").length;
+      els.gutter.textContent = Array.from({ length: lines }, (_, i) => i + 1).join("\n");
+      els.gutter.scrollTop = els.code.scrollTop;
+    };
+
+    els.code.addEventListener("input", () => {
+      const file = files.get(currentId);
+      if (file) { file.content = els.code.value; scheduleSave(); }
+      updateGutter();
+    });
+    els.code.addEventListener("scroll", () => { els.gutter.scrollTop = els.code.scrollTop; });
+    els.code.addEventListener("keydown", (e) => {
+      const ta = els.code;
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); runCurrent(); return; }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); saveAll(); return; }
+      if (e.key === "Tab" && !e.altKey) {
+        // Tab / Shift+Tab indent with 4 spaces (Esc then Tab leaves the editor for keyboard users).
+        e.preventDefault();
+        const { selectionStart: s, selectionEnd: end, value } = ta;
+        if (!e.shiftKey && s === end) { ta.setRangeText("    ", s, end, "end"); }
+        else {
+          const lineStart = value.lastIndexOf("\n", s - 1) + 1;
+          const block = value.slice(lineStart, end);
+          const next = e.shiftKey ? block.replace(/^ {1,4}/gm, "") : block.replace(/^/gm, "    ");
+          ta.setRangeText(next, lineStart, end, "select");
+        }
+        ta.dispatchEvent(new Event("input"));
+      }
+      if (e.key === "Escape") ta.blur();
+      if (e.key === "Enter" && !e.shiftKey) {
+        // Keep indentation, and indent after a line ending with ":".
+        e.preventDefault();
+        const { selectionStart: s, value } = ta;
+        const line = value.slice(value.lastIndexOf("\n", s - 1) + 1, s);
+        const indent = (line.match(/^\s*/) || [""])[0] + (/:\s*$/.test(line) ? "    " : "");
+        ta.setRangeText("\n" + indent, s, ta.selectionEnd, "end");
+        ta.dispatchEvent(new Event("input"));
+      }
+    });
+
+    // ---------- Output ----------
+    const appendOut = (stream, text) => {
+      const atBottom = els.out.scrollHeight - els.out.scrollTop - els.out.clientHeight < 40;
+      const last = els.out.lastElementChild;
+      if (last && last.dataset.stream === stream && last.tagName === "PRE") last.textContent += text;
+      else {
+        const pre = document.createElement("pre");
+        pre.className = `py-line py-s-${stream}`;
+        pre.dataset.stream = stream;
+        pre.textContent = text;
+        els.out.append(pre);
+      }
+      if (atBottom) els.out.scrollTop = els.out.scrollHeight;
+    };
+    const appendImage = (b64) => {
+      const img = new Image();
+      img.className = "py-img";
+      img.alt = "Chart from your program";
+      img.src = `data:image/png;base64,${b64}`;
+      els.out.append(img);
+      img.addEventListener("load", () => { els.out.scrollTop = els.out.scrollHeight; });
+    };
+    els.clear.addEventListener("click", () => els.out.replaceChildren());
+
+    // ---------- Python runtime ----------
+    const setEnv = (state, text) => { els.env.dataset.state = state; els.envText.textContent = text; };
+    const updateButtons = () => {
+      const file = files.get(currentId);
+      els.run.disabled = !ready || running || !file || !file.name.endsWith(".py");
+      els.stop.disabled = !running;
+    };
+
+    const startWorker = () => {
+      ready = false; running = false; updateButtons();
+      worker = new Worker("./py-worker.js", { type: "module" });
+      worker.onmessage = ({ data }) => onWorker(data);
+      worker.onerror = (e) => { setEnv("error", "Python failed to start"); appendOut("err", `${e.message || "Python failed to start."}\n`); };
+      worker.postMessage({ type: "init", packages });
+    };
+
+    const onWorker = async (msg) => {
+      switch (msg.type) {
+        case "status": setEnv("busy", msg.text); break;
+        case "ready": ready = true; setEnv("ready", `Python ${msg.version} ready`); updateButtons(); break;
+        case "output": appendOut(msg.stream, msg.text); break;
+        case "image": appendImage(msg.data); break;
+        case "installed":
+          msg.results.filter((r) => !r.ok).forEach((r) => appendOut("err", `Could not install ${r.pkg}: ${r.error}\n`));
+          renderPackages(msg.results);
+          if (ready && !running) setEnv("ready", "Ready");
+          break;
+        case "done":
+          running = false;
+          setEnv("ready", "Ready");
+          appendOut("info", `\n[${msg.ok ? "Finished" : "Stopped with an error"} in ${(msg.ms / 1000).toFixed(2)}s]\n`);
+          await syncBack(msg.changed, msg.deleted);
+          updateButtons();
+          break;
+        case "fatal": running = false; setEnv("error", "Error"); appendOut("err", msg.text + "\n"); updateButtons(); break;
+      }
+    };
+
+    // Save files the program wrote (open(..., "w")) to the account.
+    const syncBack = async (changed, deleted) => {
+      const names = Object.keys(changed);
+      if (!names.length && !deleted.length) return;
+      try {
+        for (const name of names) {
+          if (!NAME_RE.test(name)) continue;
+          const existing = byName(name);
+          if (existing) {
+            existing.content = changed[name];
+            await saveFile(existing);
+            if (existing.id === currentId) { els.code.value = existing.content; updateGutter(); }
+          } else await createFile(name, changed[name]);
+        }
+        for (const name of deleted) {
+          const f = byName(name);
+          if (f && f.id !== currentId) { await deleteDoc(doc(filesCol(), f.id)); files.delete(f.id); }
+        }
+        renderFiles();
+        if (names.length) appendOut("info", `[Saved ${names.length} file${names.length > 1 ? "s" : ""} to your account: ${names.join(", ")}]\n`);
+      } catch (e) { console.error(e); appendOut("err", "Could not save files your program created.\n"); }
+    };
+
+    const runCurrent = async () => {
+      const file = files.get(currentId);
+      if (!ready || running || !file || !file.name.endsWith(".py")) return;
+      await saveAll();
+      running = true; updateButtons();
+      if (els.out.childElementCount) appendOut("info", "\n");
+      appendOut("info", `$ python ${file.name}\n`);
+      const payload = Object.fromEntries([...files.values()].map((f) => [f.name, f.content]));
+      worker.postMessage({ type: "run", code: file.content, filename: file.name, files: payload, stdin: els.stdin.value });
+    };
+
+    const stop = () => {
+      if (!running) return;
+      worker.terminate();
+      appendOut("err", "\n[Stopped]\n");
+      startWorker();
+    };
+
+    // ---------- Packages ----------
+    const renderPackages = (results = []) => {
+      const failed = new Set(results.filter((r) => !r.ok).map((r) => r.pkg));
+      els.pkgs.replaceChildren(...packages.map((pkg) => {
+        const li = document.createElement("li");
+        li.className = "py-pkg";
+        if (failed.has(pkg)) li.dataset.failed = "true";
+        const span = document.createElement("span");
+        span.textContent = pkg;
+        li.append(span, iconButton(`Remove ${pkg}`, "M6 6l12 12M18 6L6 18", async () => {
+          packages = packages.filter((p) => p !== pkg);
+          renderPackages(); await savePackages();
+          appendOut("info", `[Removed ${pkg}. It stays loaded until you reload the page.]\n`);
+        }));
+        return li;
+      }));
+    };
+
+    els.pkgForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pkg = els.pkgInput.value.trim();
+      if (!pkg) return;
+      if (!PKG_RE.test(pkg)) { appendOut("err", `"${pkg}" is not a valid package name.\n`); return; }
+      if (packages.includes(pkg)) { els.pkgInput.value = ""; return; }
+      if (packages.length >= 50) { appendOut("err", "You can save up to 50 packages.\n"); return; }
+      if (!ready || running) { appendOut("err", "Wait for Python to be ready, then install.\n"); return; }
+      packages.push(pkg); els.pkgInput.value = "";
+      renderPackages(); await savePackages();
+      appendOut("info", `$ pip install ${pkg}\n`);
+      worker.postMessage({ type: "install", packages: [pkg] });
+    });
+
+    // ---------- Wiring ----------
+    els.run.addEventListener("click", runCurrent);
+    els.stop.addEventListener("click", stop);
+    els.newBtn.addEventListener("click", newFile);
+    els.upload.addEventListener("change", () => { uploadFiles([...els.upload.files]); els.upload.value = ""; });
+    window.addEventListener("beforeunload", (e) => {
+      if ([...files.values()].some((f) => f.content !== f.saved)) { saveAll(); e.preventDefault(); }
+    });
+
+    // Full screen for the whole Python workspace (Esc exits).
+    (() => {
+      const stage = $("lab-stage"), btn = $("lab-fullscreen"), label = $("lab-fullscreen-label");
+      if (!document.fullscreenEnabled) { btn.hidden = true; return; }
+      btn.addEventListener("click", () => document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen().catch(() => {}));
+      document.addEventListener("fullscreenchange", () => {
+        const on = document.fullscreenElement === stage;
+        btn.setAttribute("aria-pressed", String(on));
+        label.textContent = on ? "Exit full screen" : "Full screen";
+      });
+    })();
+
+    // Each account gets its own files and packages; switching account reloads them.
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) return; // dashboard.js handles the sign-in gate
+      if (uid === user.uid) return;
+      uid = user.uid;
+      try {
+        setEnv("busy", "Loading your files…");
+        await loadAccount();
+        renderPackages();
+        els.code.disabled = false;
+        openFile((byName("main.py") || sortedFiles()[0]).id);
+        if (worker) worker.terminate();
+        startWorker();
+      } catch (error) {
+        console.error(error);
+        setEnv("error", "Could not load your files");
+        appendOut("err", "Could not load your Python files. Check your connection and refresh.\n");
+      }
+    });
+  </script>
+</body>
+</html>

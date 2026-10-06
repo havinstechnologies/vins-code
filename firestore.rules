@@ -227,6 +227,39 @@ service cloud.firestore {
           && request.resource.data.updatedAt == request.time;
         allow delete: if false;
       }
+
+      // Python environment files: users/{uid}/pythonFiles/{fileId}. Private to the account.
+      // Text files only (code, csv, json, ...), up to 300,000 characters each.
+      match /pythonFiles/{fileId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && validPythonFile(fileId)
+          && request.resource.data.createdAt == request.time;
+        allow update: if isOwner(uid) && validPythonFile(fileId)
+          && request.resource.data.createdAt == resource.data.createdAt;
+      }
+
+      // Python environment settings: users/{uid}/pythonEnv/config (extra packages to install).
+      match /pythonEnv/{docId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && docId == 'config'
+          && request.resource.data.keys().hasOnly(['packages', 'updatedAt'])
+          && request.resource.data.packages is list
+          && request.resource.data.packages.size() <= 50
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    function validPythonFile(fileId) {
+      let d = request.resource.data;
+      return fileId.matches('^[A-Za-z0-9_-]{1,64}$')
+        && d.keys().hasOnly(['name', 'content', 'createdAt', 'updatedAt'])
+        && d.name is string
+        && d.name.matches('^[A-Za-z0-9_][A-Za-z0-9_. -]{0,79}$')
+        && d.content is string
+        && d.content.size() <= 300000
+        && d.updatedAt == request.time;
     }
 
     // Lesson ids allowed for a course: from courses/{courseId} when it exists.
