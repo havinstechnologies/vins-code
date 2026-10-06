@@ -1187,7 +1187,7 @@ body[data-page="activity"] .page-body h3 + p { display: none; }
 }
 
 /* Practice path: Jupyter -> Python -> Gen AI -> Agentic AI */
-.practice-path { grid-template-columns: repeat(4, 1fr); margin-bottom: 24px; }
+.practice-path { grid-template-columns: repeat(5, 1fr); margin-bottom: 24px; }
 .practice-path .track { min-height: 0; }
 .path-status {
   margin-left: auto;
@@ -1203,7 +1203,8 @@ body[data-page="activity"] .page-body h3 + p { display: none; }
 .practice-path .track[data-soon="true"]:hover { transform: none; }
 .practice-path .track[data-soon="true"] .path-status { margin-left: 0; border-color: rgba(255,255,255,.14); color: var(--muted); }
 #practice { scroll-margin-top: var(--dashboard-scroll-offset, 96px); }
-@media (max-width: 1100px) { .practice-path { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 1240px) { .practice-path { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 900px) { .practice-path { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 640px) { .practice-path { grid-template-columns: 1fr; } }
 
 /* Embedded JupyterLab on the Practice page */
@@ -1211,7 +1212,9 @@ body[data-page="activity"] .page-body h3 + p { display: none; }
 .lab-panel { margin-bottom: 24px; overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); scroll-margin-top: var(--dashboard-scroll-offset, 96px); }
 .lab-panel[hidden] { display: none; }
 .lab-panel iframe { display: block; width: 100%; height: calc(100vh - var(--dashboard-scroll-offset) - 16px); min-height: 640px; border: 0; background: #fff; }
-.practice-path .track[data-lab-card] { cursor: pointer; }
+.practice-path .track[data-lab-card], .practice-path .track[data-colab-card] { cursor: pointer; }
+.track.colab { --track: #f9ab00; }
+.practice-path .track-link { white-space: nowrap; }
 
 /* Buttons inside cards size to their label instead of stretching */
 .workspace-card > .primary-action,
@@ -1233,5 +1236,3 @@ body[data-auth="ready"].lab-page .app-shell { display: flex; flex-direction: col
 .lab-stage:fullscreen { width: 100vw; height: 100vh; }
 .lab-stage:fullscreen .lab-back { display: none; }
 
-/* Jupyter card: two launch options */
-.lab-options { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
