@@ -1237,3 +1237,15 @@ body[data-auth="ready"].lab-page .app-shell { display: flex; flex-direction: col
 .lab-stage:fullscreen { width: 100vw; height: 100vh; }
 .lab-stage:fullscreen .lab-back { display: none; }
 
+
+/* ---- Google Colab page (dashboard/colab/) ---- */
+.colab-launch { display: grid; flex: 1 1 auto; place-items: center; padding: 32px 20px; overflow: auto; }
+.colab-card { display: grid; justify-items: center; gap: 14px; max-width: 520px; padding: 40px 32px; border: 1px solid rgba(249,171,0,.22); border-radius: 20px; background: radial-gradient(circle at 50% 0%, rgba(249,171,0,.09), transparent 70%), var(--surface, #130e0a); text-align: center; }
+.colab-card h2 { margin: 4px 0 0; color: #fff6eb; font-size: 1.6rem; letter-spacing: -.03em; }
+.colab-card p { margin: 0; color: #a99b8e; font-size: .84rem; line-height: 1.6; }
+.colab-primary { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; margin-top: 8px; padding: 0 22px; border: 0; border-radius: 999px; color: #1a1205; background: #f9ab00; font: inherit; font-size: .82rem; font-weight: 800; cursor: pointer; }
+.colab-primary:hover { background: #ffbd2e; transform: translateY(-1px); }
+.colab-status:empty { display: none; }
+.colab-status { color: #8fdcb6 !important; font-size: .76rem !important; }
+.colab-note { max-width: 420px; font-size: .74rem !important; color: #7f746b !important; }
+.colab-alt { color: #f9ab00; font-size: .76rem; font-weight: 700; }
