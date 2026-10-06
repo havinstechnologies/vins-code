@@ -1187,7 +1187,8 @@ body[data-page="activity"] .page-body h3 + p { display: none; }
 }
 
 /* Practice path: Jupyter -> Python -> Gen AI -> Agentic AI */
-.practice-path { grid-template-columns: repeat(5, 1fr); margin-bottom: 24px; }
+/* Auto-fits to the screen: at most 3 cards per row, fewer on smaller screens */
+.practice-path { --path-gap: 16px; gap: var(--path-gap); grid-template-columns: repeat(auto-fit, minmax(max(min(260px, 100%), calc((100% - 2 * var(--path-gap)) / 3)), 1fr)) !important; margin-bottom: 24px; }
 .practice-path .track { min-height: 0; }
 .path-status {
   margin-left: auto;
@@ -1203,9 +1204,6 @@ body[data-page="activity"] .page-body h3 + p { display: none; }
 .practice-path .track[data-soon="true"]:hover { transform: none; }
 .practice-path .track[data-soon="true"] .path-status { margin-left: 0; border-color: rgba(255,255,255,.14); color: var(--muted); }
 #practice { scroll-margin-top: var(--dashboard-scroll-offset, 96px); }
-@media (max-width: 1240px) { .practice-path { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 900px) { .practice-path { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 640px) { .practice-path { grid-template-columns: 1fr; } }
 
 /* Embedded JupyterLab on the Practice page */
 .path-open { padding: 0; border: 0; background: none; font: inherit; font-size: .74rem; font-weight: 800; cursor: pointer; }
@@ -1215,6 +1213,9 @@ body[data-page="activity"] .page-body h3 + p { display: none; }
 .practice-path .track[data-lab-card], .practice-path .track[data-colab-card] { cursor: pointer; }
 .track.colab { --track: #f9ab00; }
 .practice-path .track-link { white-space: nowrap; }
+/* Keep link + status on one row on phones too */
+.practice-path .track-footer { flex-direction: row !important; align-items: center !important; }
+.practice-path .track-link { padding: 0 !important; text-align: left !important; }
 
 /* Buttons inside cards size to their label instead of stretching */
 .workspace-card > .primary-action,
