@@ -82,6 +82,12 @@ def _codeinit_show_figures():
         _codeinit_image(base64.b64encode(buf.getvalue()).decode())
     plt.close("all")
 
+def _codeinit_input(prompt=""):
+    # There is no keyboard input box on this page, so input() explains that instead of hanging.
+    raise EOFError("input() is not supported on this page. Put the value directly in your code, "
+                   "for example name = 'Veera' instead of name = input().")
+builtins.input = _codeinit_input
+
 def _codeinit_reset_modules():
     # Forget modules imported from the account's own files so edits take effect on the next run.
     for name, mod in list(sys.modules.items()):

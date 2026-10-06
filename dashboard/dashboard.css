@@ -1303,10 +1303,6 @@ body[data-auth="ready"].lab-page .app-shell { display: flex; flex-direction: col
 .py-s-err { color: #ff9b9b; }
 .py-s-info { color: #6f655d; }
 .py-img { display: block; max-width: 100%; margin: 8px 0; border-radius: 8px; background: #fff; }
-.py-stdin { display: grid; gap: 5px; padding: 8px 14px 12px; border-top: 1px solid rgba(255,255,255,.07); }
-.py-stdin label { color: #a99b8e; font-size: .68rem; font-weight: 700; }
-.py-stdin label span { color: #6f655d; font-weight: 500; }
-.py-stdin textarea { width: 100%; padding: 7px 9px; border: 1px solid rgba(255,255,255,.1); border-radius: 7px; color: #f1e8df; background: rgba(255,255,255,.03); font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
 
 @media (max-width: 1100px) {
   .py-body { grid-template-columns: 200px minmax(0, 1fr); grid-template-rows: minmax(0, 1.3fr) minmax(0, 1fr); }

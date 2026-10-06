@@ -100,10 +100,6 @@
               <button class="py-link" type="button" id="py-clear">Clear</button>
             </div>
             <div class="py-out" id="py-out" role="log" aria-live="polite"></div>
-            <div class="py-stdin">
-              <label for="py-stdin">Program input <span>(one line per <code>input()</code>)</span></label>
-              <textarea id="py-stdin" rows="3" spellcheck="false" placeholder="Type input lines here before you run"></textarea>
-            </div>
           </section>
         </div>
       </div>
@@ -144,8 +140,8 @@
 import sys
 print("Hello from Python", sys.version.split()[0])
 
-name = input("What is your name? ")   # reads from "Program input"
-print(f"Nice to meet you, {name or 'friend'}!")
+name = "friend"
+print(f"Nice to meet you, {name}!")
 
 # Charts show up in Output:
 # import matplotlib.pyplot as plt
@@ -156,7 +152,7 @@ print(f"Nice to meet you, {name or 'friend'}!")
     const els = {
       env: $("py-env"), envText: $("py-env-text"), save: $("py-save"), run: $("py-run"), stop: $("py-stop"),
       files: $("py-files"), code: $("py-code"), gutter: $("py-gutter"), tab: $("py-tab"), out: $("py-out"),
-      stdin: $("py-stdin"), clear: $("py-clear"), newBtn: $("py-new"), upload: $("py-upload"),
+      clear: $("py-clear"), newBtn: $("py-new"), upload: $("py-upload"),
       pkgForm: $("py-pkg-form"), pkgInput: $("py-pkg-input"), pkgs: $("py-pkgs"),
     };
 
@@ -468,7 +464,7 @@ print(f"Nice to meet you, {name or 'friend'}!")
       if (els.out.childElementCount) appendOut("info", "\n");
       appendOut("info", `$ python ${file.name}\n`);
       const payload = Object.fromEntries([...files.values()].map((f) => [f.name, f.content]));
-      worker.postMessage({ type: "run", code: file.content, filename: file.name, files: payload, stdin: els.stdin.value });
+      worker.postMessage({ type: "run", code: file.content, filename: file.name, files: payload, stdin: "" });
     };
 
     const stop = () => {
