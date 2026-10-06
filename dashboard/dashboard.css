@@ -1210,4 +1210,5 @@ body[data-page="activity"] .page-body h3 + p { display: none; }
 .path-open { padding: 0; border: 0; background: none; font: inherit; font-size: .74rem; font-weight: 800; cursor: pointer; }
 .lab-panel { margin-bottom: 24px; overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); scroll-margin-top: var(--dashboard-scroll-offset, 96px); }
 .lab-panel[hidden] { display: none; }
-.lab-panel iframe { display: block; width: 100%; height: 75vh; min-height: 520px; border: 0; background: #fff; }
+.lab-panel iframe { display: block; width: 100%; height: calc(100vh - var(--dashboard-scroll-offset) - 16px); min-height: 640px; border: 0; background: #fff; }
+.practice-path .track[data-lab-card] { cursor: pointer; }
