@@ -1175,3 +1175,13 @@ body[data-page="activity"] .page-body h3 + p { display: none; }
   .certificate-name, .lesson strong { color: #1a120c; }
   .certificate-for, .certificate-meta { color: #5d534a; }
 }
+
+/* Removed pages: Courses, Learn, Activity, Messaging.
+   The nav is built by the obfuscated dashboard.js, so hide those links here. */
+.workspace-top-link[href$="/dashboard/courses/"],
+.workspace-top-link[href$="/dashboard/learn/"],
+.workspace-top-link[href$="/dashboard/activity/"],
+.workspace-top-link[href$="/dashboard/messaging/"],
+#continue-learning {
+  display: none !important;
+}
