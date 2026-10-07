@@ -3,7 +3,7 @@
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
-import { cartoonAvatarURL } from "../shared/avatar.js";
+import { avatarSrc } from "../shared/avatar.js";
 import { cachedAvatar, loadAvatar } from "../shared/avatar-store.js";
 
 const firebaseConfig = {
@@ -18,14 +18,12 @@ const firebaseConfig = {
 const profileUrl = new URL("./profile/", import.meta.url).href;
 
 const paint = (user, config) => {
-  // A saved cartoon wins over the account photo.
-  const photo = !config && user.photoURL && /^https:\/\//.test(user.photoURL) ? user.photoURL : null;
-  const url = cartoonAvatarURL(user.uid, config);
+  const url = avatarSrc(user.uid, config, user.photoURL);
   ["user-avatar", "profile-panel-avatar"].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
     // Background image so dashboard.js can keep writing initials into the element without removing it.
-    el.style.backgroundImage = photo ? `url("${photo}"), url("${url}")` : `url("${url}")`;
+    el.style.backgroundImage = `url("${url}")`;
     el.classList.add("has-avatar");
   });
   const panel = document.getElementById("profile-panel");

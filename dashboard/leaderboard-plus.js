@@ -5,7 +5,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import {
   getFirestore, collection, query, orderBy, limit, onSnapshot,
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
-import { cartoonAvatarURL } from "../shared/avatar.js";
+import { avatarSrc } from "../shared/avatar.js";
 import { loadAllAvatars } from "../shared/avatar-store.js";
 
 let avatars = new Map();
@@ -49,10 +49,10 @@ const ago = (d) => {
   return `Active ${Math.round(s / 86400)}d ago`;
 };
 const avatar = (r, size = "") => {
-  // Cartoon avatar from the learner's id (photos are not shared on the leaderboard).
+  // The learner's chosen picture: their uploaded photo or their cartoon.
   const a = h("span", `lbp-avatar lbp-avatar-img ${size}`);
   const img = document.createElement("img");
-  img.src = cartoonAvatarURL(r.id, avatars.get(r.id));
+  img.src = avatarSrc(r.id, avatars.get(r.id));
   img.alt = "";
   img.decoding = "async";
   a.append(img);

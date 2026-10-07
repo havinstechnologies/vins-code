@@ -67,8 +67,8 @@ function render({ person, board, isMe, meRow, user, priv, avatar = null, db = nu
     if (isMe) {
       const edit = h("button", "pf-edit");
       edit.type = "button";
-      edit.setAttribute("aria-label", "Edit avatar");
-      edit.title = "Edit avatar";
+      edit.setAttribute("aria-label", "Edit picture");
+      edit.title = "Edit picture: cartoon or your photo";
       edit.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>';
       edit.addEventListener("click", openEditor);
       $("pf-avatar").append(edit);
@@ -94,7 +94,7 @@ function render({ person, board, isMe, meRow, user, priv, avatar = null, db = nu
     : [["../profile/", "My profile"], ["../leaderboard/", "Leaderboard"]];
   $("pf-actions").replaceChildren(...actions.map(([href, t], i) => { const a = h("a", i ? "pf-btn" : "pf-btn pf-btn-primary", t); a.href = href; return a; }));
   if (isMe) {
-    const b = h("button", "pf-btn pf-btn-edit", "✏️ Edit avatar");
+    const b = h("button", "pf-btn pf-btn-edit", "✏️ Edit picture");
     b.type = "button";
     b.addEventListener("click", openEditor);
     $("pf-actions").prepend(b);

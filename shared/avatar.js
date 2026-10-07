@@ -112,7 +112,10 @@ export function defaultConfig(seed) {
   return out;
 }
 
-// Keep only known parts with valid indexes.
+export const PHOTO_MAX = 140000;   // characters of the stored data URL (about 100 KB)
+export const isPhotoData = (v) => typeof v === "string" && v.length <= PHOTO_MAX && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(v);
+
+// Keep only known parts with valid indexes, plus the optional uploaded photo and which one to show.
 export function cleanConfig(cfg) {
   const out = {};
   if (!cfg || typeof cfg !== "object") return out;
@@ -120,7 +123,16 @@ export function cleanConfig(cfg) {
     const v = cfg[p.key];
     if (Number.isInteger(v) && v >= 0 && v < p.count) out[p.key] = v;
   }
+  if (isPhotoData(cfg.photo)) out.photo = cfg.photo;
+  if (cfg.show === 0 || cfg.show === 1) out.show = cfg.show;
   return out;
+}
+
+// What to display: an uploaded photo (when chosen), else the account photo (if nothing saved), else the cartoon.
+export function avatarSrc(seed, config, accountPhotoURL) {
+  if (config && config.show === 1 && isPhotoData(config.photo)) return config.photo;
+  if (!config && accountPhotoURL && /^https:\/\//.test(accountPhotoURL)) return accountPhotoURL;
+  return cartoonAvatarURL(seed, config);
 }
 
 export function cartoonAvatarSVG(seed, config) {
@@ -156,8 +168,7 @@ export function avatarImg({ seed, config, photoURL, name = "", size = 40, classN
   img.decoding = "async";
   img.referrerPolicy = "no-referrer";
   const cartoon = cartoonAvatarURL(seed, config);
-  const usePhoto = !config && photoURL && /^https:\/\//.test(photoURL);
-  img.src = usePhoto ? photoURL : cartoon;
+  img.src = avatarSrc(seed, config, photoURL);
   img.addEventListener("error", () => { if (img.src !== cartoon) img.src = cartoon; }, { once: true });
   return img;
 }

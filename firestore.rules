@@ -306,11 +306,12 @@ service cloud.firestore {
       allow delete: if isOwner(uid);
     }
 
-    // Avatar choices: avatars/{uid}. Small option numbers only (no photos or personal data).
+    // Avatar choices: avatars/{uid}. Cartoon option numbers, and optionally a small uploaded
+    // square photo (data URL, image types only, max ~100 KB) plus which of the two to show.
     // Any signed-in user can read them (to draw avatars on the leaderboard); only the owner can write.
     function validAvatar() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['skin', 'hairStyle', 'hairColor', 'eyes', 'brows', 'mouth', 'accessory', 'blush', 'shirt', 'bg', 'updatedAt'])
+      return d.keys().hasOnly(['skin', 'hairStyle', 'hairColor', 'eyes', 'brows', 'mouth', 'accessory', 'blush', 'shirt', 'bg', 'photo', 'show', 'updatedAt'])
         && (!('skin' in d) || (d.skin is int && d.skin >= 0 && d.skin < 8))
         && (!('hairStyle' in d) || (d.hairStyle is int && d.hairStyle >= 0 && d.hairStyle < 10))
         && (!('hairColor' in d) || (d.hairColor is int && d.hairColor >= 0 && d.hairColor < 10))
@@ -321,6 +322,9 @@ service cloud.firestore {
         && (!('blush' in d) || (d.blush is int && d.blush >= 0 && d.blush < 2))
         && (!('shirt' in d) || (d.shirt is int && d.shirt >= 0 && d.shirt < 10))
         && (!('bg' in d) || (d.bg is int && d.bg >= 0 && d.bg < 10))
+        && (!('show' in d) || (d.show is int && d.show >= 0 && d.show < 2))
+        && (!('photo' in d) || (d.photo is string && d.photo.size() <= 140000
+            && d.photo.matches('^data:image/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$')))
         && d.updatedAt == request.time;
     }
 

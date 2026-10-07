@@ -1767,3 +1767,15 @@ html body .pf .pf-back:hover > span { transform: none !important; }
 .pf-edit:hover { background: #7cf0b6; }
 .pf-badge[data-on="true"]:hover { border-color: rgba(255,176,0,.6); }
 .pf-card:hover, .pf-stat:hover { box-shadow: none !important; }
+
+/* Avatar editor: Cartoon / Photo */
+.av-mode { display: inline-flex; padding: 3px; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; background: rgba(0,0,0,.25); }
+.av-mode button { min-height: 32px; padding: 0 14px; border: 0; border-radius: 9px; color: #b8aca1; background: none; font: 750 .72rem ui-sans-serif, system-ui, sans-serif; cursor: pointer; }
+.av-mode button[aria-pressed="true"] { color: #04120a; background: #53e69d; }
+.av-preview { overflow: hidden; }
+.av-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.av-empty { display: grid; place-content: center; gap: 6px; width: 100%; height: 100%; border: 2px dashed rgba(255,255,255,.18); border-radius: 50%; color: #b8aca1; font-size: 2.4rem; text-align: center; }
+.av-empty small { font-size: .72rem; font-weight: 700; }
+.av-upload { position: relative; cursor: pointer; }
+.av-panels[data-mode="photo"] { opacity: .45; }
+.av-panels[data-mode="photo"]:hover { opacity: 1; }
