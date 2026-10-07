@@ -41,7 +41,7 @@
           <article class="track" data-lab-card><span class="track-number">01</span><h3>Jupyter</h3><p>Get comfortable with notebooks: cells, kernels, markdown and running code step by step.</p><div class="track-tags"><span>Notebooks</span><span>Cells</span><span>Kernels</span></div><div class="track-footer"><a class="track-link" href="../jupyter/" data-lab-link>Open Jupyter →</a><span class="path-status">Available</span></div></article>
           <article class="track colab" data-colab-card><span class="track-number">02</span><h3>Google Colab</h3><p>Run notebooks in the cloud with free GPUs, Google Drive saving and easy sharing.</p><div class="track-tags"><span>Cloud</span><span>GPU</span><span>Drive</span></div><div class="track-footer"><a class="track-link" href="../colab/" data-colab-link>Open Colab →</a><span class="path-status">Available</span></div></article>
           <article class="track agent" data-python-card><span class="track-number">03</span><h3>Python</h3><p>Your own Python environment, saved to your account: write, run and save scripts, files and packages.</p><div class="track-tags"><span>Basics</span><span>Functions</span><span>Data</span></div><div class="track-footer"><a class="track-link" href="../python/" data-python-link>Open Python →</a><span class="path-status">Available</span></div></article>
-          <article class="track fde" data-soon="true" aria-disabled="true"><span class="track-number">04</span><h3>Gen AI</h3><p>Prompting, embeddings, retrieval and evaluating model output.</p><div class="track-tags"><span>LLMs</span><span>RAG</span><span>Embeddings</span></div><div class="track-footer"><span class="path-status">Coming soon</span></div></article>
+          <article class="track fde" data-genai-card><span class="track-number">04</span><h3>Gen AI</h3><p>Gen AI Playground: chat with Gemini or Grok, compare their answers side by side, or watch two AIs debate a topic.</p><div class="track-tags"><span>Gemini</span><span>Grok</span><span>Prompts</span></div><div class="track-footer"><a class="track-link" href="../genai/" data-genai-link>Open playground →</a><span class="path-status">Available</span></div></article>
           <article class="track fde" data-soon="true" aria-disabled="true"><span class="track-number">05</span><h3>Agentic AI</h3><p>Tool calling, memory, multi-step workflows and guardrails.</p><div class="track-tags"><span>Agents</span><span>Tools</span><span>Memory</span></div><div class="track-footer"><span class="path-status">Coming soon</span></div></article>
         </section>
         <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
@@ -60,6 +60,9 @@
     });
     document.querySelector("[data-python-card]")?.addEventListener("click", (event) => {
       if (!event.target.closest("a")) window.location.href = document.querySelector("[data-python-link]").href;
+    });
+    document.querySelector("[data-genai-card]")?.addEventListener("click", (event) => {
+      if (!event.target.closest("a")) window.location.href = document.querySelector("[data-genai-link]").href;
     });
     // Clicking anywhere on the Colab card opens the Google Colab page.
     document.querySelector("[data-colab-card]")?.addEventListener("click", (event) => {

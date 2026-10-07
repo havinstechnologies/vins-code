@@ -4,3 +4,6 @@ node_modules
 
 # Local source of truth for the obfuscation build (keep private, do NOT publish)
 src/
+
+# The Gen AI Worker source is public code (no secrets): keep it in git
+!workers/genai/src/

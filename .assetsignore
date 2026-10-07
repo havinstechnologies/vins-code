@@ -13,3 +13,5 @@ package.json
 package-lock.json
 build.mjs
 .wrangler
+workers
+workers/**
