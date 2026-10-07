@@ -1666,7 +1666,6 @@ body[data-auth="ready"].lab-page .app-shell { display: flex; flex-direction: col
 .pf-badges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .pf-badge { display: grid; justify-items: center; gap: 5px; padding: 12px 6px; border: 1px solid rgba(255,255,255,.07); border-radius: 13px; text-align: center; transition: transform .2s ease; }
 .pf-badge[data-on="true"] { border-color: rgba(255,176,0,.35); background: radial-gradient(80% 80% at 50% 0%, rgba(255,176,0,.16), transparent 70%); }
-.pf-badge[data-on="true"]:hover { transform: translateY(-3px) rotate(-2deg); }
 .pf-badge[data-on="false"] { opacity: .4; filter: grayscale(1); }
 .pf-badge-icon { font-size: 1.4rem; line-height: 1; }
 .pf-badge-name { color: #d9cec3; font-size: .62rem; font-weight: 700; }
@@ -1708,7 +1707,6 @@ a.lbp-pod-name { display: block; font-weight: 800; }
 
 /* =================== Avatar editor (dashboard/profile/avatar-editor.js) =================== */
 .pf-edit { position: absolute; right: 4px; bottom: 4px; display: grid; place-items: center; width: 36px; height: 36px; border: 3px solid #0d0a08; border-radius: 50%; color: #04120a; background: #53e69d; cursor: pointer; box-shadow: 0 6px 18px -6px rgba(83,230,157,.8); transition: transform .2s cubic-bezier(.34,1.56,.64,1); }
-.pf-edit:hover { transform: scale(1.12) rotate(-8deg); }
 .pf-avatar-wrap[data-online="true"]::after { right: auto; left: 10px; }
 .pf-btn-edit { cursor: pointer; background: transparent; font: inherit; font-size: .76rem; font-weight: 750; }
 
@@ -1732,15 +1730,14 @@ a.lbp-pod-name { display: block; font-weight: 800; }
 .av-section h3 { margin: 0 0 9px; color: #b8aca1; font: 750 .6rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; }
 .av-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 8px; }
 .av-opt { display: grid; justify-items: center; gap: 4px; padding: 7px 4px 6px; border: 1px solid rgba(255,255,255,.08); border-radius: 13px; color: #b8aca1; background: rgba(255,255,255,.02); cursor: pointer; transition: transform .15s ease, border-color .15s ease, background .15s ease; }
-.av-opt:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.22); }
+.av-opt:hover { border-color: rgba(255,255,255,.22); }
 .av-opt[aria-pressed="true"] { border-color: #53e69d; color: #fff; background: rgba(83,230,157,.1); box-shadow: 0 0 0 1px #53e69d inset; }
 .av-thumb { display: block; width: 46px; height: 46px; }
 .av-thumb svg { display: block; width: 100%; height: 100%; }
 .av-opt-label { max-width: 100%; overflow: hidden; font-size: .58rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .av-swatches { grid-template-columns: repeat(auto-fill, 36px); }
 .av-swatch { width: 36px; height: 36px; border: 3px solid #110c09; border-radius: 50%; background: var(--sw); box-shadow: 0 0 0 1px rgba(255,255,255,.14); cursor: pointer; transition: transform .15s ease; }
-.av-swatch:hover { transform: scale(1.1); }
-.av-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px #53e69d; transform: scale(1.08); }
+.av-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px #53e69d; }
 .av-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 14px 20px; border-top: 1px solid rgba(255,255,255,.07); }
 .av-status { margin-right: auto; color: #8f8378; font-size: .7rem; }
 .av-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 15px; border: 1px solid rgba(255,255,255,.14); border-radius: 11px; color: #e9ded4; background: transparent; font: 750 .74rem ui-sans-serif, system-ui, sans-serif; cursor: pointer; }
@@ -1756,3 +1753,17 @@ a.lbp-pod-name { display: block; font-weight: 800; }
   .av-panels { overflow: visible; }
 }
 .av-dialog :focus-visible { outline-color: #53e69d !important; }
+
+/* No movement on hover in the avatar editor and profile page: highlight only */
+html body .av-dialog button, html body .av-dialog button:hover, html body .av-dialog button:active,
+html body .pf .pf-edit, html body .pf .pf-edit:hover, html body .pf .pf-edit:active,
+html body .pf .pf-btn, html body .pf .pf-btn:hover, html body .pf .pf-btn:active,
+html body .pf .pf-badge:hover, html body .pf .pf-stat:hover, html body .pf .pf-card:hover,
+html body .pf .pf-back:hover > span { transform: none !important; }
+.av-opt, .av-swatch, .pf-edit, .pf-badge { transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease !important; }
+.av-opt:hover { background: rgba(255,255,255,.05); }
+.av-swatch:hover { box-shadow: 0 0 0 2px rgba(255,255,255,.45); }
+.av-swatch[aria-pressed="true"], .av-swatch[aria-pressed="true"]:hover { box-shadow: 0 0 0 2px #53e69d; }
+.pf-edit:hover { background: #7cf0b6; }
+.pf-badge[data-on="true"]:hover { border-color: rgba(255,176,0,.6); }
+.pf-card:hover, .pf-stat:hover { box-shadow: none !important; }
