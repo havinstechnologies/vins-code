@@ -5,6 +5,9 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import {
   getFirestore, collection, query, orderBy, limit, onSnapshot,
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import { cartoonAvatarURL } from "../shared/avatar.js";
+
+const profileHref = (id) => `../profile/?u=${encodeURIComponent(id)}`;
 
 const firebaseConfig = {
   apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
@@ -34,8 +37,6 @@ let onlineOnly = false;
 const h = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const fmt = (n) => Number(n || 0).toLocaleString();
 const isOnline = (r) => r.lastSeen && Date.now() - r.lastSeen.getTime() < ONLINE_MS;
-const initials = (name) => (name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
-const hue = (s) => { let x = 0; for (const c of s || "") x = (x * 31 + c.charCodeAt(0)) % 360; return x; };
 const ago = (d) => {
   if (!d) return "Not seen yet";
   const s = Math.max(0, (Date.now() - d.getTime()) / 1000);
@@ -45,8 +46,13 @@ const ago = (d) => {
   return `Active ${Math.round(s / 86400)}d ago`;
 };
 const avatar = (r, size = "") => {
-  const a = h("span", `lbp-avatar ${size}`, initials(r.name));
-  a.style.setProperty("--h", hue(r.name));
+  // Cartoon avatar from the learner's id (photos are not shared on the leaderboard).
+  const a = h("span", `lbp-avatar lbp-avatar-img ${size}`);
+  const img = document.createElement("img");
+  img.src = cartoonAvatarURL(r.id);
+  img.alt = "";
+  img.decoding = "async";
+  a.append(img);
   a.setAttribute("aria-hidden", "true");
   if (isOnline(r)) a.dataset.online = "true";
   return a;
@@ -124,7 +130,8 @@ function renderPodium(all) {
     if (r.id === me) card.dataset.me = "true";
     const crown = h("span", "lbp-pod-medal", medal[r.rank - 1]);
     crown.setAttribute("aria-hidden", "true");
-    const name = h("strong", "lbp-pod-name", r.name);
+    const name = h("a", "lbp-link lbp-pod-name", r.name);
+    name.href = profileHref(r.id);
     const pts = h("span", "lbp-pod-pts");
     pts.append(h("b", "", fmt(r.points)), document.createTextNode(" pts"));
     const meta = h("span", "lbp-pod-meta", `🔥 ${r.currentStreak}d · ✓ ${r.tasksDone} · ◇ ${r.practiceSolved}`);
@@ -178,7 +185,10 @@ function renderList() {
     const rank = h("span", "lbp-rank", r.rank <= 3 ? ["🥇", "🥈", "🥉"][r.rank - 1] : `#${r.rank}`);
     const who = h("span", "lbp-who");
     const nameWrap = h("span", "lbp-who-text");
-    const nm = h("strong", "", r.name);
+    const nm = h("strong", "");
+    const link = h("a", "lbp-link", r.name);
+    link.href = profileHref(r.id);
+    nm.append(link);
     if (r.id === me) nm.append(h("span", "lbp-you", "You"));
     nameWrap.append(nm, h("small", isOnline(r) ? "lbp-online" : "", ago(r.lastSeen)));
     who.append(avatar(r), nameWrap);
@@ -202,6 +212,7 @@ function renderList() {
     practice.append(h("b", "", fmt(r.practiceSolved)), h("small", "", "solved"));
     li.setAttribute("aria-label", `Rank ${r.rank}, ${r.name}, ${r.points} points, streak ${r.currentStreak} days, tasks ${r.tasksDone} of ${r.tasksTotal}, practice ${r.practiceSolved}`);
     li.append(rank, who, pts, streak, tasks, practice);
+    li.addEventListener("click", (e) => { if (!e.target.closest("a")) location.href = profileHref(r.id); });
     return li;
   }));
 }

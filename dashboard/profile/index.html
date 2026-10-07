@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Code Init authenticated AI engineering learning dashboard.">
+  <meta name="theme-color" content="#090705">
+  <link rel="icon" type="image/png" sizes="64x64" href="../../assets/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png">
+  <title>Profile — Code Init</title>
+  <link rel="stylesheet" href="../../dashboard/base.css">
+  <link rel="stylesheet" href="../../dashboard/dashboard.css">
+  <link rel="stylesheet" href="../../assets/ui.css">
+</head>
+<body data-auth="checking" data-page="profile">
+  <div class="auth-gate" role="status" aria-live="polite">
+    <div class="gate-content">
+      <img class="gate-logo" src="../../assets/code-init-logo.png" alt="Code Init">
+      <span class="gate-spinner" aria-hidden="true"></span>
+      <strong>Securing your workspace</strong>
+      <p id="auth-gate-message">Checking your CodeInit session before opening the dashboard.</p>
+      <a class="gate-login" href="../../login/">Return to login</a>
+    </div>
+  </div>
+
+  <a class="skip-link" href="#main-content">Skip to page content</a>
+
+  <div class="app-shell">
+    <header id="app-header"></header>
+
+    <p class="site-banner" id="site-banner" role="status" hidden></p>
+
+    <main id="main-content" tabindex="-1">
+      <div class="container">
+        <section class="pf" id="pf" data-state="loading" aria-live="polite">
+          <a class="pf-back" href="../leaderboard/"><span aria-hidden="true">←</span> Leaderboard</a>
+          <div class="pf-hero">
+            <div class="pf-cover" aria-hidden="true"></div>
+            <div class="pf-hero-body">
+              <div class="pf-avatar-wrap" id="pf-avatar"></div>
+              <div class="pf-id">
+                <div class="pf-tags" id="pf-tags"></div>
+                <h1 class="pf-name" id="pf-name">Loading profile…</h1>
+                <p class="pf-status" id="pf-status"></p>
+              </div>
+              <div class="pf-actions" id="pf-actions"></div>
+            </div>
+          </div>
+          <div class="pf-stats" id="pf-stats"></div>
+          <div class="pf-grid">
+            <article class="pf-card">
+              <div class="pf-card-head"><h2>Level</h2><span id="pf-level-meta"></span></div>
+              <div class="pf-level" id="pf-level"></div>
+            </article>
+            <article class="pf-card">
+              <div class="pf-card-head"><h2>Badges</h2><span id="pf-badges-meta"></span></div>
+              <ul class="pf-badges" id="pf-badges"></ul>
+            </article>
+            <article class="pf-card pf-span-2" id="pf-compare-card" hidden>
+              <div class="pf-card-head"><h2>You vs <span id="pf-compare-name"></span></h2><span id="pf-compare-meta"></span></div>
+              <ul class="pf-compare" id="pf-compare"></ul>
+            </article>
+            <article class="pf-card pf-span-2" id="pf-private" hidden>
+              <div class="pf-card-head"><h2>Account</h2><span class="pf-lock">🔒 Only you can see this</span></div>
+              <dl class="pf-dl" id="pf-dl"></dl>
+            </article>
+          </div>
+        </section>
+        <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
+      </div>
+    </main>
+
+    <footer><div class="container footer-inner"><span>Code Init — Learn. Build. Deploy. Innovate.</span><a href="../../">Return to main site</a></div></footer>
+  </div>
+
+  <script type="module" src="../../dashboard/dashboard.js"></script>
+  <script type="module" src="../../dashboard/avatar-nav.js"></script>
+  <script type="module" src="./profile.js"></script>
+</body>
+</html>
