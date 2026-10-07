@@ -12,7 +12,7 @@ const firebaseConfig = {
   appId: "1:85108962011:web:f780a2207ee5db2d8812fe",
   measurementId: "G-MQR44G1QYQ",
 };
-const KEY_STORE = "ci-grok-key";
+const KEY_STORE = "ci-grok-key";   // old browser-only storage; moved to the account on first visit
 const SYS_STORE = "ci-genai-system";
 const LABEL = { "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite", "gemini-3.8-flash": "Gemini 3.8 Flash", "grok-4.7": "Grok 4.7" };
 // Each option is "provider:model".
@@ -23,7 +23,7 @@ const h = (tag, cls, text) => { const n = document.createElement(tag); if (cls) 
 
 let user = null;
 let mode = "chat";
-let grokKey = localStorage.getItem(KEY_STORE) || sessionStorage.getItem(KEY_STORE) || "";
+let grok = { hasKey: false, last4: "" };   // the key itself stays on the server
 let system = localStorage.getItem(SYS_STORE) || "";
 let busy = false;
 let stopDialogue = false;
@@ -102,13 +102,17 @@ const clearEmpty = (log) => log.querySelector(".gx-empty")?.remove();
 // ---------- API ----------
 async function call(provider, model, messages) {
   if (!user) throw new Error("Please sign in again.");
-  if (provider === "grok" && !grokKey) { const e = new Error("Add your Grok (xAI) API key in Settings to use Grok."); e.needsKey = true; throw e; }
+  if (provider === "grok" && !grok.hasKey) { const e = new Error("Add your Grok (xAI) API key in Settings to use Grok."); e.needsKey = true; throw e; }
   const token = await user.getIdToken();
   const headers = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
-  if (provider === "grok") headers["X-Grok-Key"] = grokKey;
   const res = await fetch(`${API}/chat`, { method: "POST", headers, body: JSON.stringify({ provider, model, system: system || undefined, messages }) });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) { const e = new Error(data.error || "Something went wrong."); e.needsKey = res.status === 401 && provider === "grok"; throw e; }
+  if (!res.ok) {
+    const e = new Error(data.error || "Something went wrong.");
+    e.needsKey = provider === "grok" && (res.status === 401 || data.needsKey);
+    if (data.needsKey) setGrok({ hasKey: false });
+    throw e;
+  }
   if (typeof data.left === "number") setQuota(data.left);
   return data.text;
 }
@@ -125,11 +129,35 @@ async function loadModels() {
     const data = await res.json();
     if (res.ok) {
       setQuota(data.providers.gemini.left, data.providers.gemini.dailyLimit);
+      setGrok(data.providers.grok);
       if (!data.providers.gemini.available) $("gx-quota").textContent = "Gemini: not set up yet";
     }
   } catch { /* offline: leave blank */ }
 }
 const keyAction = { label: "Add Grok key", run: () => openSettings() };
+
+// ---------- Grok key saved per account ----------
+function setGrok(info) {
+  grok = { hasKey: Boolean(info?.hasKey), last4: info?.last4 || "" };
+  $("gx-keystate").hidden = !grok.hasKey;
+  $("gx-key-last4").textContent = grok.hasKey ? `xai-…${grok.last4}` : "";
+  $("gx-grok-key").placeholder = grok.hasKey ? "Paste a new key to replace it" : "xai-…";
+  $("gx-grok-forget").hidden = !grok.hasKey;
+}
+async function keyRequest(method, body) {
+  const token = await user.getIdToken();
+  const res = await fetch(`${API}/grok-key`, { method, headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Could not save the key.");
+  return data;
+}
+// Move a key saved by the old version (browser only) to the account, then forget it locally.
+async function migrateLocalKey() {
+  const old = localStorage.getItem(KEY_STORE) || sessionStorage.getItem(KEY_STORE);
+  if (!old) return;
+  try { if (!grok.hasKey) setGrok(await keyRequest("POST", { key: old })); } catch { /* invalid old key: just drop it */ }
+  localStorage.removeItem(KEY_STORE); sessionStorage.removeItem(KEY_STORE);
+}
 
 // ---------- modes ----------
 async function sendChat(text) {
@@ -260,23 +288,32 @@ $("gx-clear").addEventListener("click", () => {
 
 // Settings dialog
 const dlg = $("gx-settings");
+const keyMsg = (t, bad = false) => { $("gx-key-msg").textContent = t; $("gx-key-msg").dataset.bad = String(bad); };
 function openSettings() {
-  $("gx-grok-key").value = grokKey;
+  $("gx-grok-key").value = "";
   $("gx-system").value = system;
-  $("gx-grok-remember").checked = Boolean(localStorage.getItem(KEY_STORE)) || !grokKey;
+  keyMsg("");
   dlg.showModal();
-  (grokKey ? $("gx-system") : $("gx-grok-key")).focus();
+  (grok.hasKey ? $("gx-system") : $("gx-grok-key")).focus();
 }
 $("gx-settings-btn").addEventListener("click", openSettings);
 $("gx-settings-cancel").addEventListener("click", () => dlg.close());
-$("gx-grok-forget").addEventListener("click", () => { grokKey = ""; localStorage.removeItem(KEY_STORE); sessionStorage.removeItem(KEY_STORE); $("gx-grok-key").value = ""; });
-$("gx-settings-form").addEventListener("submit", (e) => {
+$("gx-grok-forget").addEventListener("click", async () => {
+  try { setGrok(await keyRequest("DELETE")); keyMsg("Key removed from your account."); }
+  catch (e) { keyMsg(e.message, true); }
+});
+$("gx-settings-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  grokKey = $("gx-grok-key").value.trim();
-  localStorage.removeItem(KEY_STORE); sessionStorage.removeItem(KEY_STORE);
-  if (grokKey) ($("gx-grok-remember").checked ? localStorage : sessionStorage).setItem(KEY_STORE, grokKey);
   system = $("gx-system").value.trim();
   system ? localStorage.setItem(SYS_STORE, system) : localStorage.removeItem(SYS_STORE);
+  const key = $("gx-grok-key").value.trim();
+  if (key) {
+    const btn = $("gx-settings-form").querySelector(".gx-primary");
+    btn.disabled = true; keyMsg("Checking your key with xAI…");
+    try { setGrok(await keyRequest("POST", { key })); $("gx-grok-key").value = ""; }
+    catch (err) { keyMsg(err.message, true); btn.disabled = false; return; }
+    btn.disabled = false;
+  }
   dlg.close();
 });
 
@@ -290,7 +327,7 @@ setMode("chat");
 
 let app;
 try { app = getApps().length ? getApp() : initializeApp(firebaseConfig); } catch { app = getApp(); }
-onAuthStateChanged(getAuth(app), (u) => { if (u && !user) { user = u; loadModels(); } });
+onAuthStateChanged(getAuth(app), async (u) => { if (u && !user) { user = u; await loadModels(); migrateLocalKey(); } });
 
 // Local preview hook (not used in production).
 if (window.__gxMock) window.__gxMock({ bubble, setMode, md, $ });

@@ -1896,3 +1896,9 @@ html body .profile-trigger .user-avatar { transform: none !important; }
   .gx-quota { display: none; }
   .gx-body { padding: 0 12px 10px; }
 }
+.gx-keystate { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 11px; border: 1px solid rgba(83,230,157,.35); border-radius: 10px; color: #8fdcb6; background: rgba(83,230,157,.07); font-size: .74rem; }
+.gx-keystate[hidden] { display: none; }
+.gx-keystate code { color: #c9f5de; font-size: .72rem; }
+.gx-key-msg { color: #8fdcb6; font-size: .68rem; font-weight: 600; }
+.gx-key-msg[data-bad="true"] { color: #ff9b9b; }
+#gx-grok-forget[hidden] { display: none; }

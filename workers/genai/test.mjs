@@ -1,7 +1,7 @@
 // Local tests for the Gen AI Worker. Run: node workers/genai/test.mjs
 // Uses a locally generated RSA key to sign test Firebase tokens and fake Google / Gemini / xAI servers.
 import assert from "node:assert/strict";
-import { handle, verifyFirebaseToken, validateChat, _resetJwks } from "./src/index.js";
+import { handle, verifyFirebaseToken, validateChat, _resetJwks, loadGrokKey } from "./src/index.js";
 
 const ORIGIN = "https://codeinit.cloudgcp08.workers.dev";
 const kp = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
@@ -26,6 +26,7 @@ const fetcher = async (url, init = {}) => {
     if (body.contents.at(-1).parts[0].text === "boom") return new Response("{}", { status: 500 });
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: `gemini says hi (${body.contents.length} turns)` }] } }], usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 4 } }));
   }
+  if (url === "https://api.x.ai/v1/models") return new Response("{}", { status: init.headers.Authorization === "Bearer xai-goodkey-1234567890abcd" ? 200 : 401 });
   if (url === "https://api.x.ai/v1/chat/completions") {
     if (init.headers.Authorization !== "Bearer xai-goodkey-1234567890abcd") return new Response("{}", { status: 401 });
     return new Response(JSON.stringify({ choices: [{ message: { content: "grok says hi" } }], usage: { prompt_tokens: 3, completion_tokens: 3 } }));
@@ -33,7 +34,8 @@ const fetcher = async (url, init = {}) => {
   throw new Error("unexpected fetch " + url);
 };
 const kv = new Map();
-const env = { GEMINI_API_KEY: "test-gemini-key", DAILY_LIMIT: "2", QUOTA: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } } };
+const env = { GEMINI_API_KEY: "test-gemini-key", DAILY_LIMIT: "2", GROK_ENC_KEY: Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64"),
+  QUOTA: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); }, delete: async (k) => { kv.delete(k); } } };
 const req = (path, { method = "POST", body, tok, origin = ORIGIN, headers = {} } = {}) => new Request(`https://w.example${path}`, {
   method, body: body === undefined ? undefined : JSON.stringify(body),
   headers: { "Content-Type": "application/json", ...(origin ? { Origin: origin } : {}), ...(tok ? { Authorization: `Bearer ${tok}` } : {}), ...headers },
@@ -64,7 +66,7 @@ await t("validation: last must be user", async () => assert.match(validateChat({
 await t("validation: system role not allowed in messages", async () => assert.ok(validateChat({ provider: "gemini", messages: [{ role: "system", content: "x" }] })));
 await t("validation: too long", async () => assert.ok(validateChat({ provider: "gemini", messages: [{ role: "user", content: "x".repeat(8001) }] })));
 
-await t("models lists quota", async () => { const r = await run(req("/models", { method: "GET", tok: await token() })); assert.equal(r.status, 200); assert.equal(r.data.providers.gemini.left, 2); assert.equal(r.data.providers.grok.needsKey, true); });
+await t("models lists quota", async () => { const r = await run(req("/models", { method: "GET", tok: await token() })); assert.equal(r.status, 200); assert.equal(r.data.providers.gemini.left, 2); assert.equal(r.data.providers.grok.hasKey, false); });
 await t("gemini chat works + counts quota", async () => {
   const r = await run(req("/chat", { body: { ...msg(), system: "be nice", messages: [{ role: "user", content: "a" }, { role: "assistant", content: "b" }, { role: "user", content: "c" }] }, tok: await token() }));
   assert.equal(r.status, 200); assert.equal(r.data.text, "gemini says hi (3 turns)"); assert.equal(r.data.left, 1);
@@ -81,11 +83,21 @@ await t("limit is per account", async () => assert.equal((await run(req("/chat",
 await t("gemini key never returned to client", async () => { const r = await run(req("/models", { method: "GET", tok: await token({ sub: "carol" }) })); assert.ok(!JSON.stringify(r.data).includes("test-gemini-key")); });
 await t("gemini not configured -> 503", async () => { const saved = env.GEMINI_API_KEY; delete env.GEMINI_API_KEY; const r = await run(req("/chat", { body: msg(), tok: await token({ sub: "dave" }) })); env.GEMINI_API_KEY = saved; assert.equal(r.status, 503); });
 
-const grok = (k) => ({ body: { provider: "grok", messages: [{ role: "user", content: "hi" }] }, headers: k ? { "X-Grok-Key": k } : {} });
-await t("grok without key -> 400", async () => assert.equal((await run(req("/chat", { ...grok(), tok: await token() }))).status, 400));
-await t("grok with good key works", async () => { const r = await run(req("/chat", { ...grok("xai-goodkey-1234567890abcd"), tok: await token() })); assert.equal(r.status, 200); assert.equal(r.data.text, "grok says hi"); });
-await t("grok with bad key -> 401 message", async () => { const r = await run(req("/chat", { ...grok("xai-badkey-1234567890abcdef"), tok: await token() })); assert.equal(r.status, 401); assert.match(r.data.error, /rejected/); });
-await t("grok key not stored in KV", async () => assert.ok(![...kv.values(), ...kv.keys()].some((v) => String(v).includes("xai-"))));
-await t("grok does not use gemini quota", async () => assert.equal((await run(req("/chat", { ...grok("xai-goodkey-1234567890abcd"), tok: await token() }))).status, 200));
+const grokChat = () => ({ body: { provider: "grok", messages: [{ role: "user", content: "hi" }] } });
+const setKey = async (key, sub = "alice") => run(req("/grok-key", { body: { key }, tok: await token({ sub }) }));
+await t("grok without saved key -> 400 needsKey", async () => { const r = await run(req("/chat", { ...grokChat(), tok: await token() })); assert.equal(r.status, 400); assert.equal(r.data.needsKey, true); });
+await t("saving an invalid-looking key -> 400", async () => assert.equal((await setKey("short")).status, 400));
+await t("saving a key xAI rejects -> 400", async () => { const r = await setKey("xai-badkey-1234567890abcdef"); assert.equal(r.status, 400); assert.match(r.data.error, /rejected/); });
+await t("save good key returns only last4", async () => { const r = await setKey("xai-goodkey-1234567890abcd"); assert.equal(r.status, 200); assert.deepEqual(r.data, { hasKey: true, last4: "abcd" }); });
+await t("key encrypted at rest (not plain in KV)", async () => { const v = kv.get("gk:alice"); assert.ok(v); assert.ok(!v.includes("goodkey")); });
+await t("/models shows hasKey + last4, never the key", async () => { const r = await run(req("/models", { method: "GET", tok: await token() })); assert.equal(r.data.providers.grok.hasKey, true); assert.equal(r.data.providers.grok.last4, "abcd"); assert.ok(!JSON.stringify(r.data).includes("goodkey")); });
+await t("grok chat uses saved key (any device)", async () => { const r = await run(req("/chat", { ...grokChat(), tok: await token() })); assert.equal(r.status, 200); assert.equal(r.data.text, "grok says hi"); });
+await t("other account cannot use alice's key", async () => { const r = await run(req("/chat", { ...grokChat(), tok: await token({ sub: "bob" }) })); assert.equal(r.status, 400); });
+await t("ciphertext bound to uid (copy to bob fails)", async () => { kv.set("gk:bob", kv.get("gk:alice")); await assert.rejects(loadGrokKey(env, "bob")); const r = await run(req("/chat", { ...grokChat(), tok: await token({ sub: "bob" }) })); assert.equal(r.status, 400); kv.delete("gk:bob"); });
+await t("grok does not use gemini quota", async () => assert.equal((await run(req("/chat", { ...grokChat(), tok: await token() }))).status, 200));
+await t("delete key", async () => { const r = await run(req("/grok-key", { method: "DELETE", tok: await token() })); assert.equal(r.data.hasKey, false); assert.ok(!kv.has("gk:alice")); assert.equal((await run(req("/chat", { ...grokChat(), tok: await token() }))).status, 400); });
+await t("grok-key needs sign-in", async () => assert.equal((await run(req("/grok-key", { body: { key: "xai-goodkey-1234567890abcd" } }))).status, 401));
+await t("saving without enc key configured -> 503", async () => { const k = env.GROK_ENC_KEY; delete env.GROK_ENC_KEY; const r = await setKey("xai-goodkey-1234567890abcd", "zed"); env.GROK_ENC_KEY = k; assert.equal(r.status, 503); });
+await t("preflight allows DELETE", async () => { const r = await run(req("/grok-key", { method: "OPTIONS" })); assert.match(r.res.headers.get("Access-Control-Allow-Methods"), /DELETE/); });
 
 console.log(`\n${passed} passed`);

@@ -9,7 +9,8 @@
 // - CORS only allows the Code Init site origins.
 // - Gemini uses the official Gemini API with the GEMINI_API_KEY secret (never sent to the browser).
 //   Each account gets DAILY_LIMIT Gemini messages per day (stored in KV).
-// - Grok uses the caller's own xAI key from the X-Grok-Key header. It is forwarded once and never stored or logged.
+// - Grok uses the caller's own xAI key, saved per account: POST /grok-key stores it AES-GCM encrypted in KV
+//   (key from the GROK_ENC_KEY secret, bound to the uid). It is never returned to any browser; only "…last4" is shown.
 
 const FIREBASE_PROJECT = "codeinit-bf520";
 const JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
@@ -36,8 +37,8 @@ const cors = (origin, env) => {
   if (!origin || !(ALLOWED_ORIGINS.has(origin) || extra.includes(origin))) return null;
   return {
     "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Grok-Key",
+    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
   };
@@ -115,6 +116,42 @@ async function spend(env, q) {
   await env.QUOTA.put(q.key, String(q.used + 1), { expirationTtl: 60 * 60 * 48 });
 }
 
+// ---------- per-account Grok key (encrypted at rest) ----------
+const GROK_KEY_RE = /^[A-Za-z0-9_\-]{20,200}$/;
+const toB64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const fromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function encKey(env) {
+  if (!env.GROK_ENC_KEY) throw new Error("no-enc-key");
+  const raw = fromB64(env.GROK_ENC_KEY);
+  if (raw.length !== 32) throw new Error("bad-enc-key");
+  return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+export async function saveGrokKey(env, uid, key) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: new TextEncoder().encode(uid) }, await encKey(env), new TextEncoder().encode(key));
+  await env.QUOTA.put(`gk:${uid}`, JSON.stringify({ v: 1, iv: toB64(iv), ct: toB64(ct), last4: key.slice(-4), at: Date.now() }));
+}
+export async function loadGrokKey(env, uid) {
+  const raw = await env.QUOTA.get(`gk:${uid}`);
+  if (!raw) return null;
+  const rec = JSON.parse(raw);
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(rec.iv), additionalData: new TextEncoder().encode(uid) }, await encKey(env), fromB64(rec.ct));
+  return { key: new TextDecoder().decode(pt), last4: rec.last4 };
+}
+const grokInfo = async (env, uid) => {
+  const raw = await env.QUOTA.get(`gk:${uid}`);
+  if (!raw) return { hasKey: false };
+  try { return { hasKey: true, last4: JSON.parse(raw).last4 }; } catch { return { hasKey: false }; }
+};
+// Ask xAI whether the key works before saving it (no tokens used).
+async function checkGrokKey(key, fetcher) {
+  try {
+    const res = await fetcher("https://api.x.ai/v1/models", { headers: { Authorization: `Bearer ${key}` } });
+    if (res.status === 401 || res.status === 403) return false;
+    return true;   // other errors (e.g. xAI down): accept and let chat report problems
+  } catch { return true; }
+}
+
 // ---------- providers ----------
 async function callGemini(env, { model, system, messages }, fetcher) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
@@ -174,9 +211,21 @@ export async function handle(request, env, fetcher = fetch) {
     return reply({
       providers: {
         gemini: { models: MODELS.gemini.allowed, default: MODELS.gemini.default, available: Boolean(env.GEMINI_API_KEY), dailyLimit: q.limit, left: q.left },
-        grok: { models: MODELS.grok.allowed, default: MODELS.grok.default, needsKey: true },
+        grok: { models: MODELS.grok.allowed, default: MODELS.grok.default, ...(await grokInfo(env, user.uid)) },
       },
     });
+  }
+
+  if (url.pathname === "/grok-key") {
+    if (request.method === "DELETE") { await env.QUOTA.delete(`gk:${user.uid}`); return reply({ hasKey: false }); }
+    if (request.method !== "POST") return reply({ error: "Not found." }, 404);
+    let b;
+    try { b = await request.json(); } catch { return reply({ error: "Invalid JSON." }, 400); }
+    const key = typeof b?.key === "string" ? b.key.trim() : "";
+    if (!GROK_KEY_RE.test(key)) return reply({ error: "That doesn't look like an xAI API key." }, 400);
+    if (!(await checkGrokKey(key, fetcher))) return reply({ error: "xAI rejected this key. Check it at console.x.ai." }, 400);
+    try { await saveGrokKey(env, user.uid, key); } catch { return reply({ error: "Saving keys is not set up yet." }, 503); }
+    return reply({ hasKey: true, last4: key.slice(-4) });
   }
 
   if (url.pathname !== "/chat" || request.method !== "POST") return reply({ error: "Not found." }, 404);
@@ -198,9 +247,10 @@ export async function handle(request, env, fetcher = fetch) {
     return reply({ provider: "gemini", model: input.model, text: out.text, usage: out.usage, left: q.left - 1 });
   }
 
-  const grokKey = (request.headers.get("X-Grok-Key") || "").trim();
-  if (!/^[A-Za-z0-9_\-]{20,200}$/.test(grokKey)) return reply({ error: "Add your Grok (xAI) API key in Settings to use Grok." }, 400);
-  const out = await callGrok(grokKey, input, fetcher);
+  let saved = null;
+  try { saved = await loadGrokKey(env, user.uid); } catch { saved = null; }
+  if (!saved) return reply({ error: "Add your Grok (xAI) API key in Settings to use Grok.", needsKey: true }, 400);
+  const out = await callGrok(saved.key, input, fetcher);
   if (out.error) return reply({ error: out.error }, out.status);
   return reply({ provider: "grok", model: input.model, text: out.text, usage: out.usage });
 }
