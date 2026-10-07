@@ -2,7 +2,9 @@
 // and adds a "View profile" link to the profile menu. Loaded on every dashboard page.
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+import { getFirestore } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { cartoonAvatarURL } from "../shared/avatar.js";
+import { cachedAvatar, loadAvatar } from "../shared/avatar-store.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
@@ -15,9 +17,10 @@ const firebaseConfig = {
 };
 const profileUrl = new URL("./profile/", import.meta.url).href;
 
-const paint = (user) => {
-  const photo = user.photoURL && /^https:\/\//.test(user.photoURL) ? user.photoURL : null;
-  const url = cartoonAvatarURL(user.uid);
+const paint = (user, config) => {
+  // A saved cartoon wins over the account photo.
+  const photo = !config && user.photoURL && /^https:\/\//.test(user.photoURL) ? user.photoURL : null;
+  const url = cartoonAvatarURL(user.uid, config);
   ["user-avatar", "profile-panel-avatar"].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -38,12 +41,17 @@ const paint = (user) => {
 
 let app;
 try { app = getApps().length ? getApp() : initializeApp(firebaseConfig); } catch { app = getApp(); }
-onAuthStateChanged(getAuth(app), (user) => {
-  if (!user) return;
+const whenHeader = (fn) => {
   // The header is drawn by dashboard.js; wait for it if needed.
-  if (document.getElementById("user-avatar")) paint(user);
-  else {
-    const mo = new MutationObserver(() => { if (document.getElementById("user-avatar")) { mo.disconnect(); paint(user); } });
-    mo.observe(document.body, { childList: true, subtree: true });
-  }
+  if (document.getElementById("user-avatar")) { fn(); return; }
+  const mo = new MutationObserver(() => { if (document.getElementById("user-avatar")) { mo.disconnect(); fn(); } });
+  mo.observe(document.body, { childList: true, subtree: true });
+};
+
+onAuthStateChanged(getAuth(app), async (user) => {
+  if (!user) return;
+  whenHeader(() => paint(user, cachedAvatar(user.uid)));        // instant, from this browser's cache
+  const saved = await loadAvatar(getFirestore(app, "default"), user.uid);
+  whenHeader(() => paint(user, saved));
+  window.addEventListener("avatar:changed", (e) => { if (e.detail.uid === user.uid) paint(user, e.detail.config); });
 });

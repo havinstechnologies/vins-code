@@ -6,6 +6,9 @@ import {
   getFirestore, collection, query, orderBy, limit, onSnapshot,
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { cartoonAvatarURL } from "../shared/avatar.js";
+import { loadAllAvatars } from "../shared/avatar-store.js";
+
+let avatars = new Map();
 
 const profileHref = (id) => `../profile/?u=${encodeURIComponent(id)}`;
 
@@ -49,7 +52,7 @@ const avatar = (r, size = "") => {
   // Cartoon avatar from the learner's id (photos are not shared on the leaderboard).
   const a = h("span", `lbp-avatar lbp-avatar-img ${size}`);
   const img = document.createElement("img");
-  img.src = cartoonAvatarURL(r.id);
+  img.src = cartoonAvatarURL(r.id, avatars.get(r.id));
   img.alt = "";
   img.decoding = "async";
   a.append(img);
@@ -234,6 +237,7 @@ onAuthStateChanged(getAuth(app), (user) => {
   if (!user) return;
   me = user.uid;
   if (unsub) return;
+  loadAllAvatars(db).then((m) => { avatars = m; if (rows.length) renderAll(); });
   unsub = onSnapshot(query(collection(db, "leaderboard"), orderBy("points", "desc"), limit(200)), (snap) => {
     rows = snap.docs.map((d) => {
       const x = d.data();

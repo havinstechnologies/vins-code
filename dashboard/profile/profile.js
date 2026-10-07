@@ -7,6 +7,8 @@ import {
   getFirestore, collection, doc, getDoc, getDocs, query, orderBy, limit,
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { avatarImg, cartoonAvatarURL } from "../../shared/avatar.js";
+import { loadAvatar, saveAvatar } from "../../shared/avatar-store.js";
+import { openAvatarEditor } from "./avatar-editor.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
@@ -52,15 +54,33 @@ const norm = (id, x = {}) => ({
   lastSeen: toDate(x.lastSeen),
 });
 
-function render({ person, board, isMe, meRow, user, priv }) {
+function render({ person, board, isMe, meRow, user, priv, avatar = null, db = null }) {
   const pf = $("pf");
   pf.dataset.state = "ready";
   document.title = `${isMe ? "Your profile" : person.name} — Code Init`;
 
   // Hero
-  const url = cartoonAvatarURL(person.id);
-  pf.style.setProperty("--pf-cover", `url("${url}")`);
-  $("pf-avatar").replaceChildren(avatarImg({ seed: person.id, photoURL: isMe ? user.photoURL : null, name: person.name, size: 132, className: "pf-avatar" }));
+  const paintAvatar = (cfg) => {
+    pf.style.setProperty("--pf-cover", `url("${cartoonAvatarURL(person.id, cfg)}")`);
+    const img = avatarImg({ seed: person.id, config: cfg, photoURL: isMe ? user.photoURL : null, name: person.name, size: 132, className: "pf-avatar" });
+    $("pf-avatar").replaceChildren(img);
+    if (isMe) {
+      const edit = h("button", "pf-edit");
+      edit.type = "button";
+      edit.setAttribute("aria-label", "Edit avatar");
+      edit.title = "Edit avatar";
+      edit.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>';
+      edit.addEventListener("click", openEditor);
+      $("pf-avatar").append(edit);
+    }
+  };
+  let current = avatar;
+  const openEditor = () => openAvatarEditor({
+    seed: person.id,
+    config: current,
+    onSave: async (cfg) => { current = db ? await saveAvatar(db, person.id, cfg) : cfg; paintAvatar(current); },
+  });
+  paintAvatar(current);
   if (person.lastSeen && Date.now() - person.lastSeen.getTime() < ONLINE_MS) $("pf-avatar").dataset.online = "true";
   $("pf-name").textContent = person.name;
   $("pf-status").textContent = ago(person.lastSeen);
@@ -73,6 +93,12 @@ function render({ person, board, isMe, meRow, user, priv }) {
     ? [["../python/", "Open Python"], ["../leaderboard/", "Leaderboard"]]
     : [["../profile/", "My profile"], ["../leaderboard/", "Leaderboard"]];
   $("pf-actions").replaceChildren(...actions.map(([href, t], i) => { const a = h("a", i ? "pf-btn" : "pf-btn pf-btn-primary", t); a.href = href; return a; }));
+  if (isMe) {
+    const b = h("button", "pf-btn pf-btn-edit", "✏️ Edit avatar");
+    b.type = "button";
+    b.addEventListener("click", openEditor);
+    $("pf-actions").prepend(b);
+  }
 
   // Stats
   const rate = person.tasksTotal ? Math.round((person.tasksDone / person.tasksTotal) * 100) : 0;
@@ -191,7 +217,8 @@ onAuthStateChanged(getAuth(app), async (user) => {
       if (!person) person = { ...norm(user.uid, { name: profile.name || user.displayName || user.email?.split("@")[0], currentStreak: profile.currentStreak, longestStreak: profile.longestStreak }), rank: 0 };
     }
     if (!person) { notFound(); return; }
-    render({ person, board, isMe, meRow, user, priv });
+    const avatar = await loadAvatar(db, target);
+    render({ person, board, isMe, meRow, user, priv, avatar, db });
   } catch (error) {
     console.error(error);
     $("pf").dataset.state = "ready";
