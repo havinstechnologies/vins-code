@@ -15,3 +15,5 @@ build.mjs
 .wrangler
 workers
 workers/**
+.github
+.github/**
