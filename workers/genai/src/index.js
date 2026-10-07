@@ -157,12 +157,19 @@ async function callGemini(env, { model, system, messages }, fetcher) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const body = {
     contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
-    generationConfig: { maxOutputTokens: MAX_OUTPUT_TOKENS, temperature: 0.8 },
+    // Low thinking keeps answers fast and stops thinking from using up the output budget.
+    generationConfig: { maxOutputTokens: MAX_OUTPUT_TOKENS, temperature: 0.8, thinkingConfig: { thinkingLevel: "low" } },
   };
   if (system) body.systemInstruction = { parts: [{ text: system }] };
-  const res = await fetcher(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body: JSON.stringify(body) });
+  const send = () => fetcher(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body: JSON.stringify(body) });
+  let res = await send();
+  if (res.status === 503 || res.status === 500) { await new Promise((r) => setTimeout(r, 800)); res = await send(); }   // "high demand": retry once
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) return { error: res.status === 429 ? "Gemini is busy or the free quota is used up. Try again later." : "Gemini could not answer right now.", status: res.status === 429 ? 429 : 502 };
+  if (!res.ok) {
+    if (res.status === 429) return { error: "Gemini's free quota is used up for now. Try again later or switch to the other Gemini model.", status: 429 };
+    if (res.status === 503) return { error: "Gemini is very busy right now. Try again in a moment or switch model.", status: 503 };
+    return { error: "Gemini could not answer right now.", status: 502 };
+  }
   const cand = data.candidates?.[0];
   const text = (cand?.content?.parts || []).map((p) => p.text || "").join("").trim();
   if (!text) return { error: cand?.finishReason === "SAFETY" ? "Gemini declined to answer that." : "Gemini returned an empty answer.", status: 502 };

@@ -23,7 +23,8 @@ const fetcher = async (url, init = {}) => {
   if (url.includes("googleapis.com/service_accounts")) return new Response(JSON.stringify({ keys: [jwk] }), { headers: { "cache-control": "max-age=3600" } });
   if (url.includes("generativelanguage.googleapis.com")) {
     const body = JSON.parse(init.body);
-    if (body.contents.at(-1).parts[0].text === "boom") return new Response("{}", { status: 500 });
+    if (body.contents.at(-1).parts[0].text === "boom") return new Response("{}", { status: 400 });
+    if (body.contents.at(-1).parts[0].text === "busy") { globalThis.busyHits = (globalThis.busyHits || 0) + 1; if (globalThis.busyHits === 1) return new Response("{}", { status: 503 }); }
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: `gemini says hi (${body.contents.length} turns)` }] } }], usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 4 } }));
   }
   if (url === "https://api.x.ai/v1/models") return new Response("{}", { status: init.headers.Authorization === "Bearer xai-goodkey-1234567890abcd" ? 200 : 401 });
@@ -75,6 +76,8 @@ await t("gemini chat works + counts quota", async () => {
   assert.ok(!g.url.includes("key="), "key must not be in URL");
 });
 await t("gemini provider error not counted", async () => { const r = await run(req("/chat", { body: msg("boom"), tok: await token() })); assert.equal(r.status, 502); const m = await run(req("/models", { method: "GET", tok: await token() })); assert.equal(m.data.providers.gemini.left, 1); });
+await t("gemini busy is retried once", async () => { const r = await run(req("/chat", { body: msg("busy"), tok: await token({ sub: "retry" }) })); assert.equal(r.status, 200); assert.equal(globalThis.busyHits, 2, "one busy reply, then one retry"); });
+await t("gemini sends low thinking level", async () => { const g = calls.findLast((c) => c.url.includes("generativelanguage")); assert.equal(JSON.parse(g.init.body).generationConfig.thinkingConfig.thinkingLevel, "low"); });
 await t("gemini daily limit enforced", async () => {
   assert.equal((await run(req("/chat", { body: msg(), tok: await token() }))).status, 200);
   const r = await run(req("/chat", { body: msg(), tok: await token() })); assert.equal(r.status, 429); assert.match(r.data.error, /used all 2/);
