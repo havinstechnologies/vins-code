@@ -1945,3 +1945,8 @@ html body .profile-trigger .user-avatar { transform: none !important; }
 .gx-history-del:hover { border-color: rgba(255,107,107,.4); color: #ff9b9b; }
 .gx-history-note { margin: 0; color: #6f655d; font-size: .64rem; text-align: center; }
 @media (max-width: 860px) { .gx-saved { display: none; } }
+
+/* Full width: every dashboard page uses the whole screen (small side padding only) */
+.app-shell .container { width: calc(100% - 48px) !important; max-width: none !important; }
+.gx-body { width: 100% !important; }
+@media (max-width: 600px) { .app-shell .container { width: calc(100% - 24px) !important; } }
