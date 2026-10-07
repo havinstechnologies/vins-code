@@ -28,9 +28,16 @@ const fetcher = async (url, init = {}) => {
     if (url.includes("gemma-")) return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "secret reasoning", thought: true }, { text: "gemma answer" }] } }] }));
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: `gemini says hi (${body.contents.length} turns)` }] } }], usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 4 } }));
   }
-  if (url === "https://api.x.ai/v1/models") return new Response("{}", { status: init.headers.Authorization === "Bearer xai-goodkey-1234567890abcd" ? 200 : 401 });
+  const GOOD = ["Bearer xai-goodkey-1234567890abcd", "Bearer xai-nocredit-1234567890abcd", "Bearer xai-xaidown-1234567890abcd"];
+  // Real xAI answers 400 "Incorrect API key provided" for wrong keys.
+  const badKey = () => new Response(JSON.stringify({ code: "invalid-argument", error: "Incorrect API key provided. You can obtain an API key from https://console.x.ai." }), { status: 400 });
+  if (url === "https://api.x.ai/v1/models") return GOOD.includes(init.headers.Authorization) ? new Response("{}") : badKey();
   if (url === "https://api.x.ai/v1/chat/completions") {
-    if (init.headers.Authorization !== "Bearer xai-goodkey-1234567890abcd") return new Response("{}", { status: 401 });
+    globalThis.lastGrokBody = JSON.parse(init.body);
+    if (init.headers.Authorization === "Bearer xai-nocredit-1234567890abcd") return new Response(JSON.stringify({ code: "permission-denied", error: "Your team has run out of credits. Add credits in the xAI console." }), { status: 403 });
+    if (init.headers.Authorization === "Bearer xai-xaidown-1234567890abcd") return new Response("oops", { status: 503 });
+    if (init.headers.Authorization === "Bearer xai-revoked-1234567890abcd") return badKey();
+    if (!GOOD.includes(init.headers.Authorization)) return badKey();
     return new Response(JSON.stringify({ choices: [{ message: { content: "grok says hi" } }], usage: { prompt_tokens: 3, completion_tokens: 3 } }));
   }
   throw new Error("unexpected fetch " + url);
@@ -105,11 +112,23 @@ const grokChat = () => ({ body: { provider: "grok", messages: [{ role: "user", c
 const setKey = async (key, sub = "alice") => run(req("/grok-key", { body: { key }, tok: await token({ sub }) }));
 await t("grok without saved key -> 400 needsKey", async () => { const r = await run(req("/chat", { ...grokChat(), tok: await token() })); assert.equal(r.status, 400); assert.equal(r.data.needsKey, true); });
 await t("saving an invalid-looking key -> 400", async () => assert.equal((await setKey("short")).status, 400));
-await t("saving a key xAI rejects -> 400", async () => { const r = await setKey("xai-badkey-1234567890abcdef"); assert.equal(r.status, 400); assert.match(r.data.error, /rejected/); });
+await t("saving a key xAI rejects (real 400) -> not saved, shows xAI reason", async () => { const r = await setKey("xai-badkey-1234567890abcdef"); assert.equal(r.status, 400); assert.match(r.data.error, /Incorrect API key/); assert.ok(!kv.has("gk:alice")); });
 await t("save good key returns only last4", async () => { const r = await setKey("xai-goodkey-1234567890abcd"); assert.equal(r.status, 200); assert.deepEqual(r.data, { hasKey: true, last4: "abcd" }); });
 await t("key encrypted at rest (not plain in KV)", async () => { const v = kv.get("gk:alice"); assert.ok(v); assert.ok(!v.includes("goodkey")); });
 await t("/models shows hasKey + last4, never the key", async () => { const r = await run(req("/models", { method: "GET", tok: await token() })); assert.equal(r.data.providers.grok.hasKey, true); assert.equal(r.data.providers.grok.last4, "abcd"); assert.ok(!JSON.stringify(r.data).includes("goodkey")); });
 await t("grok chat uses saved key (any device)", async () => { const r = await run(req("/chat", { ...grokChat(), tok: await token() })); assert.equal(r.status, 200); assert.equal(r.data.text, "grok says hi"); });
+await t("grok uses max_completion_tokens (not deprecated max_tokens)", async () => { assert.equal(globalThis.lastGrokBody.max_completion_tokens, 1024); assert.equal(globalThis.lastGrokBody.max_tokens, undefined); });
+await t("grok out of credits -> clear xAI message, key kept", async () => {
+  kv.set("gk:cred", kv.get("gk:alice")); await setKey("xai-nocredit-1234567890abcd", "cred");
+  const r = await run(req("/chat", { ...grokChat(), tok: await token({ sub: "cred" }) })); assert.match(r.data.error, /run out of credits/); assert.ok(!r.data.error.includes("nocredit"));
+});
+await t("grok xAI down -> friendly 502", async () => { await setKey("xai-xaidown-1234567890abcd", "down"); const r = await run(req("/chat", { ...grokChat(), tok: await token({ sub: "down" }) })); assert.equal(r.status, 502); assert.match(r.data.error, /having problems/); });
+await t("revoked key at chat time -> needsKey and key removed", async () => {
+  await setKey("xai-goodkey-1234567890abcd", "rev");
+  const { saveGrokKey } = await import("./src/index.js"); await saveGrokKey(env, "rev", "xai-revoked-1234567890abcd");
+  const r = await run(req("/chat", { ...grokChat(), tok: await token({ sub: "rev" }) }));
+  assert.equal(r.status, 401); assert.equal(r.data.needsKey, true); assert.match(r.data.error, /Incorrect API key/); assert.ok(!kv.has("gk:rev"));
+});
 await t("other account cannot use alice's key", async () => { const r = await run(req("/chat", { ...grokChat(), tok: await token({ sub: "bob" }) })); assert.equal(r.status, 400); });
 await t("ciphertext bound to uid (copy to bob fails)", async () => { kv.set("gk:bob", kv.get("gk:alice")); await assert.rejects(loadGrokKey(env, "bob")); const r = await run(req("/chat", { ...grokChat(), tok: await token({ sub: "bob" }) })); assert.equal(r.status, 400); kv.delete("gk:bob"); });
 await t("grok does not use gemini quota", async () => assert.equal((await run(req("/chat", { ...grokChat(), tok: await token() }))).status, 200));

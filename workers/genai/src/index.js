@@ -153,13 +153,22 @@ const grokInfo = async (env, uid) => {
   if (!raw) return { hasKey: false };
   try { return { hasKey: true, last4: JSON.parse(raw).last4 }; } catch { return { hasKey: false }; }
 };
+// xAI's own error text, made safe to show (short, single line, no key echoed back).
+const xaiError = (data, key) => String(data?.error?.message || data?.error || data?.message || "").replace(/\s+/g, " ").replace(key || "\u0000", "…").slice(0, 200);
+const isBadKey = (status, msg) => status === 401 || status === 403 || /api key|credential|unauthori[sz]ed|permission/i.test(msg);
+
 // Ask xAI whether the key works before saving it (no tokens used).
+// xAI answers 400 "Incorrect API key provided" for wrong keys, so any 4xx means "do not save".
 async function checkGrokKey(key, fetcher) {
   try {
     const res = await fetcher("https://api.x.ai/v1/models", { headers: { Authorization: `Bearer ${key}` } });
-    if (res.status === 401 || res.status === 403) return false;
-    return true;   // other errors (e.g. xAI down): accept and let chat report problems
-  } catch { return true; }
+    if (res.ok) return { ok: true };
+    if (res.status >= 400 && res.status < 500) {
+      const msg = xaiError(await res.json().catch(() => ({})), key);
+      return { ok: false, error: msg ? `xAI rejected this key: ${msg}` : "xAI rejected this key. Check it at console.x.ai." };
+    }
+    return { ok: true };   // xAI down (5xx): accept and let chat report problems
+  } catch { return { ok: true }; }
 }
 
 // ---------- providers ----------
@@ -194,12 +203,17 @@ async function callGrok(grokKey, { model, system, messages, temperature, maxToke
   const res = await fetcher("https://api.x.ai/v1/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${grokKey}` },
-    body: JSON.stringify({ model, messages: msgs, max_tokens: maxTokens, temperature }),
+    // max_completion_tokens replaces the deprecated max_tokens (it only counts visible output, not reasoning).
+    body: JSON.stringify({ model, messages: msgs, max_completion_tokens: maxTokens, temperature }),
   });
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401 || res.status === 403) return { error: "Your Grok API key was rejected. Check it in Settings.", status: 401 };
-  if (res.status === 429) return { error: "Grok rate limit reached on your xAI account. Try again later.", status: 429 };
-  if (!res.ok) return { error: "Grok could not answer right now.", status: 502 };
+  if (!res.ok) {
+    const msg = xaiError(data, grokKey);
+    if (isBadKey(res.status, msg)) return { error: `Your saved Grok key was rejected by xAI${msg ? ` (${msg})` : ""}. Add a new key in Settings.`, status: 401, badKey: true };
+    if (res.status === 429) return { error: `Grok limit reached on your xAI account${msg ? `: ${msg}` : ""}. Try again later.`, status: 429 };
+    if (res.status >= 400 && res.status < 500) return { error: `Grok refused the request${msg ? `: ${msg}` : "."}`, status: 400 };
+    return { error: "Grok (xAI) is having problems right now. Try again in a moment.", status: 502 };
+  }
   const text = (data.choices?.[0]?.message?.content || "").trim();
   if (!text) return { error: "Grok returned an empty answer.", status: 502 };
   return { text, truncated: data.choices?.[0]?.finish_reason === "length", usage: data.usage ? { input: data.usage.prompt_tokens, output: data.usage.completion_tokens } : undefined };
@@ -243,7 +257,8 @@ export async function handle(request, env, fetcher = fetch) {
     try { b = await request.json(); } catch { return reply({ error: "Invalid JSON." }, 400); }
     const key = typeof b?.key === "string" ? b.key.trim() : "";
     if (!GROK_KEY_RE.test(key)) return reply({ error: "That doesn't look like an xAI API key." }, 400);
-    if (!(await checkGrokKey(key, fetcher))) return reply({ error: "xAI rejected this key. Check it at console.x.ai." }, 400);
+    const check = await checkGrokKey(key, fetcher);
+    if (!check.ok) return reply({ error: check.error }, 400);
     try { await saveGrokKey(env, user.uid, key); } catch { return reply({ error: "Saving keys is not set up yet." }, 503); }
     return reply({ hasKey: true, last4: key.slice(-4) });
   }
@@ -274,6 +289,10 @@ export async function handle(request, env, fetcher = fetch) {
   try { saved = await loadGrokKey(env, user.uid); } catch { saved = null; }
   if (!saved) return reply({ error: "Add your Grok (xAI) API key in Settings to use Grok.", needsKey: true }, 400);
   const out = await callGrok(saved.key, input, fetcher);
+  if (out.badKey) {   // stop using a key xAI no longer accepts
+    await env.QUOTA.delete(`gk:${user.uid}`);
+    return reply({ error: out.error, needsKey: true }, 401);
+  }
   if (out.error) return reply({ error: out.error }, out.status);
   return reply({ provider: "grok", model: input.model, text: out.text, truncated: out.truncated, usage: out.usage });
 }
