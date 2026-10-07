@@ -1954,3 +1954,5 @@ html body .profile-trigger .user-avatar { transform: none !important; }
 /* Pages opened from Practice (Jupyter, Colab, Python, Gen AI): hide the top menu; "← Practice" goes back */
 body.lab-page .workspace-top-nav { display: none !important; }
 body.lab-page .header-bar { justify-content: space-between; }
+/* Pages opened from Practice: hide the whole top header (logo, menu, profile) */
+body.lab-page #app-header { display: none !important; }
