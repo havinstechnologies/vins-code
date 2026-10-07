@@ -26,7 +26,8 @@ const MODELS = {
 const MAX_MESSAGES = 40;
 const MAX_CHARS = 8000;          // per message
 const MAX_TOTAL_CHARS = 60000;   // whole conversation
-const MAX_OUTPUT_TOKENS = 1024;
+const MAX_OUTPUT_TOKENS = 1024;   // default
+const OUTPUT_TOKENS = [256, 512, 1024, 2048];
 
 // ---------- helpers ----------
 const json = (body, status = 200, headers = {}) =>
@@ -92,6 +93,8 @@ export function validateChat(body) {
   const model = body.model ?? MODELS[body.provider].default;
   if (!MODELS[body.provider].allowed.includes(model)) return "Unknown model.";
   if (body.system !== undefined && (typeof body.system !== "string" || body.system.length > 4000)) return "System prompt is too long.";
+  if (body.temperature !== undefined && !(typeof body.temperature === "number" && body.temperature >= 0 && body.temperature <= 1.5)) return "Creativity must be between 0 and 1.5.";
+  if (body.maxTokens !== undefined && !OUTPUT_TOKENS.includes(body.maxTokens)) return "Unknown answer length.";
   if (!Array.isArray(body.messages) || !body.messages.length || body.messages.length > MAX_MESSAGES) return `Send 1 to ${MAX_MESSAGES} messages.`;
   let total = 0;
   for (const m of body.messages) {
@@ -153,12 +156,12 @@ async function checkGrokKey(key, fetcher) {
 }
 
 // ---------- providers ----------
-async function callGemini(env, { model, system, messages }, fetcher) {
+async function callGemini(env, { model, system, messages, temperature, maxTokens }, fetcher) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const body = {
     contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
     // Low thinking keeps answers fast and stops thinking from using up the output budget.
-    generationConfig: { maxOutputTokens: MAX_OUTPUT_TOKENS, temperature: 0.8, thinkingConfig: { thinkingLevel: "low" } },
+    generationConfig: { maxOutputTokens: maxTokens, temperature, thinkingConfig: { thinkingLevel: "low" } },
   };
   if (system) body.systemInstruction = { parts: [{ text: system }] };
   const send = () => fetcher(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body: JSON.stringify(body) });
@@ -173,15 +176,15 @@ async function callGemini(env, { model, system, messages }, fetcher) {
   const cand = data.candidates?.[0];
   const text = (cand?.content?.parts || []).map((p) => p.text || "").join("").trim();
   if (!text) return { error: cand?.finishReason === "SAFETY" ? "Gemini declined to answer that." : "Gemini returned an empty answer.", status: 502 };
-  return { text, usage: data.usageMetadata ? { input: data.usageMetadata.promptTokenCount, output: data.usageMetadata.candidatesTokenCount } : undefined };
+  return { text, truncated: cand?.finishReason === "MAX_TOKENS", usage: data.usageMetadata ? { input: data.usageMetadata.promptTokenCount, output: data.usageMetadata.candidatesTokenCount } : undefined };
 }
 
-async function callGrok(grokKey, { model, system, messages }, fetcher) {
+async function callGrok(grokKey, { model, system, messages, temperature, maxTokens }, fetcher) {
   const msgs = system ? [{ role: "system", content: system }, ...messages] : messages;
   const res = await fetcher("https://api.x.ai/v1/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${grokKey}` },
-    body: JSON.stringify({ model, messages: msgs, max_tokens: MAX_OUTPUT_TOKENS, temperature: 0.8 }),
+    body: JSON.stringify({ model, messages: msgs, max_tokens: maxTokens, temperature }),
   });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 || res.status === 403) return { error: "Your Grok API key was rejected. Check it in Settings.", status: 401 };
@@ -189,7 +192,7 @@ async function callGrok(grokKey, { model, system, messages }, fetcher) {
   if (!res.ok) return { error: "Grok could not answer right now.", status: 502 };
   const text = (data.choices?.[0]?.message?.content || "").trim();
   if (!text) return { error: "Grok returned an empty answer.", status: 502 };
-  return { text, usage: data.usage ? { input: data.usage.prompt_tokens, output: data.usage.completion_tokens } : undefined };
+  return { text, truncated: data.choices?.[0]?.finish_reason === "length", usage: data.usage ? { input: data.usage.prompt_tokens, output: data.usage.completion_tokens } : undefined };
 }
 
 // ---------- handler ----------
@@ -242,7 +245,10 @@ export async function handle(request, env, fetcher = fetch) {
   try { body = await request.json(); } catch { return reply({ error: "Invalid JSON." }, 400); }
   const problem = validateChat(body);
   if (problem) return reply({ error: problem }, 400);
-  const input = { model: body.model ?? MODELS[body.provider].default, system: body.system, messages: body.messages };
+  const input = {
+    model: body.model ?? MODELS[body.provider].default, system: body.system, messages: body.messages,
+    temperature: body.temperature ?? 0.8, maxTokens: body.maxTokens ?? MAX_OUTPUT_TOKENS,
+  };
 
   if (body.provider === "gemini") {
     if (!env.GEMINI_API_KEY) return reply({ error: "Gemini is not set up yet. Ask the admin to add the Gemini API key." }, 503);
@@ -251,7 +257,7 @@ export async function handle(request, env, fetcher = fetch) {
     const out = await callGemini(env, input, fetcher);
     if (out.error) return reply({ error: out.error }, out.status);
     await spend(env, q);
-    return reply({ provider: "gemini", model: input.model, text: out.text, usage: out.usage, left: q.left - 1 });
+    return reply({ provider: "gemini", model: input.model, text: out.text, truncated: out.truncated, usage: out.usage, left: q.left - 1 });
   }
 
   let saved = null;
@@ -259,7 +265,7 @@ export async function handle(request, env, fetcher = fetch) {
   if (!saved) return reply({ error: "Add your Grok (xAI) API key in Settings to use Grok.", needsKey: true }, 400);
   const out = await callGrok(saved.key, input, fetcher);
   if (out.error) return reply({ error: out.error }, out.status);
-  return reply({ provider: "grok", model: input.model, text: out.text, usage: out.usage });
+  return reply({ provider: "grok", model: input.model, text: out.text, truncated: out.truncated, usage: out.usage });
 }
 
 export default {

@@ -1902,3 +1902,25 @@ html body .profile-trigger .user-avatar { transform: none !important; }
 .gx-key-msg { color: #8fdcb6; font-size: .68rem; font-weight: 600; }
 .gx-key-msg[data-bad="true"] { color: #ff9b9b; }
 #gx-grok-forget[hidden] { display: none; }
+
+/* Gen AI: controls, answer actions, voice, tasks */
+.gx-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 0 2px; border-bottom: 1px solid rgba(255,255,255,.05); }
+.gx-ctl { display: inline-flex; align-items: center; gap: 7px; color: #8f8378; font: 700 .64rem ui-sans-serif, system-ui, sans-serif; }
+.gx-controls[data-mode="dialogue"] .gx-ctl-persona, .gx-controls[data-mode="tasks"] .gx-ctl-persona { display: none; }
+.gx-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.gx-stats { color: #6f655d; font: 650 .6rem ui-monospace, SFMono-Regular, Menlo, monospace; }
+.gx-stats-warn { color: #ffb45e; }
+.gx-mic { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 40px; border: 1px solid rgba(255,255,255,.12); border-radius: 11px; color: #b8aca1; background: transparent; cursor: pointer; }
+.gx-mic[hidden] { display: none; }
+.gx-mic:hover { color: #fff; border-color: rgba(255,255,255,.3); }
+.gx-mic[aria-pressed="true"] { color: #fff; border-color: #ef4444; background: rgba(239,68,68,.18); box-shadow: 0 0 0 0 rgba(239,68,68,.6); animation: gx-rec 1.4s infinite; }
+@keyframes gx-rec { 70% { box-shadow: 0 0 0 8px rgba(239,68,68,0); } 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); } }
+.gx-tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; padding-top: 12px; }
+.gx-task { display: grid; gap: 3px; padding: 11px 12px; border: 1px solid rgba(255,255,255,.08); border-radius: 13px; color: #d9cec3; background: #0e0a08; text-align: left; cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
+.gx-task:hover { border-color: rgba(255,255,255,.22); }
+.gx-task[aria-checked="true"] { border-color: #53e69d; background: rgba(83,230,157,.08); }
+.gx-task-icon { font-size: 1.15rem; line-height: 1; }
+.gx-task strong { color: #fff6eb; font-size: .78rem; }
+.gx-task small { color: #7f746b; font-size: .6rem; line-height: 1.35; }
+.gx-task-opts label[hidden] { display: none; }
+@media (max-width: 860px) { .gx-ctl { font-size: .6rem; } .gx-tasks { grid-template-columns: repeat(2, 1fr); } }

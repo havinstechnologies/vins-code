@@ -40,6 +40,7 @@
             <button type="button" role="tab" data-mode="chat" aria-selected="true">💬 Chat</button>
             <button type="button" role="tab" data-mode="compare" aria-selected="false">⚖️ Compare</button>
             <button type="button" role="tab" data-mode="dialogue" aria-selected="false">🤖↔🤖 AI dialogue</button>
+            <button type="button" role="tab" data-mode="tasks" aria-selected="false">🧰 Tasks</button>
           </div>
           <div class="lab-tools">
             <span class="gx-quota" id="gx-quota" title="Gemini messages left today"></span>
@@ -49,6 +50,13 @@
         </div>
 
         <div class="gx-body">
+          <div class="gx-controls" id="gx-controls">
+            <label class="gx-ctl gx-ctl-persona">🎭 Persona <select id="gx-persona"></select></label>
+            <label class="gx-ctl">🎛️ Creativity <select id="gx-temp"><option value="0.2">Precise</option><option value="0.8" selected>Balanced</option><option value="1.2">Creative</option></select></label>
+            <label class="gx-ctl">📏 Length <select id="gx-len"><option value="256">Short</option><option value="1024" selected>Medium</option><option value="2048">Long</option></select></label>
+            <span class="gx-spacer"></span>
+            <button type="button" class="lab-tool" id="gx-export" title="Download this conversation as a Markdown file">⬇️ Export</button>
+          </div>
           <!-- Chat: one model -->
           <section class="gx-panel" data-panel="chat">
             <div class="gx-pick">
@@ -76,9 +84,23 @@
             <div class="gx-log" id="gx-dlg-log" role="log" aria-live="polite"></div>
           </section>
 
+          <!-- Tasks: ready-made tools -->
+          <section class="gx-panel" data-panel="tasks" hidden>
+            <div class="gx-tasks" id="gx-tasks" role="radiogroup" aria-label="Task"></div>
+            <div class="gx-pick gx-task-opts">
+              <label>Model <select id="gx-task-model"></select></label>
+              <label id="gx-task-lang-wrap" hidden>Language <select id="gx-task-lang"><option>Hindi</option><option>Telugu</option><option>Tamil</option><option>Kannada</option><option>Malayalam</option><option>Marathi</option><option>Bengali</option><option selected>English</option><option>Spanish</option><option>French</option><option>German</option><option>Japanese</option><option>Arabic</option></select></label>
+              <label id="gx-task-count-wrap" hidden>Questions <select id="gx-task-count"><option>3</option><option selected>5</option><option>10</option></select></label>
+            </div>
+            <div class="gx-log" id="gx-task-log" role="log" aria-live="polite"></div>
+          </section>
+
           <form class="gx-input" id="gx-form">
             <label class="visually-hidden" for="gx-text">Message</label>
             <textarea id="gx-text" rows="1" maxlength="8000" placeholder="Message Gemini…" autocomplete="off"></textarea>
+            <button type="button" class="gx-mic" id="gx-mic" aria-label="Speak your message" aria-pressed="false" title="Speak (uses your browser's speech recognition)" hidden>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+            </button>
             <button type="submit" class="gx-send" id="gx-send" aria-label="Send">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </button>

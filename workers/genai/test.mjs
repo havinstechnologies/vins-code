@@ -65,6 +65,8 @@ await t("validation: bad provider", async () => assert.match(validateChat({ prov
 await t("validation: bad model", async () => assert.match(validateChat({ provider: "gemini", model: "gpt-9", messages: [{ role: "user", content: "x" }] }), /model/));
 await t("validation: last must be user", async () => assert.match(validateChat({ provider: "gemini", messages: [{ role: "assistant", content: "x" }] }), /last/));
 await t("validation: system role not allowed in messages", async () => assert.ok(validateChat({ provider: "gemini", messages: [{ role: "system", content: "x" }] })));
+await t("validation: temperature range", async () => { assert.ok(validateChat({ provider: "gemini", temperature: 2, messages: [{ role: "user", content: "x" }] })); assert.ok(validateChat({ provider: "gemini", temperature: "hot", messages: [{ role: "user", content: "x" }] })); assert.equal(validateChat({ provider: "gemini", temperature: 0.2, messages: [{ role: "user", content: "x" }] }), null); });
+await t("validation: maxTokens allowed values", async () => { assert.ok(validateChat({ provider: "gemini", maxTokens: 99999, messages: [{ role: "user", content: "x" }] })); assert.equal(validateChat({ provider: "gemini", maxTokens: 2048, messages: [{ role: "user", content: "x" }] }), null); });
 await t("validation: too long", async () => assert.ok(validateChat({ provider: "gemini", messages: [{ role: "user", content: "x".repeat(8001) }] })));
 
 await t("models lists quota", async () => { const r = await run(req("/models", { method: "GET", tok: await token() })); assert.equal(r.status, 200); assert.equal(r.data.providers.gemini.left, 2); assert.equal(r.data.providers.grok.hasKey, false); });
@@ -78,6 +80,11 @@ await t("gemini chat works + counts quota", async () => {
 await t("gemini provider error not counted", async () => { const r = await run(req("/chat", { body: msg("boom"), tok: await token() })); assert.equal(r.status, 502); const m = await run(req("/models", { method: "GET", tok: await token() })); assert.equal(m.data.providers.gemini.left, 1); });
 await t("gemini busy is retried once", async () => { const r = await run(req("/chat", { body: msg("busy"), tok: await token({ sub: "retry" }) })); assert.equal(r.status, 200); assert.equal(globalThis.busyHits, 2, "one busy reply, then one retry"); });
 await t("gemini sends low thinking level", async () => { const g = calls.findLast((c) => c.url.includes("generativelanguage")); assert.equal(JSON.parse(g.init.body).generationConfig.thinkingConfig.thinkingLevel, "low"); });
+await t("temperature + maxTokens forwarded to gemini", async () => {
+  const r = await run(req("/chat", { body: { ...msg("t"), temperature: 0.1, maxTokens: 256 }, tok: await token({ sub: "temp" }) })); assert.equal(r.status, 200);
+  const g = JSON.parse(calls.findLast((c) => c.url.includes("generativelanguage")).init.body).generationConfig; assert.equal(g.temperature, 0.1); assert.equal(g.maxOutputTokens, 256);
+});
+await t("defaults when not given", async () => { await run(req("/chat", { body: msg("d"), tok: await token({ sub: "temp2" }) })); const g = JSON.parse(calls.findLast((c) => c.url.includes("generativelanguage")).init.body).generationConfig; assert.equal(g.temperature, 0.8); assert.equal(g.maxOutputTokens, 1024); });
 await t("gemini daily limit enforced", async () => {
   assert.equal((await run(req("/chat", { body: msg(), tok: await token() }))).status, 200);
   const r = await run(req("/chat", { body: msg(), tok: await token() })); assert.equal(r.status, 429); assert.match(r.data.error, /used all 2/);
