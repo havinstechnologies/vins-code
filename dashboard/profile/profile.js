@@ -100,23 +100,6 @@ function render({ person, board, isMe, meRow, user, priv, avatar = null, db = nu
     $("pf-actions").prepend(b);
   }
 
-  // Stats
-  const rate = person.tasksTotal ? Math.round((person.tasksDone / person.tasksTotal) * 100) : 0;
-  const stats = [
-    ["Points", fmt(person.points), "#ffb000", ""],
-    ["Rank", person.rank ? `#${person.rank}` : "—", "#f472b6", `of ${board.length}`],
-    ["Current streak", `${person.currentStreak}d`, "#ff7a45", "days in a row"],
-    ["Best streak", `${person.longestStreak}d`, "#a78bfa", "longest run"],
-    ["Tasks done", fmt(person.tasksDone), "#53e69d", `${rate}% of ${person.tasksTotal}`],
-    ["Practice solved", fmt(person.practiceSolved), "#22d3ee", "problems"],
-  ];
-  $("pf-stats").replaceChildren(...stats.map(([l, v, c, sub]) => {
-    const d = h("div", "pf-stat");
-    d.style.setProperty("--c", c);
-    d.append(h("span", "pf-stat-label", l), h("strong", "pf-stat-value", v), h("small", "", sub));
-    return d;
-  }));
-
   // Level
   const lvl = Math.floor(person.points / LEVEL) + 1, into = person.points % LEVEL;
   $("pf-level-meta").textContent = `${LEVEL - into} pts to Level ${lvl + 1}`;
