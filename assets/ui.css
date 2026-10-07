@@ -170,8 +170,7 @@ button:hover > span[aria-hidden="true"]:last-child { transform: translateX(4px);
 .workspace-top-link:hover .workspace-top-icon,
 .workspace-top-link:focus-visible .workspace-top-icon,
 .workspace-top-link[aria-current="page"] .workspace-top-icon { color: #fff !important; }
-.workspace-top-icon svg { transition: transform var(--ui-dur) var(--ui-spring); }
-.workspace-top-link:hover .workspace-top-icon svg { transform: translateY(-1px) scale(1.12); }
+.workspace-top-icon svg { transition: none; }
 
 /* =====================================================================
    Buttons — every primary / secondary / small button on every page
@@ -237,8 +236,8 @@ button:hover > span[aria-hidden="true"]:last-child { transform: translateX(4px);
 }
 
 /* Profile avatar + hamburger */
-.profile-trigger { transition: transform 220ms var(--ui-spring), box-shadow 260ms var(--ui-ease); }
-.profile-trigger:hover { transform: scale(1.05); box-shadow: 0 0 0 3px rgba(255, 92, 0, .22); }
+.profile-trigger { transition: box-shadow 200ms var(--ui-ease); }
+.profile-trigger:hover { box-shadow: 0 0 0 3px rgba(255, 255, 255, .18); }
 .nav-toggle:hover { transform: scale(1.06); }
 
 /* =====================================================================

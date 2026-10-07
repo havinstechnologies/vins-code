@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Code Init authenticated AI engineering learning dashboard.">
+  <meta name="theme-color" content="#090705">
+  <link rel="icon" type="image/png" sizes="64x64" href="../../assets/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png">
+  <title>Tools — Code Init</title>
+  <link rel="stylesheet" href="../../dashboard/base.css">
+  <link rel="stylesheet" href="../../dashboard/dashboard.css">
+  <link rel="stylesheet" href="../../assets/ui.css">
+</head>
+<body data-auth="checking" data-page="tools">
+  <div class="auth-gate" role="status" aria-live="polite">
+    <div class="gate-content">
+      <img class="gate-logo" src="../../assets/code-init-logo.png" alt="Code Init">
+      <span class="gate-spinner" aria-hidden="true"></span>
+      <strong>Securing your workspace</strong>
+      <p id="auth-gate-message">Checking your CodeInit session before opening the dashboard.</p>
+      <a class="gate-login" href="../../login/">Return to login</a>
+    </div>
+  </div>
+
+  <a class="skip-link" href="#main-content">Skip to page content</a>
+
+  <div class="app-shell">
+    <header id="app-header"></header>
+
+    <p class="site-banner" id="site-banner" role="status" hidden></p>
+
+    <main id="main-content" tabindex="-1">
+      <div class="container">
+        <div class="page-head">
+          <span class="eyebrow">Tools</span>
+          <h1 class="page-title">Tools</h1>
+          <p>Everything you need to build: open a tool and start coding.</p>
+        </div>
+        <section class="tracks practice-path tools-grid" aria-label="Available tools">
+          <a class="track tool-card agent" href="../python/"><span class="tool-icon"><img src="../../assets/tools/python.svg" alt="" width="28" height="28"></span><h3>Python</h3><p>Your own Python environment, saved to your account: write, run and save scripts, files and packages.</p><div class="track-tags"><span>Editor</span><span>Packages</span><span>Charts</span></div><div class="track-footer"><span class="track-link">Open Python →</span><span class="path-status">Available</span></div></a>
+          <a class="track tool-card " href="../jupyter/"><span class="tool-icon"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#ff7a1a" stroke-width="1.8" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="2.6"/><ellipse cx="12" cy="18" rx="8" ry="2.6"/><circle cx="12" cy="12" r="2.2" fill="#ff7a1a"/></svg></span><h3>Jupyter</h3><p>JupyterLab notebooks in full screen: cells, markdown and step-by-step code.</p><div class="track-tags"><span>Notebooks</span><span>Cells</span><span>Kernels</span></div><div class="track-footer"><span class="track-link">Open Jupyter →</span><span class="path-status">Available</span></div></a>
+          <a class="track tool-card colab" href="../colab/"><span class="tool-icon"><svg viewBox="0 0 48 24" width="40" height="20" aria-hidden="true"><circle cx="13" cy="12" r="9" fill="none" stroke="#f9ab00" stroke-width="5"/><circle cx="35" cy="12" r="9" fill="none" stroke="#e8710a" stroke-width="5"/></svg></span><h3>Google Colab</h3><p>Cloud notebooks with free GPUs and Google Drive saving.</p><div class="track-tags"><span>Cloud</span><span>GPU</span><span>Drive</span></div><div class="track-footer"><span class="track-link">Open Colab →</span><span class="path-status">Available</span></div></a>
+        </section>
+        <h2 class="tools-sub">Coming soon</h2>
+        <section class="tools-soon" aria-label="Tools coming soon">
+          <article class="tool-mini" aria-disabled="true"><span class="tool-icon"><img src="../../assets/tools/genai.svg" alt="" width="28" height="28"></span><div><strong>Gen AI Playground</strong><small>Prompt models and compare outputs.</small></div><span class="path-status">Soon</span></article>
+          <article class="tool-mini" aria-disabled="true"><span class="tool-icon"><img src="../../assets/tools/langchain.svg" alt="" width="28" height="28"></span><div><strong>LangChain</strong><small>Build chains and agents.</small></div><span class="path-status">Soon</span></article>
+          <article class="tool-mini" aria-disabled="true"><span class="tool-icon"><img src="../../assets/tools/vector.svg" alt="" width="28" height="28"></span><div><strong>Vector DB</strong><small>Store and search embeddings.</small></div><span class="path-status">Soon</span></article>
+          <article class="tool-mini" aria-disabled="true"><span class="tool-icon"><img src="../../assets/tools/huggingface.svg" alt="" width="28" height="28"></span><div><strong>Hugging Face</strong><small>Explore open models and datasets.</small></div><span class="path-status">Soon</span></article>
+          <article class="tool-mini" aria-disabled="true"><span class="tool-icon"><img src="../../assets/tools/docker.svg" alt="" width="28" height="28"></span><div><strong>Docker</strong><small>Containers for your projects.</small></div><span class="path-status">Soon</span></article>
+          <article class="tool-mini" aria-disabled="true"><span class="tool-icon"><img src="../../assets/tools/kubernetes.svg" alt="" width="28" height="28"></span><div><strong>Kubernetes</strong><small>Deploy and scale containers.</small></div><span class="path-status">Soon</span></article>
+          <article class="tool-mini" aria-disabled="true"><span class="tool-icon"><img src="../../assets/tools/github.svg" alt="" width="28" height="28"></span><div><strong>GitHub</strong><small>Version control and collaboration.</small></div><span class="path-status">Soon</span></article>
+          <article class="tool-mini" aria-disabled="true"><span class="tool-icon"><img src="../../assets/tools/aws.svg" alt="" width="28" height="28"></span><div><strong>AWS</strong><small>Cloud services for AI apps.</small></div><span class="path-status">Soon</span></article>
+          <article class="tool-mini" aria-disabled="true"><span class="tool-icon"><img src="../../assets/tools/terraform.svg" alt="" width="28" height="28"></span><div><strong>Terraform</strong><small>Infrastructure as code.</small></div><span class="path-status">Soon</span></article>
+        </section>
+        <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
+      </div>
+    </main>
+
+    <footer><div class="container footer-inner"><span>Code Init — Learn. Build. Deploy. Innovate.</span><a href="../../">Return to main site</a></div></footer>
+  </div>
+
+  <script type="module" src="../../dashboard/dashboard.js"></script>
+  <script type="module" src="../../dashboard/avatar-nav.js"></script>
+</body>
+</html>

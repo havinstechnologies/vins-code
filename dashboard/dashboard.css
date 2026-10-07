@@ -1779,3 +1779,26 @@ html body .pf .pf-back:hover > span { transform: none !important; }
 .av-upload { position: relative; cursor: pointer; }
 .av-panels[data-mode="photo"] { opacity: .45; }
 .av-panels[data-mode="photo"]:hover { opacity: 1; }
+
+/* Header: profile picture and menu icons never move (hover or click) */
+html body .profile-trigger, html body .profile-trigger:hover, html body .profile-trigger:active,
+html body .workspace-top-link, html body .workspace-top-link:hover, html body .workspace-top-link:active,
+html body .workspace-top-link .workspace-top-icon, html body .workspace-top-link .workspace-top-icon svg,
+html body .profile-trigger .user-avatar { transform: none !important; }
+.profile-trigger:hover, .profile-trigger[aria-expanded="true"] { border-color: rgba(255,255,255,.35) !important; box-shadow: 0 0 0 4px rgba(255,255,255,.06) !important; }
+
+/* ---- Tools page (dashboard/tools/) ---- */
+.tool-card { color: inherit; text-decoration: none; cursor: pointer; }
+.tool-card h3 { margin-top: 18px !important; }
+.tool-icon { display: grid; place-items: center; width: 52px; height: 52px; border: 1px solid color-mix(in srgb, var(--track, #ff7200) 35%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--track, #ff7200) 10%, transparent); }
+.tool-icon img { display: block; width: 28px; height: 28px; }
+.tool-card:hover .track-link { text-decoration: underline; text-underline-offset: 4px; }
+.tools-sub { margin: 34px 0 12px; color: #e9ded4; font-size: .82rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.tools-soon { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-bottom: 30px; }
+.tool-mini { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid rgba(255,255,255,.07); border-radius: 14px; background: #0d0a08; opacity: .62; }
+.tool-mini .tool-icon { width: 42px; height: 42px; flex: 0 0 42px; border-color: rgba(255,255,255,.1); background: rgba(255,255,255,.03); }
+.tool-mini .tool-icon img { width: 22px; height: 22px; }
+.tool-mini div { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.tool-mini strong { color: #e9ded4; font-size: .78rem; }
+.tool-mini small { overflow: hidden; color: #7f746b; font-size: .66rem; text-overflow: ellipsis; white-space: nowrap; }
+.tool-mini .path-status { margin-left: 0; border-color: rgba(255,255,255,.14); color: var(--muted); }
