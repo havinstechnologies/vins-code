@@ -14,9 +14,25 @@ const firebaseConfig = {
 };
 const KEY_STORE = "ci-grok-key";   // old browser-only storage; moved to the account on first visit
 const SYS_STORE = "ci-genai-system";
-const LABEL = { "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite", "gemini-3.8-flash": "Gemini 3.8 Flash", "grok-4.7": "Grok 4.7" };
-// Each option is "provider:model".
-const OPTIONS = [["gemini", "gemini-3.5-flash-lite"], ["gemini", "gemini-3.8-flash"], ["grok", "grok-4.7"]];
+const LABEL = {
+  "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite", "gemini-3.8-flash": "Gemini 3.8 Flash", "gemini-3.7-flash": "Gemini 3.7 Flash",
+  "gemini-3.6-flash": "Gemini 3.6 Flash", "gemini-3.5-flash": "Gemini 3.5 Flash", "gemini-3.1-flash-lite": "Gemini 3.1 Flash-Lite",
+  "gemini-3-flash-preview": "Gemini 3 Flash (preview)", "gemma-4-31b-it": "Gemma 4 31B", "gemma-4-26b-a4b-it": "Gemma 4 26B MoE",
+  "grok-4.7": "Grok 4.7",
+};
+// Each option is [provider, model, group, short note]. Shown grouped in every model picker.
+const OPTIONS = [
+  ["gemini", "gemini-3.5-flash-lite", "Gemini", "fast · default"],
+  ["gemini", "gemini-3.8-flash", "Gemini", "newest · smartest"],
+  ["gemini", "gemini-3.7-flash", "Gemini", "strong at code"],
+  ["gemini", "gemini-3.6-flash", "Gemini", "balanced"],
+  ["gemini", "gemini-3.5-flash", "Gemini", "reliable"],
+  ["gemini", "gemini-3.1-flash-lite", "Gemini", "fastest"],
+  ["gemini", "gemini-3-flash-preview", "Gemini", "preview"],
+  ["gemini", "gemma-4-31b-it", "Gemma (open models)", "open 31B"],
+  ["gemini", "gemma-4-26b-a4b-it", "Gemma (open models)", "open MoE · quick"],
+  ["grok", "grok-4.7", "Grok (your xAI key)", "needs key"],
+];
 
 const PREF_STORE = "ci-genai-prefs";
 const PERSONAS = [
@@ -71,11 +87,15 @@ function md(text) {
 
 // ---------- UI helpers ----------
 const fillSelect = (sel, providers, value) => {
-  sel.replaceChildren(...OPTIONS.filter(([p]) => providers.includes(p)).map(([p, m]) => {
-    const o = h("option", "", LABEL[m] || m);
+  const groups = new Map();
+  for (const [p, m, g, note] of OPTIONS) {
+    if (!providers.includes(p)) continue;
+    if (!groups.has(g)) { const og = document.createElement("optgroup"); og.label = g; groups.set(g, og); }
+    const o = h("option", "", `${LABEL[m] || m}  —  ${note}`);
     o.value = `${p}:${m}`;
-    return o;
-  }));
+    groups.get(g).append(o);
+  }
+  sel.replaceChildren(...groups.values());
   if (value) sel.value = value;
 };
 const parse = (v) => { const [provider, model] = v.split(":"); return { provider, model }; };

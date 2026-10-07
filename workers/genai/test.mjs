@@ -25,6 +25,7 @@ const fetcher = async (url, init = {}) => {
     const body = JSON.parse(init.body);
     if (body.contents.at(-1).parts[0].text === "boom") return new Response("{}", { status: 400 });
     if (body.contents.at(-1).parts[0].text === "busy") { globalThis.busyHits = (globalThis.busyHits || 0) + 1; if (globalThis.busyHits === 1) return new Response("{}", { status: 503 }); }
+    if (url.includes("gemma-")) return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "secret reasoning", thought: true }, { text: "gemma answer" }] } }] }));
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: `gemini says hi (${body.contents.length} turns)` }] } }], usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 4 } }));
   }
   if (url === "https://api.x.ai/v1/models") return new Response("{}", { status: init.headers.Authorization === "Bearer xai-goodkey-1234567890abcd" ? 200 : 401 });
@@ -85,6 +86,13 @@ await t("temperature + maxTokens forwarded to gemini", async () => {
   const g = JSON.parse(calls.findLast((c) => c.url.includes("generativelanguage")).init.body).generationConfig; assert.equal(g.temperature, 0.1); assert.equal(g.maxOutputTokens, 256);
 });
 await t("defaults when not given", async () => { await run(req("/chat", { body: msg("d"), tok: await token({ sub: "temp2" }) })); const g = JSON.parse(calls.findLast((c) => c.url.includes("generativelanguage")).init.body).generationConfig; assert.equal(g.temperature, 0.8); assert.equal(g.maxOutputTokens, 1024); });
+await t("all listed gemini models accepted", async () => { for (const m of ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-3-flash-preview", "gemma-4-26b-a4b-it", "gemma-4-31b-it"]) assert.equal(validateChat({ provider: "gemini", model: m, messages: [{ role: "user", content: "x" }] }), null, m); });
+await t("pro / retired models rejected", async () => { for (const m of ["gemini-3.1-pro-preview", "gemini-2.5-flash"]) assert.ok(validateChat({ provider: "gemini", model: m, messages: [{ role: "user", content: "x" }] }), m); });
+await t("gemma: no thinking level, thought parts hidden", async () => {
+  const r = await run(req("/chat", { body: { ...msg("g"), model: "gemma-4-31b-it" }, tok: await token({ sub: "gemma" }) }));
+  assert.equal(r.status, 200); assert.equal(r.data.text, "gemma answer");
+  const g = JSON.parse(calls.findLast((c) => c.url.includes("gemma-")).init.body); assert.equal(g.generationConfig.thinkingConfig, undefined);
+});
 await t("gemini daily limit enforced", async () => {
   assert.equal((await run(req("/chat", { body: msg(), tok: await token() }))).status, 200);
   const r = await run(req("/chat", { body: msg(), tok: await token() })); assert.equal(r.status, 429); assert.match(r.data.error, /used all 2/);

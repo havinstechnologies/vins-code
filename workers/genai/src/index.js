@@ -20,7 +20,14 @@ const ALLOWED_ORIGINS = new Set([
   "https://codeinit-bf520.firebaseapp.com",
 ]);
 const MODELS = {
-  gemini: { default: "gemini-3.5-flash-lite", allowed: ["gemini-3.5-flash-lite", "gemini-3.8-flash"] },
+  // Tested on the free tier (Oct 2026). Pro models have no free quota; 2.5 models are retired for new keys.
+  gemini: {
+    default: "gemini-3.5-flash-lite",
+    allowed: [
+      "gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash",
+      "gemini-3.1-flash-lite", "gemini-3-flash-preview", "gemma-4-26b-a4b-it", "gemma-4-31b-it",
+    ],
+  },
   grok: { default: "grok-4.7", allowed: ["grok-4.7"] },
 };
 const MAX_MESSAGES = 40;
@@ -160,9 +167,11 @@ async function callGemini(env, { model, system, messages, temperature, maxTokens
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const body = {
     contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
-    // Low thinking keeps answers fast and stops thinking from using up the output budget.
-    generationConfig: { maxOutputTokens: maxTokens, temperature, thinkingConfig: { thinkingLevel: "low" } },
+    generationConfig: { maxOutputTokens: maxTokens, temperature },
   };
+  // Gemini: low thinking keeps answers fast and stops thinking from using up the output budget.
+  // Gemma (open models) does not accept a thinking level.
+  if (model.startsWith("gemini-")) body.generationConfig.thinkingConfig = { thinkingLevel: "low" };
   if (system) body.systemInstruction = { parts: [{ text: system }] };
   const send = () => fetcher(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body: JSON.stringify(body) });
   let res = await send();
@@ -174,7 +183,8 @@ async function callGemini(env, { model, system, messages, temperature, maxTokens
     return { error: "Gemini could not answer right now.", status: 502 };
   }
   const cand = data.candidates?.[0];
-  const text = (cand?.content?.parts || []).map((p) => p.text || "").join("").trim();
+  // Skip "thought" parts (Gemma returns its reasoning as a separate part).
+  const text = (cand?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
   if (!text) return { error: cand?.finishReason === "SAFETY" ? "Gemini declined to answer that." : "Gemini returned an empty answer.", status: 502 };
   return { text, truncated: cand?.finishReason === "MAX_TOKENS", usage: data.usageMetadata ? { input: data.usageMetadata.promptTokenCount, output: data.usageMetadata.candidatesTokenCount } : undefined };
 }
