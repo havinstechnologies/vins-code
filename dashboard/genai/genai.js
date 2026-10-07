@@ -1,6 +1,9 @@
 // Gen AI Playground front end. Talks to the codeinit-genai Cloudflare Worker with the user's Firebase ID token.
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+import {
+  getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, getDoc, getDocs, query, orderBy, limit, serverTimestamp,
+} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
 const API = "https://codeinit-genai.cloudgcp08.workers.dev";
 const firebaseConfig = {
@@ -277,7 +280,7 @@ async function regenerate(row) {
   busy = true; $("gx-send").disabled = true;
   history.chat.pop();
   row.remove();
-  try { await answerChatKeep(log); } finally { busy = false; $("gx-send").disabled = false; }
+  try { await answerChatKeep(log); } finally { busy = false; $("gx-send").disabled = false; saveSession("chat"); }
 }
 // Like answerChat, but on error keep the user's message so they can retry.
 async function answerChatKeep(log) {
@@ -437,6 +440,161 @@ function setupMic() {
   });
 }
 
+// ---------- Saved chats: users/{uid}/genaiChats/{id} (owner-only) ----------
+let db = null;
+const sessions = { chat: null, compare: null, dialogue: null, tasks: null };   // saved chat id per mode
+const MODE_ICON = { chat: "💬", compare: "⚖️", dialogue: "🤖", tasks: "🧰" };
+const MAX_SAVE_CHARS = 600000;   // stay well under Firestore's 1 MB document limit
+const chatsCol = () => collection(db, "users", user.uid, "genaiChats");
+const panelOf = (m) => document.querySelector(`[data-panel="${m}"]`);
+const modelsOf = (m) => ({
+  chat: { chat: $("gx-chat-model").value },
+  compare: { a: $("gx-cmp-a").value, b: $("gx-cmp-b").value },
+  dialogue: { a: $("gx-dlg-a").value, b: $("gx-dlg-b").value, turns: $("gx-dlg-turns").value },
+  tasks: { task: $("gx-task-model").value },
+}[m]);
+
+// Read what is on screen for a mode into a compact list of items.
+function itemsOf(m) {
+  const items = [];
+  for (const r of panelOf(m).querySelectorAll(".gx-msg, .gx-topic")) {
+    if (r.classList.contains("gx-thinking") || r.classList.contains("gx-error")) continue;
+    if (r.classList.contains("gx-topic")) { items.push({ r: "topic", t: r.querySelector("strong").textContent }); continue; }
+    const it = { r: r.classList.contains("gx-user") ? "user" : "assistant", t: r._raw ?? r.querySelector(".gx-text").textContent, w: r._who || "" };
+    if (r.dataset.provider) it.p = r.dataset.provider;
+    const col = r.closest(".gx-col");
+    if (col) it.c = col.querySelector("#gx-cmp-log-a") ? "a" : "b";
+    if (r.classList.contains("gx-side-b")) it.s = "b";
+    items.push(it);
+  }
+  // Keep the newest messages if a chat gets very large.
+  let total = items.reduce((n, i) => n + i.t.length, 0);
+  while (items.length > 400 || total > MAX_SAVE_CHARS) total -= items.shift().t.length;
+  return items;
+}
+const savedState = (t, bad = false) => { const el = $("gx-saved"); el.textContent = t; el.dataset.bad = String(bad); };
+
+async function saveSession(m) {
+  if (!db || !user) return;
+  const items = itemsOf(m);
+  if (!items.some((i) => i.r === "assistant")) return;   // nothing worth saving yet
+  const first = items.find((i) => i.r === "topic" || i.r === "user");
+  const title = (first ? first.t : "Chat").replace(/\s+/g, " ").trim().slice(0, 80) || "Chat";
+  const data = { mode: m, title, items, models: modelsOf(m), updatedAt: serverTimestamp() };
+  savedState("Saving…");
+  try {
+    if (sessions[m]) await updateDoc(doc(chatsCol(), sessions[m]), data);
+    else {
+      const ref = doc(chatsCol());
+      await setDoc(ref, { ...data, createdAt: serverTimestamp() });
+      sessions[m] = ref.id;
+    }
+    savedState("✓ Saved");
+  } catch (e) {
+    console.error(e);
+    savedState("Not saved", true);
+  }
+}
+
+// Rebuild a saved chat on screen and restore the conversation memory.
+function renderSaved(chat) {
+  const m = chat.mode;
+  setMode(m);
+  const set = (id, v) => { if (v && [...$(id).options].some((o) => o.value === v)) $(id).value = v; };
+  const md_ = chat.models || {};
+  if (m === "chat") set("gx-chat-model", md_.chat);
+  if (m === "compare") { set("gx-cmp-a", md_.a); set("gx-cmp-b", md_.b); }
+  if (m === "dialogue") { set("gx-dlg-a", md_.a); set("gx-dlg-b", md_.b); set("gx-dlg-turns", md_.turns); }
+  if (m === "tasks") set("gx-task-model", md_.task);
+  const logs = { chat: [$("gx-chat-log")], compare: [$("gx-cmp-log-a"), $("gx-cmp-log-b")], dialogue: [$("gx-dlg-log")], tasks: [$("gx-task-log")] }[m];
+  logs.forEach((l) => l.replaceChildren());
+  if (m === "chat") history.chat = [];
+  if (m === "compare") { history.a = []; history.b = []; }
+  for (const it of chat.items || []) {
+    if (it.r === "topic") { const b = h("div", "gx-topic"); b.append(h("span", "", "Topic"), h("strong", "", it.t)); logs[0].append(b); continue; }
+    const log = m === "compare" ? (it.c === "b" ? logs[1] : logs[0]) : logs[0];
+    const row = bubble(log, it.r, it.t, { label: it.w, provider: it.p });
+    if (it.r === "user" && it.w) { row.querySelector(".gx-who").textContent = it.w; row._who = it.w; }
+    if (it.s === "b") row.classList.add("gx-side-b");
+    if (m === "chat") history.chat.push({ role: it.r, content: it.t });
+    if (m === "compare") history[it.c === "b" ? "b" : "a"].push({ role: it.r, content: it.t });
+  }
+  if (m === "chat") {   // allow Regenerate on the last answer again
+    const lastA = [...$("gx-chat-log").querySelectorAll(".gx-assistant")].pop();
+    if (lastA && lastA === $("gx-chat-log").lastElementChild) {
+      const btn = h("button", "gx-copy gx-regen", "🔄 Regenerate"); btn.type = "button";
+      btn.addEventListener("click", () => { if (!busy) regenerate(lastA); });
+      lastA.querySelector(".gx-actions")?.append(btn);
+    }
+  }
+  sessions[m] = chat.id;
+  logs.forEach((l) => { l.scrollTop = l.scrollHeight; });
+  savedState("✓ Saved");
+}
+
+let historyCache = [];
+const ago = (d) => {
+  if (!d) return "";
+  const s = (Date.now() - d.getTime()) / 1000;
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  if (s < 7 * 86400) return `${Math.round(s / 86400)} d ago`;
+  return d.toLocaleDateString();
+};
+function renderHistory() {
+  const q = $("gx-history-search").value.trim().toLowerCase();
+  const list = historyCache.filter((c) => !q || c.title.toLowerCase().includes(q) || (c.items || []).some((i) => i.t.toLowerCase().includes(q)));
+  if (!list.length) { $("gx-history-list").replaceChildren(h("li", "gx-history-empty", historyCache.length ? "No chats match." : "No saved chats yet. Your conversations are saved here automatically.")); return; }
+  $("gx-history-list").replaceChildren(...list.map((c) => {
+    const li = h("li", "gx-history-item");
+    if (sessions[c.mode] === c.id) li.dataset.current = "true";
+    const open = h("button", "gx-history-open");
+    open.type = "button";
+    const n = (c.items || []).filter((i) => i.r === "assistant").length;
+    open.append(h("span", "gx-history-icon", MODE_ICON[c.mode] || "💬"), h("strong", "", c.title), h("small", "", `${ago(c.updatedAt)} · ${n} answer${n === 1 ? "" : "s"}`));
+    open.addEventListener("click", () => { $("gx-history").close(); renderSaved(c); });
+    const del = h("button", "gx-history-del", "🗑");
+    del.type = "button";
+    del.setAttribute("aria-label", `Delete chat: ${c.title}`);
+    del.title = "Delete";
+    del.addEventListener("click", async () => {
+      if (!confirm(`Delete "${c.title}"? This cannot be undone.`)) return;
+      try {
+        await deleteDoc(doc(chatsCol(), c.id));
+        historyCache = historyCache.filter((x) => x.id !== c.id);
+        if (sessions[c.mode] === c.id) sessions[c.mode] = null;
+        renderHistory();
+      } catch (e) { console.error(e); alert("Could not delete. Check your connection."); }
+    });
+    li.append(open, del);
+    return li;
+  }));
+}
+async function openHistory() {
+  $("gx-history").showModal();
+  $("gx-history-search").value = "";
+  $("gx-history-list").replaceChildren(h("li", "gx-history-empty", "Loading…"));
+  try {
+    const snap = await getDocs(query(chatsCol(), orderBy("updatedAt", "desc"), limit(100)));
+    historyCache = snap.docs.map((d) => ({ id: d.id, ...d.data(), updatedAt: d.data().updatedAt?.toDate?.() || null }));
+    renderHistory();
+  } catch (e) {
+    console.error(e);
+    $("gx-history-list").replaceChildren(h("li", "gx-history-empty", "Could not load your chats. Check your connection."));
+  }
+  $("gx-history-search").focus();
+}
+$("gx-history-btn").addEventListener("click", openHistory);
+$("gx-history-close").addEventListener("click", () => $("gx-history").close());
+$("gx-history-search").addEventListener("input", renderHistory);
+// Open a chat from a link like ?chat=<id> (for example from another device).
+async function openFromUrl() {
+  const id = new URLSearchParams(location.search).get("chat");
+  if (!id || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) return;
+  try { const d = await getDoc(doc(chatsCol(), id)); if (d.exists()) renderSaved({ id: d.id, ...d.data() }); } catch { /* not found */ }
+}
+
 // ---------- wiring ----------
 const PLACEHOLDER = { chat: "Message the AI…", compare: "Ask both AIs the same question…", dialogue: "Give the two AIs a topic to discuss…", tasks: "" };
 function setMode(m) {
@@ -468,8 +626,11 @@ $("gx-form").addEventListener("submit", async (e) => {
     if (mode === "chat") await sendChat(text);
     else if (mode === "compare") await sendCompare(text);
     else if (mode === "tasks") await runTask(text);
-    else await runDialogue(text);
-  } finally { busy = false; $("gx-send").disabled = false; $("gx-text").focus(); }
+    else { sessions.dialogue = null; await runDialogue(text); }   // each dialogue is its own saved chat
+  } finally {
+    busy = false; $("gx-send").disabled = false; $("gx-text").focus();
+    saveSession(mode);
+  }
 });
 $("gx-text").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("gx-form").requestSubmit(); } });
 $("gx-text").addEventListener("input", autosize);
@@ -478,6 +639,8 @@ $("gx-dlg-stop").addEventListener("click", () => { stopDialogue = true; });
 $("gx-clear").addEventListener("click", () => {
   history.chat = []; history.a = []; history.b = [];
   ["gx-chat-log", "gx-cmp-log-a", "gx-cmp-log-b", "gx-dlg-log", "gx-task-log"].forEach((id) => $(id).replaceChildren());
+  Object.keys(sessions).forEach((k) => { sessions[k] = null; });
+  savedState("");
   window.speechSynthesis?.cancel();
   showEmpty();
 });
@@ -535,7 +698,9 @@ setMode("chat");
 
 let app;
 try { app = getApps().length ? getApp() : initializeApp(firebaseConfig); } catch { app = getApp(); }
-onAuthStateChanged(getAuth(app), async (u) => { if (u && !user) { user = u; await loadModels(); migrateLocalKey(); } });
+onAuthStateChanged(getAuth(app), async (u) => {
+  if (u && !user) { user = u; db = getFirestore(app, "default"); openFromUrl(); await loadModels(); migrateLocalKey(); }
+});
 
 // Local preview hook (not used in production).
 if (window.__gxMock) window.__gxMock({ bubble, setMode, md, $ });

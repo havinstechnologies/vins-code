@@ -1924,3 +1924,24 @@ html body .profile-trigger .user-avatar { transform: none !important; }
 .gx-task small { color: #7f746b; font-size: .6rem; line-height: 1.35; }
 .gx-task-opts label[hidden] { display: none; }
 @media (max-width: 860px) { .gx-ctl { font-size: .6rem; } .gx-tasks { grid-template-columns: repeat(2, 1fr); } }
+
+/* Gen AI: saved chats */
+.gx-saved { color: #8fdcb6; font: 650 .62rem ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+.gx-saved[data-bad="true"] { color: #ff9b9b; }
+.gx-history { width: min(560px, calc(100vw - 24px)); }
+.gx-history .gx-dialog-card { max-height: min(78vh, 720px); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.gx-history-head { display: flex; align-items: center; justify-content: space-between; }
+.gx-history-search { width: 100%; height: 38px; padding: 0 12px; border: 1px solid rgba(255,255,255,.12); border-radius: 10px; color: #f1e8df; background: #0b0806; font: .8rem ui-sans-serif, system-ui, sans-serif; }
+.gx-history-list { display: grid; align-content: start; gap: 6px; min-height: 120px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.gx-history-empty { padding: 24px 10px; color: #7f746b; font-size: .76rem; text-align: center; }
+.gx-history-item { display: flex; align-items: center; gap: 6px; border: 1px solid rgba(255,255,255,.07); border-radius: 12px; background: #0d0a08; }
+.gx-history-item:hover { border-color: rgba(255,255,255,.2); }
+.gx-history-item[data-current="true"] { border-color: rgba(83,230,157,.45); }
+.gx-history-open { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; flex: 1; min-width: 0; padding: 10px 12px; border: 0; color: inherit; background: none; text-align: left; cursor: pointer; }
+.gx-history-icon { grid-row: 1 / 3; align-self: center; font-size: 1.1rem; }
+.gx-history-open strong { overflow: hidden; color: #f1e8df; font-size: .8rem; text-overflow: ellipsis; white-space: nowrap; }
+.gx-history-open small { color: #7f746b; font-size: .64rem; }
+.gx-history-del { width: 34px; height: 34px; margin-right: 6px; border: 1px solid transparent; border-radius: 9px; color: #8f8378; background: none; cursor: pointer; }
+.gx-history-del:hover { border-color: rgba(255,107,107,.4); color: #ff9b9b; }
+.gx-history-note { margin: 0; color: #6f655d; font-size: .64rem; text-align: center; }
+@media (max-width: 860px) { .gx-saved { display: none; } }

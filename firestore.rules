@@ -238,6 +238,15 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt;
       }
 
+      // Gen AI Playground conversations: users/{uid}/genaiChats/{chatId}. Private to the account.
+      match /genaiChats/{chatId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && validGenaiChat(chatId)
+          && request.resource.data.createdAt == request.time;
+        allow update: if isOwner(uid) && validGenaiChat(chatId)
+          && request.resource.data.createdAt == resource.data.createdAt;
+      }
+
       // Python environment settings: users/{uid}/pythonEnv/config (extra packages to install).
       match /pythonEnv/{docId} {
         allow read: if isOwner(uid);
@@ -249,6 +258,17 @@ service cloud.firestore {
           && request.resource.data.updatedAt == request.time;
         allow delete: if isOwner(uid);
       }
+    }
+
+    function validGenaiChat(chatId) {
+      let d = request.resource.data;
+      return chatId.matches('^[A-Za-z0-9_-]{1,64}$')
+        && d.keys().hasOnly(['mode', 'title', 'items', 'models', 'createdAt', 'updatedAt'])
+        && d.mode in ['chat', 'compare', 'dialogue', 'tasks']
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 120
+        && d.items is list && d.items.size() <= 400
+        && d.models is map && d.models.size() <= 6
+        && d.updatedAt == request.time;
     }
 
     function validPythonFile(fileId) {

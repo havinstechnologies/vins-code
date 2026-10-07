@@ -44,6 +44,8 @@
           </div>
           <div class="lab-tools">
             <span class="gx-quota" id="gx-quota" title="Gemini messages left today"></span>
+            <span class="gx-saved" id="gx-saved" role="status" aria-live="polite"></span>
+            <button class="lab-tool" type="button" id="gx-history-btn" aria-haspopup="dialog">🕘 History</button>
             <button class="lab-tool" type="button" id="gx-settings-btn" aria-haspopup="dialog">⚙️ Settings</button>
             <button class="lab-tool" type="button" id="gx-clear">New chat</button>
           </div>
@@ -111,6 +113,19 @@
       <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
     </main>
   </div>
+
+  <dialog class="gx-dialog gx-history" id="gx-history" aria-labelledby="gx-history-title">
+    <div class="gx-dialog-card">
+      <div class="gx-history-head">
+        <h2 id="gx-history-title">Your chats</h2>
+        <button type="button" class="lab-tool" id="gx-history-close" aria-label="Close">✕</button>
+      </div>
+      <label class="visually-hidden" for="gx-history-search">Search chats</label>
+      <input type="search" id="gx-history-search" class="gx-history-search" placeholder="Search your chats" autocomplete="off">
+      <ul class="gx-history-list" id="gx-history-list"><li class="gx-history-empty">Loading…</li></ul>
+      <p class="gx-history-note">🔒 Saved to your account. Only you can see them.</p>
+    </div>
+  </dialog>
 
   <dialog class="gx-dialog" id="gx-settings" aria-labelledby="gx-settings-title">
     <form method="dialog" class="gx-dialog-card" id="gx-settings-form">
