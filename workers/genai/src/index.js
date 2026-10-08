@@ -1,7 +1,7 @@
 // Code Init — Gen AI Playground backend (Cloudflare Worker).
 //
-//   POST /chat    { provider: "gemini"|"grok", model?, system?, messages:[{role,content}] }
-//   GET  /models  -> available providers/models and today's remaining Gemini quota
+//   POST /chat    { provider: "gemini"|"groq", model?, system?, messages:[{role,content}] }
+//   GET  /models  -> available providers/models and today's remaining quota
 //
 // Security
 // - Every request needs a Firebase ID token (Authorization: Bearer <token>) for project codeinit-bf520.
@@ -9,8 +9,8 @@
 // - CORS only allows the Code Init site origins.
 // - Gemini uses the official Gemini API with the GEMINI_API_KEY secret (never sent to the browser).
 //   Each account gets DAILY_LIMIT Gemini messages per day (stored in KV).
-// - Grok uses the caller's own xAI key, saved per account: POST /grok-key stores it AES-GCM encrypted in KV
-//   (key from the GROK_ENC_KEY secret, bound to the uid). It is never returned to any browser; only "…last4" is shown.
+// - Groq (groq.com) uses the GROQ_API_KEY secret the same way (never sent to the browser).
+//   Each account gets GROQ_DAILY_LIMIT Groq messages per day. Only models this key can use are offered.
 
 const FIREBASE_PROJECT = "codeinit-bf520";
 const JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
@@ -31,7 +31,8 @@ const MODELS = {
       "gemini-3.1-flash-lite", "gemini-3-flash-preview", "gemma-4-26b-a4b-it",
     ],
   },
-  grok: { default: "grok-4.7", allowed: ["grok-4.7"] },
+  // Groq chat models we support, best first. The live list from Groq decides which are offered.
+  groq: { default: "openai/gpt-oss-20b", allowed: ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant"] },
 };
 const MAX_MESSAGES = 40;
 const MAX_CHARS = 8000;          // per message
@@ -48,7 +49,7 @@ const cors = (origin, env) => {
   if (!origin || !(ALLOWED_ORIGINS.has(origin) || extra.includes(origin))) return null;
   return {
     "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
@@ -119,59 +120,14 @@ export function validateChat(body) {
 
 // ---------- daily quota (KV) ----------
 const today = () => new Date().toISOString().slice(0, 10);
-async function quota(env, uid) {
-  const limit = Number(env.DAILY_LIMIT || 30);
-  const key = `q:${today()}:${uid}`;
+async function quota(env, uid, provider = "gemini") {
+  const limit = Number((provider === "groq" ? env.GROQ_DAILY_LIMIT : env.DAILY_LIMIT) || 30);
+  const key = provider === "groq" ? `gq:${today()}:${uid}` : `q:${today()}:${uid}`;
   const used = Number((await env.QUOTA.get(key)) || 0);
   return { key, used, limit, left: Math.max(0, limit - used) };
 }
 async function spend(env, q) {
   await env.QUOTA.put(q.key, String(q.used + 1), { expirationTtl: 60 * 60 * 48 });
-}
-
-// ---------- per-account Grok key (encrypted at rest) ----------
-const GROK_KEY_RE = /^[A-Za-z0-9_\-]{20,200}$/;
-const toB64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
-const fromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-async function encKey(env) {
-  if (!env.GROK_ENC_KEY) throw new Error("no-enc-key");
-  const raw = fromB64(env.GROK_ENC_KEY);
-  if (raw.length !== 32) throw new Error("bad-enc-key");
-  return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
-}
-export async function saveGrokKey(env, uid, key) {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: new TextEncoder().encode(uid) }, await encKey(env), new TextEncoder().encode(key));
-  await env.QUOTA.put(`gk:${uid}`, JSON.stringify({ v: 1, iv: toB64(iv), ct: toB64(ct), last4: key.slice(-4), at: Date.now() }));
-}
-export async function loadGrokKey(env, uid) {
-  const raw = await env.QUOTA.get(`gk:${uid}`);
-  if (!raw) return null;
-  const rec = JSON.parse(raw);
-  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(rec.iv), additionalData: new TextEncoder().encode(uid) }, await encKey(env), fromB64(rec.ct));
-  return { key: new TextDecoder().decode(pt), last4: rec.last4 };
-}
-const grokInfo = async (env, uid) => {
-  const raw = await env.QUOTA.get(`gk:${uid}`);
-  if (!raw) return { hasKey: false };
-  try { return { hasKey: true, last4: JSON.parse(raw).last4 }; } catch { return { hasKey: false }; }
-};
-// xAI's own error text, made safe to show (short, single line, no key echoed back).
-const xaiError = (data, key) => String(data?.error?.message || data?.error || data?.message || "").replace(/\s+/g, " ").replace(key || "\u0000", "…").slice(0, 200);
-const isBadKey = (status, msg) => status === 401 || status === 403 || /api key|credential|unauthori[sz]ed|permission/i.test(msg);
-
-// Ask xAI whether the key works before saving it (no tokens used).
-// xAI answers 400 "Incorrect API key provided" for wrong keys, so any 4xx means "do not save".
-async function checkGrokKey(key, fetcher) {
-  try {
-    const res = await fetcher("https://api.x.ai/v1/models", { headers: { Authorization: `Bearer ${key}` } });
-    if (res.ok) return { ok: true };
-    if (res.status >= 400 && res.status < 500) {
-      const msg = xaiError(await res.json().catch(() => ({})), key);
-      return { ok: false, error: msg ? `xAI rejected this key: ${msg}` : "xAI rejected this key. Check it at console.x.ai." };
-    }
-    return { ok: true };   // xAI down (5xx): accept and let chat report problems
-  } catch { return { ok: true }; }
 }
 
 // ---------- providers ----------
@@ -201,24 +157,39 @@ async function callGemini(env, { model, system, messages, temperature, maxTokens
   return { text, truncated: cand?.finishReason === "MAX_TOKENS", usage: data.usageMetadata ? { input: data.usageMetadata.promptTokenCount, output: data.usageMetadata.candidatesTokenCount } : undefined };
 }
 
-async function callGrok(grokKey, { model, system, messages, temperature, maxTokens }, fetcher) {
+// Which of our Groq models this key can use (Groq's live list, cached for 10 minutes).
+let groqCache = { models: null, exp: 0 };
+export const _resetGroq = () => { groqCache = { models: null, exp: 0 }; };
+async function groqModels(env, fetcher) {
+  if (!env.GROQ_API_KEY) return [];
+  if (groqCache.models && Date.now() < groqCache.exp) return groqCache.models;
+  try {
+    const res = await fetcher("https://api.groq.com/openai/v1/models", { headers: { Authorization: `Bearer ${env.GROQ_API_KEY}` } });
+    if (!res.ok) return groqCache.models || [];
+    const live = new Set(((await res.json()).data || []).filter((m) => m.active !== false).map((m) => m.id));
+    groqCache = { models: MODELS.groq.allowed.filter((m) => live.has(m)), exp: Date.now() + 10 * 60 * 1000 };
+    return groqCache.models;
+  } catch { return groqCache.models || []; }
+}
+
+async function callGroq(env, { model, system, messages, temperature, maxTokens }, fetcher) {
   const msgs = system ? [{ role: "system", content: system }, ...messages] : messages;
-  const res = await fetcher("https://api.x.ai/v1/chat/completions", {
+  const body = { model, messages: msgs, max_completion_tokens: maxTokens, temperature };
+  // GPT-OSS models reason first: keep it short and leave the reasoning out of the reply.
+  if (model.startsWith("openai/gpt-oss")) { body.reasoning_effort = "low"; body.include_reasoning = false; }
+  const res = await fetcher("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${grokKey}` },
-    // max_completion_tokens replaces the deprecated max_tokens (it only counts visible output, not reasoning).
-    body: JSON.stringify({ model, messages: msgs, max_completion_tokens: maxTokens, temperature }),
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.GROQ_API_KEY}` },
+    body: JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const msg = xaiError(data, grokKey);
-    if (isBadKey(res.status, msg)) return { error: `Your saved Grok key was rejected by xAI${msg ? ` (${msg})` : ""}. Add a new key in Settings.`, status: 401, badKey: true };
-    if (res.status === 429) return { error: `Grok limit reached on your xAI account${msg ? `: ${msg}` : ""}. Try again later.`, status: 429 };
-    if (res.status >= 400 && res.status < 500) return { error: `Grok refused the request${msg ? `: ${msg}` : "."}`, status: 400 };
-    return { error: "Grok (xAI) is having problems right now. Try again in a moment.", status: 502 };
+    if (res.status === 429) return { error: "Groq is busy (rate limit reached). Try again in a minute or switch model.", status: 429 };
+    if (res.status === 404 || res.status === 400 && /model/i.test(String(data?.error?.message || ""))) { _resetGroq(); return { error: "This Groq model isn't available right now. Pick another one.", status: 400 }; }
+    return { error: "Groq could not answer right now.", status: 502 };
   }
   const text = (data.choices?.[0]?.message?.content || "").trim();
-  if (!text) return { error: "Grok returned an empty answer.", status: 502 };
+  if (!text) return { error: "Groq returned an empty answer.", status: 502 };
   return { text, truncated: data.choices?.[0]?.finish_reason === "length", usage: data.usage ? { input: data.usage.prompt_tokens, output: data.usage.completion_tokens } : undefined };
 }
 
@@ -344,26 +315,13 @@ export async function handle(request, env, fetcher = fetch) {
   }
 
   if (url.pathname === "/models" && request.method === "GET") {
-    const q = await quota(env, user.uid);
+    const [q, gq, groq] = await Promise.all([quota(env, user.uid), quota(env, user.uid, "groq"), groqModels(env, fetcher)]);
     return reply({
       providers: {
         gemini: { models: MODELS.gemini.allowed, default: MODELS.gemini.default, available: Boolean(env.GEMINI_API_KEY), dailyLimit: q.limit, left: q.left },
-        grok: { models: MODELS.grok.allowed, default: MODELS.grok.default, ...(await grokInfo(env, user.uid)) },
+        groq: { models: groq, default: groq.includes(MODELS.groq.default) ? MODELS.groq.default : groq[0] || null, available: groq.length > 0, dailyLimit: gq.limit, left: gq.left },
       },
     });
-  }
-
-  if (url.pathname === "/grok-key") {
-    if (request.method === "DELETE") { await env.QUOTA.delete(`gk:${user.uid}`); return reply({ hasKey: false }); }
-    if (request.method !== "POST") return reply({ error: "Not found." }, 404);
-    let b;
-    try { b = await request.json(); } catch { return reply({ error: "Invalid JSON." }, 400); }
-    const key = typeof b?.key === "string" ? b.key.trim() : "";
-    if (!GROK_KEY_RE.test(key)) return reply({ error: "That doesn't look like an xAI API key." }, 400);
-    const check = await checkGrokKey(key, fetcher);
-    if (!check.ok) return reply({ error: check.error }, 400);
-    try { await saveGrokKey(env, user.uid, key); } catch { return reply({ error: "Saving keys is not set up yet." }, 503); }
-    return reply({ hasKey: true, last4: key.slice(-4) });
   }
 
   if (url.pathname.startsWith("/resume/")) return handleResume(request, env, url, user, reply, fetcher);
@@ -383,23 +341,22 @@ export async function handle(request, env, fetcher = fetch) {
   if (body.provider === "gemini") {
     if (!env.GEMINI_API_KEY) return reply({ error: "Gemini is not set up yet. Ask the admin to add the Gemini API key." }, 503);
     const q = await quota(env, user.uid);
-    if (q.left <= 0) return reply({ error: `You have used all ${q.limit} Gemini messages for today. Try again tomorrow, or use Grok with your own key.`, left: 0 }, 429);
+    if (q.left <= 0) return reply({ error: `You have used all ${q.limit} Gemini messages for today. Try again tomorrow, or switch to Groq.`, left: 0 }, 429);
     const out = await callGemini(env, input, fetcher);
     if (out.error) return reply({ error: out.error }, out.status);
     await spend(env, q);
     return reply({ provider: "gemini", model: input.model, text: out.text, truncated: out.truncated, usage: out.usage, left: q.left - 1 });
   }
 
-  let saved = null;
-  try { saved = await loadGrokKey(env, user.uid); } catch { saved = null; }
-  if (!saved) return reply({ error: "Add your Grok (xAI) API key in Settings to use Grok.", needsKey: true }, 400);
-  const out = await callGrok(saved.key, input, fetcher);
-  if (out.badKey) {   // stop using a key xAI no longer accepts
-    await env.QUOTA.delete(`gk:${user.uid}`);
-    return reply({ error: out.error, needsKey: true }, 401);
-  }
+  // Groq
+  if (!env.GROQ_API_KEY) return reply({ error: "Groq is not set up yet. Ask the admin to add the Groq API key." }, 503);
+  if (!(await groqModels(env, fetcher)).includes(input.model)) return reply({ error: "This Groq model isn't available right now. Pick another one." }, 400);
+  const q = await quota(env, user.uid, "groq");
+  if (q.left <= 0) return reply({ error: `You have used all ${q.limit} Groq messages for today. Try again tomorrow, or switch to Gemini.`, left: 0 }, 429);
+  const out = await callGroq(env, input, fetcher);
   if (out.error) return reply({ error: out.error }, out.status);
-  return reply({ provider: "grok", model: input.model, text: out.text, truncated: out.truncated, usage: out.usage });
+  await spend(env, q);
+  return reply({ provider: "groq", model: input.model, text: out.text, truncated: out.truncated, usage: out.usage, left: q.left - 1 });
 }
 
 export default {

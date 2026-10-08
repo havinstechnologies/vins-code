@@ -69,10 +69,10 @@
             <div class="gx-log" id="gx-chat-log" role="log" aria-live="polite"></div>
           </section>
 
-          <!-- Compare: Gemini vs Grok side by side -->
+          <!-- Compare: Gemini vs Groq side by side -->
           <section class="gx-panel gx-compare" data-panel="compare" hidden>
             <div class="gx-col"><div class="gx-col-head gx-gemini">Gemini <select id="gx-cmp-a"></select></div><div class="gx-log" id="gx-cmp-log-a" role="log" aria-live="polite"></div></div>
-            <div class="gx-col"><div class="gx-col-head gx-grok">Grok <select id="gx-cmp-b"></select></div><div class="gx-log" id="gx-cmp-log-b" role="log" aria-live="polite"></div></div>
+            <div class="gx-col"><div class="gx-col-head gx-groq">Groq <select id="gx-cmp-b"></select></div><div class="gx-log" id="gx-cmp-log-b" role="log" aria-live="polite"></div></div>
           </section>
 
           <!-- AI-to-AI dialogue -->
@@ -107,7 +107,7 @@
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </button>
           </form>
-          <p class="gx-foot">AI answers can be wrong. Don't share passwords or private data. Gemini runs on Code Init's free Gemini API quota; Grok uses the xAI key saved to your account.</p>
+          <p class="gx-foot">AI answers can be wrong. Don't share passwords or private data. Gemini and Groq run on Code Init's AI keys, with a daily limit per account.</p>
         </div>
       </div>
       <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
@@ -130,17 +130,10 @@
   <dialog class="gx-dialog" id="gx-settings" aria-labelledby="gx-settings-title">
     <form method="dialog" class="gx-dialog-card" id="gx-settings-form">
       <h2 id="gx-settings-title">Settings</h2>
-      <div class="gx-field">Grok (xAI) API key
-        <div class="gx-keystate" id="gx-keystate" hidden><span>✓ Saved to your account</span><code id="gx-key-last4"></code></div>
-        <input type="password" id="gx-grok-key" autocomplete="off" spellcheck="false" placeholder="xai-…" aria-label="Grok (xAI) API key">
-        <small>Get one at <a href="https://console.x.ai" target="_blank" rel="noopener noreferrer">console.x.ai</a>. Your key is saved to your Code Init account (encrypted), so it works on any device where you sign in. It is never shown again or shared; Grok usage is billed to your xAI account.</small>
-        <span class="gx-key-msg" id="gx-key-msg" role="status" aria-live="polite"></span>
-      </div>
       <label class="gx-field">System prompt (optional)
         <textarea id="gx-system" rows="3" maxlength="4000" placeholder="e.g. You are a patient Python tutor. Keep answers short."></textarea>
       </label>
       <div class="gx-dialog-actions">
-        <button type="button" class="lab-tool" id="gx-grok-forget">Remove key</button>
         <span class="gx-spacer"></span>
         <button type="button" class="lab-tool" id="gx-settings-cancel">Cancel</button>
         <button type="submit" class="lab-tool gx-primary">Save</button>

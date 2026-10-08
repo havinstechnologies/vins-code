@@ -1,4 +1,5 @@
 // Gen AI Playground front end. Talks to the codeinit-genai Cloudflare Worker with the user's Firebase ID token.
+// Gemini and Groq both run on Code Init's keys, kept as Worker secrets (never in the browser).
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import {
@@ -15,13 +16,14 @@ const firebaseConfig = {
   appId: "1:85108962011:web:f780a2207ee5db2d8812fe",
   measurementId: "G-MQR44G1QYQ",
 };
-const KEY_STORE = "ci-grok-key";   // old browser-only storage; moved to the account on first visit
+const OLD_KEY_STORE = "ci-grok-key";   // old Grok key storage (Grok removed); cleared on load
 const SYS_STORE = "ci-genai-system";
 const LABEL = {
   "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite", "gemini-3.7-flash": "Gemini 3.7 Flash",
   "gemini-3.6-flash": "Gemini 3.6 Flash", "gemini-3.5-flash": "Gemini 3.5 Flash", "gemini-3.1-flash-lite": "Gemini 3.1 Flash-Lite",
   "gemini-3-flash-preview": "Gemini 3 Flash (preview)", "gemma-4-26b-a4b-it": "Gemma 4 26B MoE",
-  "grok-4.7": "Grok 4.7",
+  "openai/gpt-oss-20b": "GPT-OSS 20B", "openai/gpt-oss-120b": "GPT-OSS 120B",
+  "llama-3.3-70b-versatile": "Llama 3.3 70B", "llama-3.1-8b-instant": "Llama 3.1 8B",
 };
 // Each option is [provider, model, group, short note]. Shown grouped in every model picker.
 const OPTIONS = [
@@ -32,7 +34,10 @@ const OPTIONS = [
   ["gemini", "gemini-3.1-flash-lite", "Gemini", "fastest"],
   ["gemini", "gemini-3-flash-preview", "Gemini", "preview"],
   ["gemini", "gemma-4-26b-a4b-it", "Gemma (open models)", "open MoE · quick"],
-  ["grok", "grok-4.7", "Grok (your xAI key)", "needs key"],
+  ["groq", "openai/gpt-oss-20b", "Groq", "very fast · default"],
+  ["groq", "openai/gpt-oss-120b", "Groq", "smartest"],
+  ["groq", "llama-3.3-70b-versatile", "Groq", "balanced"],
+  ["groq", "llama-3.1-8b-instant", "Groq", "instant"],
 ];
 
 const PREF_STORE = "ci-genai-prefs";
@@ -59,7 +64,8 @@ const h = (tag, cls, text) => { const n = document.createElement(tag); if (cls) 
 
 let user = null;
 let mode = "chat";
-let grok = { hasKey: false, last4: "" };   // the key itself stays on the server
+// Models the server says work right now, per provider (filled by loadModels). null = not known yet.
+const available = { gemini: null, groq: null };
 let system = localStorage.getItem(SYS_STORE) || "";
 const prefs = (() => { try { return JSON.parse(localStorage.getItem(PREF_STORE) || "{}"); } catch { return {}; } })();
 let task = TASKS.some((t) => t.id === prefs.task) ? prefs.task : "summarise";
@@ -91,13 +97,17 @@ const fillSelect = (sel, providers, value) => {
   const groups = new Map();
   for (const [p, m, g, note] of OPTIONS) {
     if (!providers.includes(p)) continue;
+    if (available[p] && !available[p].includes(m)) continue;   // hide models that don't work
     if (!groups.has(g)) { const og = document.createElement("optgroup"); og.label = g; groups.set(g, og); }
     const o = h("option", "", `${LABEL[m] || m}  —  ${note}`);
     o.value = `${p}:${m}`;
     groups.get(g).append(o);
   }
+  const keep = sel.value;
   sel.replaceChildren(...groups.values());
-  if (value) sel.value = value;
+  const has = (v) => v && [...sel.options].some((o) => o.value === v);
+  // Keep what the user (or a reopened chat) picked if it still works, else the default.
+  if (has(keep)) sel.value = keep; else if (has(value)) sel.value = value;
 };
 const parse = (v) => { const [provider, model] = v.split(":"); return { provider, model }; };
 
@@ -185,7 +195,6 @@ const clearEmpty = (log) => log.querySelector(".gx-empty")?.remove();
 // ---------- API ----------
 async function callFull(provider, model, messages, opts = {}) {
   if (!user) throw new Error("Please sign in again.");
-  if (provider === "grok" && !grok.hasKey) { const e = new Error("Add your Grok (xAI) API key in Settings to use Grok."); e.needsKey = true; throw e; }
   const token = await user.getIdToken();
   const headers = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
   const sys = opts.system !== undefined ? opts.system : chatSystem();
@@ -196,20 +205,19 @@ async function callFull(provider, model, messages, opts = {}) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const e = new Error(data.error || "Something went wrong.");
-    e.needsKey = provider === "grok" && (res.status === 401 || data.needsKey);
-    if (data.needsKey) setGrok({ hasKey: false });
-    throw e;
+    throw new Error(data.error || "Something went wrong.");
   }
-  if (typeof data.left === "number") setQuota(data.left);
+  if (typeof data.left === "number") setQuota(provider, data.left);
   return { text: data.text, usage: data.usage, truncated: data.truncated, ms: performance.now() - started };
 }
 const call = async (...args) => (await callFull(...args)).text;
-const setQuota = (left, limit) => {
+const quotas = { gemini: null, groq: null };
+const setQuota = (provider, left, limit) => {
+  quotas[provider] = { left, limit: limit ?? quotas[provider]?.limit };
+  const part = (name, q) => (q ? `${name}: ${q.left}${q.limit ? `/${q.limit}` : ""}` : "");
   const q = $("gx-quota");
-  q.dataset.limit = limit ?? q.dataset.limit ?? "";
-  q.textContent = `Gemini: ${left}${q.dataset.limit ? `/${q.dataset.limit}` : ""} left today`;
-  q.dataset.low = String(left <= 3);
+  q.textContent = [part("Gemini", quotas.gemini), part("Groq", quotas.groq)].filter(Boolean).join(" · ") + " left today";
+  q.dataset.low = String(Object.values(quotas).some((x) => x && x.left <= 3));
 };
 async function loadModels() {
   try {
@@ -217,36 +225,18 @@ async function loadModels() {
     const res = await fetch(`${API}/models`, { headers: { Authorization: `Bearer ${token}` } });
     const data = await res.json();
     if (res.ok) {
-      setQuota(data.providers.gemini.left, data.providers.gemini.dailyLimit);
-      setGrok(data.providers.grok);
-      if (!data.providers.gemini.available) $("gx-quota").textContent = "Gemini: not set up yet";
+      const { gemini, groq } = data.providers;
+      available.gemini = gemini.available ? gemini.models : [];
+      available.groq = groq.available ? groq.models : [];
+      if (gemini.available) setQuota("gemini", gemini.left, gemini.dailyLimit);
+      if (groq.available) setQuota("groq", groq.left, groq.dailyLimit);
+      if (!gemini.available && !groq.available) $("gx-quota").textContent = "AI is not set up yet";
+      fillPickers();
     }
   } catch { /* offline: leave blank */ }
 }
-const keyAction = { label: "Add Grok key", run: () => openSettings() };
-
-// ---------- Grok key saved per account ----------
-function setGrok(info) {
-  grok = { hasKey: Boolean(info?.hasKey), last4: info?.last4 || "" };
-  $("gx-keystate").hidden = !grok.hasKey;
-  $("gx-key-last4").textContent = grok.hasKey ? `xai-…${grok.last4}` : "";
-  $("gx-grok-key").placeholder = grok.hasKey ? "Paste a new key to replace it" : "xai-…";
-  $("gx-grok-forget").hidden = !grok.hasKey;
-}
-async function keyRequest(method, body) {
-  const token = await user.getIdToken();
-  const res = await fetch(`${API}/grok-key`, { method, headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Could not save the key.");
-  return data;
-}
-// Move a key saved by the old version (browser only) to the account, then forget it locally.
-async function migrateLocalKey() {
-  const old = localStorage.getItem(KEY_STORE) || sessionStorage.getItem(KEY_STORE);
-  if (!old) return;
-  try { if (!grok.hasKey) setGrok(await keyRequest("POST", { key: old })); } catch { /* invalid old key: just drop it */ }
-  localStorage.removeItem(KEY_STORE); sessionStorage.removeItem(KEY_STORE);
-}
+// The old version kept a Grok key in this browser; Grok is gone, so forget it.
+localStorage.removeItem(OLD_KEY_STORE); sessionStorage.removeItem(OLD_KEY_STORE);
 
 // ---------- modes ----------
 async function sendChat(text) {
@@ -269,7 +259,7 @@ async function answerChat(log) {
   } catch (e) {
     wait.remove();
     if (history.chat.at(-1)?.role === "user" && !e.keep) history.chat.pop();
-    errorBubble(log, e.message, e.needsKey ? keyAction : null);
+    errorBubble(log, e.message, null);
   }
 }
 async function regenerate(row) {
@@ -291,7 +281,7 @@ async function answerChatKeep(log) {
     bubble(log, "assistant", out.text, { label: LABEL[model], provider, stats: out, onRegen: regenerate });
   } catch (e) {
     wait.remove();
-    errorBubble(log, e.message, e.needsKey ? keyAction : { label: "🔄 Try again", run: () => { if (!busy) { log.lastElementChild?.remove(); busy = true; answerChatKeep(log).finally(() => { busy = false; }); } } });
+    errorBubble(log, e.message, { label: "🔄 Try again", run: () => { if (!busy) { log.lastElementChild?.remove(); busy = true; answerChatKeep(log).finally(() => { busy = false; }); } } });
   }
 }
 
@@ -311,7 +301,7 @@ async function sendCompare(text) {
     } catch (e) {
       wait.remove();
       history[k].pop();
-      errorBubble(log, e.message, e.needsKey ? keyAction : null);
+      errorBubble(log, e.message, null);
     }
   }));
 }
@@ -349,7 +339,7 @@ async function runDialogue(topic) {
     }
     if (stopDialogue) errorBubble(log, "Dialogue stopped.");
   } catch (e) {
-    errorBubble(log, e.message, e.needsKey ? keyAction : null);
+    errorBubble(log, e.message, null);
   } finally {
     $("gx-dlg-stop").hidden = true;
   }
@@ -387,7 +377,7 @@ async function runTask(text) {
     bubble(log, "assistant", out.text, { label: `${t.icon} ${t.name} · ${LABEL[model]}`, provider, stats: out });
   } catch (e) {
     wait.remove();
-    errorBubble(log, e.message, e.needsKey ? keyAction : null);
+    errorBubble(log, e.message, null);
   }
 }
 
@@ -605,7 +595,7 @@ function setMode(m) {
   showEmpty();
 }
 function showEmpty() {
-  emptyState($("gx-chat-log"), "Chat with Gemini or Grok", ["Explain RAG in simple words", "Write a Python function to reverse a string", "What is an AI agent?"]);
+  emptyState($("gx-chat-log"), "Chat with Gemini or Groq", ["Explain RAG in simple words", "Write a Python function to reverse a string", "What is an AI agent?"]);
   emptyState($("gx-cmp-log-a"), "Same question, two AIs", ["Explain embeddings in 3 sentences", "Best way to learn Python fast?"]);
   emptyState($("gx-cmp-log-b"), "Answers appear side by side", []);
   emptyState($("gx-dlg-log"), "Two AIs discuss a topic in turns", ["Will AI agents replace software engineers?", "Python vs JavaScript for beginners", "Is RAG better than fine-tuning?"]);
@@ -649,42 +639,33 @@ $("gx-clear").addEventListener("click", () => {
 
 // Settings dialog
 const dlg = $("gx-settings");
-const keyMsg = (t, bad = false) => { $("gx-key-msg").textContent = t; $("gx-key-msg").dataset.bad = String(bad); };
 function openSettings() {
-  $("gx-grok-key").value = "";
   $("gx-system").value = system;
-  keyMsg("");
   dlg.showModal();
-  (grok.hasKey ? $("gx-system") : $("gx-grok-key")).focus();
+  $("gx-system").focus();
 }
 $("gx-settings-btn").addEventListener("click", openSettings);
 $("gx-settings-cancel").addEventListener("click", () => dlg.close());
-$("gx-grok-forget").addEventListener("click", async () => {
-  try { setGrok(await keyRequest("DELETE")); keyMsg("Key removed from your account."); }
-  catch (e) { keyMsg(e.message, true); }
-});
 $("gx-settings-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   system = $("gx-system").value.trim();
   system ? localStorage.setItem(SYS_STORE, system) : localStorage.removeItem(SYS_STORE);
-  const key = $("gx-grok-key").value.trim();
-  if (key) {
-    const btn = $("gx-settings-form").querySelector(".gx-primary");
-    btn.disabled = true; keyMsg("Checking your key with xAI…");
-    try { setGrok(await keyRequest("POST", { key })); $("gx-grok-key").value = ""; }
-    catch (err) { keyMsg(err.message, true); btn.disabled = false; return; }
-    btn.disabled = false;
-  }
   dlg.close();
 });
 
 // Model pickers
-fillSelect($("gx-chat-model"), ["gemini", "grok"], "gemini:gemini-3.5-flash-lite");
-fillSelect($("gx-cmp-a"), ["gemini"], "gemini:gemini-3.5-flash-lite");
-fillSelect($("gx-cmp-b"), ["grok", "gemini"], "grok:grok-4.7");
-fillSelect($("gx-dlg-a"), ["gemini", "grok"], "gemini:gemini-3.5-flash-lite");
-fillSelect($("gx-dlg-b"), ["gemini", "grok"], "grok:grok-4.7");
-fillSelect($("gx-task-model"), ["gemini", "grok"], "gemini:gemini-3.5-flash-lite");
+// Filled again once the server says which models work (only those are shown).
+const GROQ_DEFAULT = "groq:openai/gpt-oss-20b";
+function fillPickers() {
+  const groqDefault = available.groq && available.groq.length ? `groq:${available.groq.includes("openai/gpt-oss-20b") ? "openai/gpt-oss-20b" : available.groq[0]}` : GROQ_DEFAULT;
+  fillSelect($("gx-chat-model"), ["gemini", "groq"], "gemini:gemini-3.5-flash-lite");
+  fillSelect($("gx-cmp-a"), ["gemini"], "gemini:gemini-3.5-flash-lite");
+  fillSelect($("gx-cmp-b"), ["groq", "gemini"], groqDefault);
+  fillSelect($("gx-dlg-a"), ["gemini", "groq"], "gemini:gemini-3.5-flash-lite");
+  fillSelect($("gx-dlg-b"), ["gemini", "groq"], groqDefault);
+  fillSelect($("gx-task-model"), ["gemini", "groq"], "gemini:gemini-3.5-flash-lite");
+}
+fillPickers();
 $("gx-persona").replaceChildren(...PERSONAS.map(([id, name]) => { const o = h("option", "", name); o.value = id; return o; }));
 if (PERSONAS.some((p) => p[0] === prefs.persona)) $("gx-persona").value = prefs.persona;
 if ([...$("gx-temp").options].some((o) => o.value === prefs.temp)) $("gx-temp").value = prefs.temp;
@@ -697,7 +678,7 @@ setMode("chat");
 let app;
 try { app = getApps().length ? getApp() : initializeApp(firebaseConfig); } catch { app = getApp(); }
 onAuthStateChanged(getAuth(app), async (u) => {
-  if (u && !user) { user = u; db = getFirestore(app, "default"); openFromUrl(); await loadModels(); migrateLocalKey(); }
+  if (u && !user) { user = u; db = getFirestore(app, "default"); openFromUrl(); await loadModels(); }
 });
 
 // Local preview hook (not used in production).
