@@ -17,3 +17,5 @@ workers
 workers/**
 .github
 .github/**
+ai-resume/source
+ai-resume/source/**

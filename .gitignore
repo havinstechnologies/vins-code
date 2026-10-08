@@ -7,3 +7,9 @@ src/
 
 # The Gen AI Worker source is public code (no secrets): keep it in git
 !workers/genai/src/
+
+# AI Resume (Magic Resume): keep its source in git, but not its install/build folders
+!ai-resume/source/src/
+ai-resume/source/dist/
+ai-resume/source/.tanstack/
+ai-resume/source/.wrangler/
