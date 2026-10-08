@@ -1960,4 +1960,3 @@ body.lab-page #app-header { display: none !important; }
 a.tool-mini.tool-live { color: inherit; text-decoration: none; cursor: pointer; transition: border-color .15s, transform .15s; }
 a.tool-mini.tool-live:hover, a.tool-mini.tool-live:focus-visible { border-color: rgba(167,139,250,.55); transform: translateY(-2px); }
 a.tool-mini.tool-live .path-status { border-color: rgba(134,239,172,.4); color: #86efac; }
-a.lab-tool { text-decoration: none; }
