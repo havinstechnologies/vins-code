@@ -279,22 +279,43 @@ async function handleResume(request, env, url, user, reply, fetcher) {
   if (q.left <= 0) return reply({ error: { message: `You have used all ${q.limit} AI requests for today. Try again tomorrow.` } }, 429);
 
   const stream = method === "streamGenerateContent";
-  const target = `https://generativelanguage.googleapis.com/v1beta/models/${model}:${method}${stream ? "?alt=sse" : ""}`;
-  const send = () => fetcher(target, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body: JSON.stringify(body) });
-  let res = await send();
-  if (res.status === 503 || res.status === 500) { await new Promise((r) => setTimeout(r, 800)); res = await send(); }
-  if (!res.ok) {
-    const message = res.status === 429 ? "The AI is busy (quota reached). Try again in a minute."
-      : res.status === 503 ? "The AI is very busy right now. Try again in a moment." : "The AI could not answer right now.";
-    return reply({ error: { message } }, res.status === 429 || res.status === 503 ? res.status : 502);
+  const payload = JSON.stringify(body);
+  // Low latency: ask every resume model at the same time, keep the first good answer,
+  // cancel the others. Each Gemini model has its own rate limit, so one busy model
+  // doesn't slow anyone down.
+  const race = () => {
+    const controllers = RESUME_MODELS.map(() => new AbortController());
+    const attempts = RESUME_MODELS.map((m, i) => {
+      const target = `https://generativelanguage.googleapis.com/v1beta/models/${m}:${method}${stream ? "?alt=sse" : ""}`;
+      return fetcher(target, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body: payload, signal: controllers[i].signal })
+        .then((res) => {
+          if (!res.ok) { res.body?.cancel?.().catch?.(() => {}); throw Object.assign(new Error("upstream"), { status: res.status }); }
+          return { res, i };
+        });
+    });
+    return Promise.any(attempts).then(({ res, i }) => {
+      controllers.forEach((c, j) => { if (j !== i) c.abort(); });
+      return { res, model: RESUME_MODELS[i] };
+    }, (all) => {
+      const statuses = all.errors.map((e) => e.status || 0);
+      return { error: statuses.includes(429) ? 429 : statuses.includes(503) ? 503 : 502 };
+    });
+  };
+  let out = await race();
+  if (out.error === 503 || out.error === 502) { await new Promise((r) => setTimeout(r, 800)); out = await race(); }
+  if (out.error) {
+    const message = out.error === 429 ? "The AI is busy (quota reached). Try again in a minute."
+      : out.error === 503 ? "The AI is very busy right now. Try again in a moment." : "The AI could not answer right now.";
+    return reply({ error: { message } }, out.error === 429 || out.error === 503 ? out.error : 502);
   }
+  const res = out.res;
   await env.QUOTA.put(q.key, String(q.used + 1), { expirationTtl: 60 * 60 * 48 });
   // Pass Google's answer (JSON or SSE stream) straight through; the API key never leaves the Worker.
-  const out = new Response(res.body, { status: 200, headers: { "Content-Type": stream ? "text/event-stream; charset=utf-8" : "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Resume-Left": String(q.left - 1) } });
+  const resp = new Response(res.body, { status: 200, headers: { "Content-Type": stream ? "text/event-stream; charset=utf-8" : "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Resume-Left": String(q.left - 1), "X-Resume-Model": out.model } });
   const corsHeaders = reply({}).headers;
-  for (const k of ["Access-Control-Allow-Origin", "Vary"]) if (corsHeaders.get(k)) out.headers.set(k, corsHeaders.get(k));
-  out.headers.set("Access-Control-Expose-Headers", "X-Resume-Left");
-  return out;
+  for (const k of ["Access-Control-Allow-Origin", "Vary"]) if (corsHeaders.get(k)) resp.headers.set(k, corsHeaders.get(k));
+  resp.headers.set("Access-Control-Expose-Headers", "X-Resume-Left, X-Resume-Model");
+  return resp;
 }
 
 // ---------- handler ----------

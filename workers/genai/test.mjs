@@ -23,6 +23,11 @@ const fetcher = async (url, init = {}) => {
   if (url.includes("googleapis.com/service_accounts")) return new Response(JSON.stringify({ keys: [jwk] }), { headers: { "cache-control": "max-age=3600" } });
   if (url.includes("generativelanguage.googleapis.com")) {
     const body = JSON.parse(init.body);
+    const said = body.contents.at(-1).parts[0].text;
+    if (said === "only-lite" && !url.includes("gemini-3.5-flash-lite:")) return new Response("{}", { status: 429 });
+    if (said === "all-busy") return new Response("{}", { status: 429 });
+    if (said === "slow-first" && url.includes("gemini-3.5-flash:")) { await new Promise((r) => setTimeout(r, 300)); }
+    if (said === "slow-first" && !url.includes("gemini-3.6-flash:")) { await new Promise((r) => setTimeout(r, 150)); }
     if (body.contents.at(-1).parts[0].text === "boom") return new Response("{}", { status: 400 });
     if (body.contents.at(-1).parts[0].text === "busy") { globalThis.busyHits = (globalThis.busyHits || 0) + 1; if (globalThis.busyHits === 1) return new Response("{}", { status: 503 }); }
     if (url.includes("gemma-")) return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "secret reasoning", thought: true }, { text: "gemma answer" }] } }] }));
@@ -147,9 +152,9 @@ await t("resume: forwards to Gemini with the secret key, never returns it", asyn
   const r = await run(req(RES, { body: resumeBody(), tok: await token({ sub: "res1" }) }));
   assert.equal(r.status, 200);
   assert.match(r.data.candidates[0].content.parts[0].text, /gemini says hi/);
-  const g = calls.find((c) => c.url.includes("generativelanguage"));
-  assert.equal(g.init.headers["x-goog-api-key"], "test-gemini-key");
-  assert.ok(g.url.endsWith("/models/gemini-3.5-flash:generateContent"));
+  const g = calls.filter((c) => c.url.includes("generativelanguage"));
+  assert.equal(g.length, 4, "all resume models asked in parallel");
+  for (const c of g) assert.equal(c.init.headers["x-goog-api-key"], "test-gemini-key");
   assert.ok(!JSON.stringify(r.data).includes("test-gemini-key"));
   assert.equal(r.res.headers.get("Access-Control-Allow-Origin"), ORIGIN);
 });
@@ -158,6 +163,28 @@ await t("resume: strips unknown fields (tools etc.)", async () => {
   await run(req(RES, { body: { ...resumeBody(), tools: [{ googleSearch: {} }], safetySettings: [] }, tok: await token({ sub: "res2" }) }));
   const sent = JSON.parse(calls.find((c) => c.url.includes("generativelanguage")).init.body);
   assert.deepEqual(Object.keys(sent).sort(), ["contents", "generationConfig", "systemInstruction"]);
+});
+await t("resume: fastest model wins, others cancelled", async () => {
+  calls.length = 0;
+  const r = await run(req(RES, { body: resumeBody("slow-first"), tok: await token({ sub: "race1" }) }));
+  assert.equal(r.status, 200); assert.equal(r.res.headers.get("X-Resume-Model"), "gemini-3.6-flash");
+  const losers = calls.filter((c) => c.url.includes("generativelanguage") && !c.url.includes("gemini-3.6-flash:"));
+  assert.ok(losers.every((c) => c.init.signal.aborted), "slower requests aborted");
+});
+await t("resume: busy models skipped, one free model answers", async () => {
+  const r = await run(req(RES, { body: resumeBody("only-lite"), tok: await token({ sub: "race2" }) }));
+  assert.equal(r.status, 200); assert.equal(r.res.headers.get("X-Resume-Model"), "gemini-3.5-flash-lite");
+});
+await t("resume: all models busy -> 429, not counted", async () => {
+  const tok = await token({ sub: "race3" });
+  const r = await run(req(RES, { body: resumeBody("all-busy"), tok }));
+  assert.equal(r.status, 429);
+  assert.equal((await run(req("/resume/quota", { method: "GET", tok }))).data.left, 30);
+});
+await t("resume: one request = one quota use (not four)", async () => {
+  const tok = await token({ sub: "race4" });
+  await run(req(RES, { body: resumeBody(), tok }));
+  assert.equal((await run(req("/resume/quota", { method: "GET", tok }))).data.left, 29);
 });
 await t("resume: unknown model rejected", async () => assert.equal((await run(req("/resume/v1beta/models/gemini-9-ultra:generateContent", { body: resumeBody(), tok: await token() }))).status, 400));
 await t("resume: bad body rejected", async () => assert.equal((await run(req(RES, { body: { contents: "x" }, tok: await token() }))).status, 400));
