@@ -42,7 +42,7 @@
           <article class="track colab" data-colab-card><span class="track-number">02</span><h3>Google Colab</h3><p>Run notebooks in the cloud with free GPUs, Google Drive saving and easy sharing.</p><div class="track-tags"><span>Cloud</span><span>GPU</span><span>Drive</span></div><div class="track-footer"><a class="track-link" href="../colab/" data-colab-link>Open Colab →</a><span class="path-status">Available</span></div></article>
           <article class="track agent" data-python-card><span class="track-number">03</span><h3>Python</h3><p>Your own Python environment, saved to your account: write, run and save scripts, files and packages.</p><div class="track-tags"><span>Basics</span><span>Functions</span><span>Data</span></div><div class="track-footer"><a class="track-link" href="../python/" data-python-link>Open Python →</a><span class="path-status">Available</span></div></article>
           <article class="track fde" data-genai-card><span class="track-number">04</span><h3>Gen AI</h3><p>Gen AI Playground: chat with Gemini or Groq, compare their answers side by side, or watch two AIs debate a topic.</p><div class="track-tags"><span>Gemini</span><span>Groq</span><span>Prompts</span></div><div class="track-footer"><a class="track-link" href="../genai/" data-genai-link>Open playground →</a><span class="path-status">Available</span></div></article>
-          <article class="track fde" data-agentic-card><span class="track-number">05</span><h3>Agentic AI</h3><p>Explore real Hugging Face datasets, then run a LangChain agent that plans, calls tools and shows every step.</p><div class="track-tags"><span>Hugging Face</span><span>LangChain</span><span>Tools</span></div><div class="track-footer"><a class="track-link" href="../agentic/" data-agentic-link>Open Agentic AI →</a><span class="path-status">Available</span></div></article>
+          <article class="track fde" data-soon="true" aria-disabled="true"><span class="track-number">05</span><h3>Agentic AI</h3><p>Hugging Face datasets and LangChain agents: tool calling, memory and multi-step workflows.</p><div class="track-tags"><span>Hugging Face</span><span>LangChain</span><span>Agents</span></div><div class="track-footer"><span class="path-status">Coming soon</span></div></article>
         </section>
         <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
       </div>
@@ -63,9 +63,6 @@
     });
     document.querySelector("[data-genai-card]")?.addEventListener("click", (event) => {
       if (!event.target.closest("a")) window.location.href = document.querySelector("[data-genai-link]").href;
-    });
-    document.querySelector("[data-agentic-card]")?.addEventListener("click", (event) => {
-      if (!event.target.closest("a")) window.location.href = document.querySelector("[data-agentic-link]").href;
     });
     // Clicking anywhere on the Colab card opens the Google Colab page.
     document.querySelector("[data-colab-card]")?.addEventListener("click", (event) => {
