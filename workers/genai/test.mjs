@@ -69,6 +69,8 @@ await t("unknown key id rejected", async () => assert.rejects(verifyFirebaseToke
 await t("garbage token rejected", async () => assert.rejects(verifyFirebaseToken("abc", { fetcher })));
 
 await t("preflight from site allowed", async () => { const r = await run(req("/chat", { method: "OPTIONS", headers: { "Access-Control-Request-Method": "POST" } })); assert.equal(r.status, 204); assert.equal(r.res.headers.get("Access-Control-Allow-Origin"), ORIGIN); });
+await t("preflight from codeinit.site allowed", async () => { const r = await run(req("/resume/quota", { method: "OPTIONS", origin: "https://codeinit.site", headers: { "Access-Control-Request-Method": "GET" } })); assert.equal(r.status, 204); assert.equal(r.res.headers.get("Access-Control-Allow-Origin"), "https://codeinit.site"); });
+await t("lookalike domain denied", async () => assert.equal((await run(req("/resume/quota", { method: "OPTIONS", origin: "https://codeinit.site.evil.example" }))).status, 403));
 await t("preflight from other origin denied", async () => { const r = await run(req("/chat", { method: "OPTIONS", origin: "https://evil.example" })); assert.equal(r.status, 403); });
 await t("request from other origin denied", async () => { const r = await run(req("/chat", { body: msg(), tok: await token(), origin: "https://evil.example" })); assert.equal(r.status, 403); });
 await t("no token -> 401", async () => assert.equal((await run(req("/chat", { body: msg() }))).status, 401));

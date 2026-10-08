@@ -15,6 +15,7 @@
 const FIREBASE_PROJECT = "codeinit-bf520";
 const JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 const ALLOWED_ORIGINS = new Set([
+  "https://codeinit.site",
   "https://codeinit.cloudgcp08.workers.dev",
   "https://codeinit-bf520.web.app",
   "https://codeinit-bf520.firebaseapp.com",
