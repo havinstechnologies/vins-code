@@ -137,4 +137,47 @@ await t("grok-key needs sign-in", async () => assert.equal((await run(req("/grok
 await t("saving without enc key configured -> 503", async () => { const k = env.GROK_ENC_KEY; delete env.GROK_ENC_KEY; const r = await setKey("xai-goodkey-1234567890abcd", "zed"); env.GROK_ENC_KEY = k; assert.equal(r.status, 503); });
 await t("preflight allows DELETE", async () => { const r = await run(req("/grok-key", { method: "OPTIONS" })); assert.match(r.res.headers.get("Access-Control-Allow-Methods"), /DELETE/); });
 
+// ---------- AI Resume Builder proxy ----------
+const resumeBody = (text = "polish this") => ({ systemInstruction: { parts: [{ text: "You polish resumes." }] }, contents: [{ role: "user", parts: [{ text }] }] });
+const RES = "/resume/v1beta/models/gemini-3.5-flash:generateContent";
+await t("resume: needs sign-in", async () => assert.equal((await run(req(RES, { body: resumeBody() }))).status, 401));
+await t("resume: other origin denied", async () => assert.equal((await run(req(RES, { body: resumeBody(), tok: await token(), origin: "https://evil.example" }))).status, 403));
+await t("resume: forwards to Gemini with the secret key, never returns it", async () => {
+  calls.length = 0;
+  const r = await run(req(RES, { body: resumeBody(), tok: await token({ sub: "res1" }) }));
+  assert.equal(r.status, 200);
+  assert.match(r.data.candidates[0].content.parts[0].text, /gemini says hi/);
+  const g = calls.find((c) => c.url.includes("generativelanguage"));
+  assert.equal(g.init.headers["x-goog-api-key"], "test-gemini-key");
+  assert.ok(g.url.endsWith("/models/gemini-3.5-flash:generateContent"));
+  assert.ok(!JSON.stringify(r.data).includes("test-gemini-key"));
+  assert.equal(r.res.headers.get("Access-Control-Allow-Origin"), ORIGIN);
+});
+await t("resume: strips unknown fields (tools etc.)", async () => {
+  calls.length = 0;
+  await run(req(RES, { body: { ...resumeBody(), tools: [{ googleSearch: {} }], safetySettings: [] }, tok: await token({ sub: "res2" }) }));
+  const sent = JSON.parse(calls.find((c) => c.url.includes("generativelanguage")).init.body);
+  assert.deepEqual(Object.keys(sent).sort(), ["contents", "generationConfig", "systemInstruction"]);
+});
+await t("resume: unknown model rejected", async () => assert.equal((await run(req("/resume/v1beta/models/gemini-9-ultra:generateContent", { body: resumeBody(), tok: await token() }))).status, 400));
+await t("resume: bad body rejected", async () => assert.equal((await run(req(RES, { body: { contents: "x" }, tok: await token() }))).status, 400));
+await t("resume: too much text rejected", async () => assert.equal((await run(req(RES, { body: resumeBody("x".repeat(130000)), tok: await token() }))).status, 400));
+await t("resume: own daily limit (separate from playground)", async () => {
+  env.RESUME_DAILY_LIMIT = "2";
+  const tok = await token({ sub: "res3" });
+  assert.equal((await run(req(RES, { body: resumeBody(), tok }))).status, 200);
+  assert.equal((await run(req(RES, { body: resumeBody(), tok }))).status, 200);
+  const r = await run(req(RES, { body: resumeBody(), tok }));
+  assert.equal(r.status, 429); assert.match(r.data.error.message, /all 2 AI requests/);
+  assert.equal((await run(req("/chat", { body: msg(), tok }))).status, 200);   // playground quota untouched
+  const q = await run(req("/resume/quota", { method: "GET", tok }));
+  assert.deepEqual(q.data, { dailyLimit: 2, left: 0 });
+  delete env.RESUME_DAILY_LIMIT;
+});
+await t("resume: Gemini error is not counted", async () => {
+  const tok = await token({ sub: "res4" });
+  assert.equal((await run(req(RES, { body: resumeBody("boom"), tok }))).status, 502);
+  assert.equal((await run(req("/resume/quota", { method: "GET", tok }))).data.left, 30);
+});
+
 console.log(`\n${passed} passed`);

@@ -4,10 +4,16 @@
   "compatibility_date": "2026-09-01",
   "workers_dev": true,
   "kv_namespaces": [
-    { "binding": "QUOTA", "id": "5dc0ed6a41c848eaba083facc76ef9bd" }
+    {
+      "binding": "QUOTA",
+      "id": "5dc0ed6a41c848eaba083facc76ef9bd"
+    }
   ],
   "vars": {
-    "DAILY_LIMIT": "30"
+    "DAILY_LIMIT": "30",
+    "RESUME_DAILY_LIMIT": "30"
   },
-  "observability": { "enabled": true }
+  "observability": {
+    "enabled": true
+  }
 }

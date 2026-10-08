@@ -361,3 +361,20 @@ export const modelDisplayName = (model: AIModelProfile) =>
   model.name.trim() ||
   model.model ||
   AI_PROVIDER_DEFINITIONS[model.provider].name;
+
+// ---------- Code Init ----------
+// The only AI in Code Init's resume builder: Gemini through the Code Init backend
+// (Cloudflare Worker "codeinit-genai"). The Gemini API key is a Worker secret; the browser
+// never sees it. Requests are signed with the user's Code Init login (see src/lib/local-api.ts).
+export const CODEINIT_AI_BASE_URL = "https://codeinit-genai.cloudgcp08.workers.dev/resume";
+export const CODEINIT_AI_PROFILE: AIModelProfile = {
+  id: "codeinit-ai",
+  name: "Code Init AI",
+  provider: "gemini",
+  protocol: "gemini",
+  // Placeholder only: replaced by the user's login token on the way out. Not a secret.
+  apiKey: "codeinit-account",
+  model: "gemini-3.5-flash",
+  baseUrl: CODEINIT_AI_BASE_URL,
+  supportsPdf: true,
+};

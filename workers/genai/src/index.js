@@ -219,6 +219,84 @@ async function callGrok(grokKey, { model, system, messages, temperature, maxToke
   return { text, truncated: data.choices?.[0]?.finish_reason === "length", usage: data.usage ? { input: data.usage.prompt_tokens, output: data.usage.completion_tokens } : undefined };
 }
 
+// ---------- AI Resume Builder (Gemini-compatible proxy) ----------
+//   POST /resume/v1beta/models/{model}:generateContent
+//   POST /resume/v1beta/models/{model}:streamGenerateContent?alt=sse
+// The resume editor speaks the Gemini API; this forwards it to Google with the GEMINI_API_KEY secret.
+// Signed-in users only, RESUME_DAILY_LIMIT requests per account per day (separate from the playground).
+const RESUME_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"];
+const RESUME_MAX_BYTES = 16 * 1024 * 1024;   // PDF import sends up to 10 page images
+const RESUME_MAX_TEXT = 120000;
+const RESUME_MAX_IMAGES = 10;
+
+async function resumeQuota(env, uid) {
+  const limit = Number(env.RESUME_DAILY_LIMIT || 30);
+  const key = `rq:${today()}:${uid}`;
+  const used = Number((await env.QUOTA.get(key)) || 0);
+  return { key, used, limit, left: Math.max(0, limit - used) };
+}
+
+// Only pass through the fields the editor uses, with size limits.
+export function cleanResumeBody(body) {
+  if (!body || typeof body !== "object" || !Array.isArray(body.contents) || body.contents.length !== 1) return null;
+  const parts = body.contents[0]?.parts;
+  if (!Array.isArray(parts) || !parts.length || parts.length > RESUME_MAX_IMAGES + 1) return null;
+  let text = 0, images = 0;
+  const clean = [];
+  for (const p of parts) {
+    if (typeof p?.text === "string") { text += p.text.length; clean.push({ text: p.text }); }
+    else if (p?.inlineData && /^image\/(jpeg|png|webp)$/.test(p.inlineData.mimeType) && typeof p.inlineData.data === "string") {
+      images += 1; clean.push({ inlineData: { mimeType: p.inlineData.mimeType, data: p.inlineData.data } });
+    } else return null;
+  }
+  const system = body.systemInstruction?.parts?.[0]?.text;
+  if (system !== undefined && typeof system !== "string") return null;
+  text += (system || "").length;
+  if (text > RESUME_MAX_TEXT || images > RESUME_MAX_IMAGES) return null;
+  const out = { contents: [{ role: "user", parts: clean }], generationConfig: { maxOutputTokens: 8192, thinkingConfig: { thinkingLevel: "low" } } };
+  if (body.generationConfig?.responseMimeType === "application/json") out.generationConfig.responseMimeType = "application/json";
+  if (system) out.systemInstruction = { parts: [{ text: system }] };
+  return out;
+}
+
+async function handleResume(request, env, url, user, reply, fetcher) {
+  if (request.method === "GET" && url.pathname === "/resume/quota") {
+    const q = await resumeQuota(env, user.uid);
+    return reply({ dailyLimit: q.limit, left: q.left });
+  }
+  const m = url.pathname.match(/^\/resume\/v1beta\/models\/([A-Za-z0-9.\-]+):(generateContent|streamGenerateContent)$/);
+  if (!m || request.method !== "POST") return reply({ error: { message: "Not found." } }, 404);
+  const [, model, method] = m;
+  if (!RESUME_MODELS.includes(model)) return reply({ error: { message: "Unknown model." } }, 400);
+  if (!env.GEMINI_API_KEY) return reply({ error: { message: "AI is not set up yet." } }, 503);
+  if (Number(request.headers.get("Content-Length") || 0) > RESUME_MAX_BYTES) return reply({ error: { message: "Request too large." } }, 413);
+
+  let body;
+  try { body = cleanResumeBody(JSON.parse(await request.text())); } catch { body = null; }
+  if (!body) return reply({ error: { message: "Invalid request." } }, 400);
+
+  const q = await resumeQuota(env, user.uid);
+  if (q.left <= 0) return reply({ error: { message: `You have used all ${q.limit} AI requests for today. Try again tomorrow.` } }, 429);
+
+  const stream = method === "streamGenerateContent";
+  const target = `https://generativelanguage.googleapis.com/v1beta/models/${model}:${method}${stream ? "?alt=sse" : ""}`;
+  const send = () => fetcher(target, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body: JSON.stringify(body) });
+  let res = await send();
+  if (res.status === 503 || res.status === 500) { await new Promise((r) => setTimeout(r, 800)); res = await send(); }
+  if (!res.ok) {
+    const message = res.status === 429 ? "The AI is busy (quota reached). Try again in a minute."
+      : res.status === 503 ? "The AI is very busy right now. Try again in a moment." : "The AI could not answer right now.";
+    return reply({ error: { message } }, res.status === 429 || res.status === 503 ? res.status : 502);
+  }
+  await env.QUOTA.put(q.key, String(q.used + 1), { expirationTtl: 60 * 60 * 48 });
+  // Pass Google's answer (JSON or SSE stream) straight through; the API key never leaves the Worker.
+  const out = new Response(res.body, { status: 200, headers: { "Content-Type": stream ? "text/event-stream; charset=utf-8" : "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Resume-Left": String(q.left - 1) } });
+  const corsHeaders = reply({}).headers;
+  for (const k of ["Access-Control-Allow-Origin", "Vary"]) if (corsHeaders.get(k)) out.headers.set(k, corsHeaders.get(k));
+  out.headers.set("Access-Control-Expose-Headers", "X-Resume-Left");
+  return out;
+}
+
 // ---------- handler ----------
 export async function handle(request, env, fetcher = fetch) {
   const url = new URL(request.url);
@@ -262,6 +340,8 @@ export async function handle(request, env, fetcher = fetch) {
     try { await saveGrokKey(env, user.uid, key); } catch { return reply({ error: "Saving keys is not set up yet." }, 503); }
     return reply({ hasKey: true, last4: key.slice(-4) });
   }
+
+  if (url.pathname.startsWith("/resume/")) return handleResume(request, env, url, user, reply, fetcher);
 
   if (url.pathname !== "/chat" || request.method !== "POST") return reply({ error: "Not found." }, 404);
   if (Number(request.headers.get("Content-Length") || 0) > 200000) return reply({ error: "Request too large." }, 413);

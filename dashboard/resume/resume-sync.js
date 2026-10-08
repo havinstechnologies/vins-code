@@ -3,7 +3,7 @@
 // The editor (/ai-resume/, same origin) works on localStorage. This script:
 //   1. loads the account's resumes + settings into localStorage before the editor opens,
 //   2. watches the editor's localStorage writes ("storage" events) and saves changes to the account.
-// Firestore: users/{uid}/resumes/{resumeId}  and  users/{uid}/resumeApp/{state|aiConfig}
+// Firestore: users/{uid}/resumes/{resumeId}  and  users/{uid}/resumeApp/state
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import {
@@ -21,7 +21,7 @@ const firebaseConfig = {
 };
 
 const RESUME_KEY = "resume-storage";     // editor's resumes (zustand persist)
-const AI_KEY = "ai-config-storage";      // editor's AI models / keys
+const AI_KEY = "ai-config-storage";      // old: AI keys typed by users (removed, AI is built in)
 const OWNER_KEY = "ci-resume-owner";     // which account the browser copy belongs to
 const MAX_DOC_CHARS = 900000;            // matches firestore.rules
 const SAVE_DELAY_MS = 1200;
@@ -50,7 +50,7 @@ const parse = (text) => { try { return text ? JSON.parse(text) : null; } catch {
 let uid = null;
 let started = false;
 // What the account currently holds, to send only what changed.
-const synced = { resumes: new Map(), state: null, aiConfig: null };
+const synced = { resumes: new Map(), state: null };
 
 const resumesRef = () => collection(db, "users", uid, "resumes");
 const appDoc = (id) => doc(db, "users", uid, "resumeApp", id);
@@ -70,14 +70,16 @@ async function loadAccount() {
   const [resumeSnap, stateSnap, aiSnap] = await Promise.all([
     getDocs(resumesRef()), getDoc(appDoc("state")), getDoc(appDoc("aiConfig")),
   ]);
-  const accountHasData = !resumeSnap.empty || stateSnap.exists() || aiSnap.exists();
+  // AI is built in now (Code Init AI): remove any AI keys saved by older versions.
+  localStorage.removeItem(AI_KEY);
+  if (aiSnap.exists()) deleteDoc(appDoc("aiConfig")).catch(() => {});
+  const accountHasData = !resumeSnap.empty || stateSnap.exists();
   const owner = localStorage.getItem(OWNER_KEY);
 
   if (!accountHasData) {
     if (owner && owner !== uid) {
       // Browser copy belongs to another account: never mix it into this one.
       localStorage.removeItem(RESUME_KEY);
-      localStorage.removeItem(AI_KEY);
     }
     localStorage.setItem(OWNER_KEY, uid);
     // First visit: anything already in this browser (from this account) is uploaded by the first save.
@@ -97,12 +99,6 @@ async function loadAccount() {
   if (state.state.activeResumeId && !resumes[state.state.activeResumeId]) state.state.activeResumeId = null;
   localStorage.setItem(RESUME_KEY, JSON.stringify(state));
 
-  if (aiSnap.exists()) {
-    synced.aiConfig = aiSnap.data().data;
-    localStorage.setItem(AI_KEY, synced.aiConfig);
-  } else {
-    localStorage.removeItem(AI_KEY);
-  }
   localStorage.setItem(OWNER_KEY, uid);
 }
 
@@ -144,11 +140,6 @@ async function saveNow() {
       }
     }
 
-    const ai = localStorage.getItem(AI_KEY);
-    if (ai && ai !== synced.aiConfig) {
-      writes.push(setDoc(appDoc("aiConfig"), { data: ai, updatedAt: serverTimestamp() })
-        .then(() => { synced.aiConfig = ai; }));
-    }
 
     const results = await Promise.allSettled(writes);
     const failed = results.find((r) => r.status === "rejected");
@@ -168,7 +159,7 @@ async function saveNow() {
 
 // The editor (another document on this origin) writes localStorage -> "storage" event here.
 window.addEventListener("storage", (event) => {
-  if (!started || (event.key !== RESUME_KEY && event.key !== AI_KEY)) return;
+  if (!started || event.key !== RESUME_KEY) return;
   scheduleSave();
 });
 // Save straight away when the tab is hidden or closed.
@@ -178,6 +169,12 @@ window.addEventListener("pagehide", () => { saveNow(); });
 onAuthStateChanged(auth, async (user) => {
   if (!user || started) return; // signed-out users are sent to login by dashboard.js
   uid = user.uid;
+  // Code Init AI: the editor asks for the current login token to sign its AI requests
+  // (checked by the codeinit-genai Worker, which holds the Gemini key).
+  window.codeinitGetIdToken = () => {
+    if (!auth.currentUser) return Promise.reject(new Error("Please sign in again."));
+    return auth.currentUser.getIdToken();
+  };
   try {
     await loadAccount();
   } catch (error) {
