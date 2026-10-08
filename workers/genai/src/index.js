@@ -21,12 +21,14 @@ const ALLOWED_ORIGINS = new Set([
   "https://codeinit-bf520.firebaseapp.com",
 ]);
 const MODELS = {
-  // Tested on the free tier (Oct 2026). Pro models have no free quota; 2.5 models are retired for new keys.
+  // Tested with the live key on 2026-10-08: only models that answered every time are listed.
+  // Removed: gemini-3.8-flash (Google "high demand" 503s), gemma-4-31b-it (timeouts),
+  // Pro models (no free quota), 2.5 models (retired for new keys).
   gemini: {
     default: "gemini-3.5-flash-lite",
     allowed: [
-      "gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash",
-      "gemini-3.1-flash-lite", "gemini-3-flash-preview", "gemma-4-26b-a4b-it", "gemma-4-31b-it",
+      "gemini-3.5-flash-lite", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash",
+      "gemini-3.1-flash-lite", "gemini-3-flash-preview", "gemma-4-26b-a4b-it",
     ],
   },
   grok: { default: "grok-4.7", allowed: ["grok-4.7"] },
@@ -225,7 +227,8 @@ async function callGrok(grokKey, { model, system, messages, temperature, maxToke
 //   POST /resume/v1beta/models/{model}:streamGenerateContent?alt=sse
 // The resume editor speaks the Gemini API; this forwards it to Google with the GEMINI_API_KEY secret.
 // Signed-in users only, RESUME_DAILY_LIMIT requests per account per day (separate from the playground).
-const RESUME_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"];
+// All answered reliably in the 2026-10-08 test (JSON mode, resume prompts). The URL's model must be one of these.
+const RESUME_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite"];
 const RESUME_MAX_BYTES = 16 * 1024 * 1024;   // PDF import sends up to 10 page images
 const RESUME_MAX_TEXT = 120000;
 const RESUME_MAX_IMAGES = 10;

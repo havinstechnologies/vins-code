@@ -18,21 +18,19 @@ const firebaseConfig = {
 const KEY_STORE = "ci-grok-key";   // old browser-only storage; moved to the account on first visit
 const SYS_STORE = "ci-genai-system";
 const LABEL = {
-  "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite", "gemini-3.8-flash": "Gemini 3.8 Flash", "gemini-3.7-flash": "Gemini 3.7 Flash",
+  "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite", "gemini-3.7-flash": "Gemini 3.7 Flash",
   "gemini-3.6-flash": "Gemini 3.6 Flash", "gemini-3.5-flash": "Gemini 3.5 Flash", "gemini-3.1-flash-lite": "Gemini 3.1 Flash-Lite",
-  "gemini-3-flash-preview": "Gemini 3 Flash (preview)", "gemma-4-31b-it": "Gemma 4 31B", "gemma-4-26b-a4b-it": "Gemma 4 26B MoE",
+  "gemini-3-flash-preview": "Gemini 3 Flash (preview)", "gemma-4-26b-a4b-it": "Gemma 4 26B MoE",
   "grok-4.7": "Grok 4.7",
 };
 // Each option is [provider, model, group, short note]. Shown grouped in every model picker.
 const OPTIONS = [
   ["gemini", "gemini-3.5-flash-lite", "Gemini", "fast · default"],
-  ["gemini", "gemini-3.8-flash", "Gemini", "newest · smartest"],
   ["gemini", "gemini-3.7-flash", "Gemini", "strong at code"],
   ["gemini", "gemini-3.6-flash", "Gemini", "balanced"],
   ["gemini", "gemini-3.5-flash", "Gemini", "reliable"],
   ["gemini", "gemini-3.1-flash-lite", "Gemini", "fastest"],
   ["gemini", "gemini-3-flash-preview", "Gemini", "preview"],
-  ["gemini", "gemma-4-31b-it", "Gemma (open models)", "open 31B"],
   ["gemini", "gemma-4-26b-a4b-it", "Gemma (open models)", "open MoE · quick"],
   ["grok", "grok-4.7", "Grok (your xAI key)", "needs key"],
 ];
