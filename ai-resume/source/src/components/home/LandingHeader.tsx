@@ -29,7 +29,7 @@ export default function LandingHeader() {
           aria-label={t("nav.home")}
         >
           <Logo size={40} className="landing-brand-logo" />
-          <span>{locale === "zh" ? "魔方简历" : "Magic Resume"}</span>
+          <span>Code Init</span>
         </Link>
         <div className="landing-header-actions">
           <Link
@@ -40,7 +40,6 @@ export default function LandingHeader() {
             {locale === "zh" ? "EN" : "中"}
           </Link>
           <div className="landing-header-github">
-            <GitHubStars appearance="landing" />
           </div>
           <Link
             href="/app/dashboard"
@@ -66,7 +65,6 @@ export default function LandingHeader() {
           id="landing-menu"
           aria-label={t("nav.label")}
         >
-          <GitHubStars appearance="landing" />
           <Link href="/app/dashboard" className="landing-button">
             {t("start")}
             <ArrowUpRight size={16} />

@@ -124,9 +124,6 @@ const PreviewDock = ({
     }
   }, [resumeContentRef, checkConfiguration, checkGrammar, t]);
 
-  const handleGoGitHub = () => {
-    window.open(GITHUB_REPO_URL, "_blank");
-  };
 
   const handleCopyResume = useCallback(() => {
     if (!activeResumeId) return;
@@ -365,25 +362,6 @@ const PreviewDock = ({
                   </TooltipTrigger>
                   <TooltipContent side="left" sideOffset={10}>
                     <p>{t("backToDashboard")}</p>
-                  </TooltipContent>
-                </Tooltip>
-              </DockIcon>
-              <DockIcon>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      onClick={handleGoGitHub}
-                      className={cn(
-                        "flex h-[20px] w-[20px] items-center justify-center rounded-lg transition-all",
-                        "hover:bg-gray-100/50 dark:hover:bg-secondary/50",
-                        "active:scale-95"
-                      )}
-                    >
-                      <Icons.gitHub />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="left" sideOffset={10}>
-                    <p>{t("github")}</p>
                   </TooltipContent>
                 </Tooltip>
               </DockIcon>

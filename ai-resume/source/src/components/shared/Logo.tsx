@@ -14,8 +14,8 @@ const Logo: React.FC<LogoProps> = ({
 }) => {
   return (
     <Image
-      src="/ai-resume/logo.svg"
-      alt="Magic Resume Logo"
+      src="/ai-resume/code-init-logo.png"
+      alt="Code Init"
       width={size}
       height={size}
       className={className}

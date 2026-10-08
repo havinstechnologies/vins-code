@@ -47,15 +47,10 @@ export function EditorHeader({ isMobile }: EditorHeaderProps) {
   const [backupPath, setBackupPath] = useState<string>("");
 
   useEffect(() => {
+    // Code Init: saving is handled by the Code Init account (see dashboard/resume/resume-sync.js)
     const checkBackup = async () => {
-      try {
-        const handle = await getFileHandle("syncDirectory");
-        const path = await getConfig("syncDirectoryPath");
-        setBackupConfigured(!!handle);
-        setBackupPath(path || "");
-      } catch {
-        setBackupConfigured(false);
-      }
+      setBackupConfigured(true);
+      setBackupPath("Your Code Init account");
     };
     checkBackup();
   }, []);

@@ -247,6 +247,29 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt;
       }
 
+      // AI Resume Builder: one document per resume, users/{uid}/resumes/{resumeId}. Private to the account.
+      // `data` is the resume as JSON text (photos included), kept under Firestore's 1 MiB document limit.
+      match /resumes/{resumeId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && resumeId.matches('^[A-Za-z0-9_-]{1,64}$')
+          && request.resource.data.keys().hasOnly(['title', 'data', 'updatedAt'])
+          && request.resource.data.title is string && request.resource.data.title.size() <= 200
+          && request.resource.data.data is string && request.resource.data.data.size() <= 900000
+          && request.resource.data.updatedAt == request.time;
+      }
+
+      // AI Resume Builder app state: users/{uid}/resumeApp/{state|aiConfig}. Private to the account.
+      // `state` = open resume and editor settings, `aiConfig` = the user's AI models and keys.
+      match /resumeApp/{docId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && docId in ['state', 'aiConfig']
+          && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
+          && request.resource.data.data is string && request.resource.data.data.size() <= 200000
+          && request.resource.data.updatedAt == request.time;
+      }
+
       // Python environment settings: users/{uid}/pythonEnv/config (extra packages to install).
       match /pythonEnv/{docId} {
         allow read: if isOwner(uid);

@@ -24,7 +24,7 @@ export async function generateMetadata({
   params: { locale }
 }: Props): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: "common" });
-  const baseUrl = "https://magicv.art";
+  const baseUrl = "https://codeinit.cloudgcp08.workers.dev/ai-resume";
 
   return {
     title: t("title") + " - " + t("subtitle"),
