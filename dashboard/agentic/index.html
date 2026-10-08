@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Code Init authenticated AI engineering learning dashboard.">
+  <meta name="theme-color" content="#090705">
+  <link rel="icon" type="image/png" sizes="64x64" href="../../assets/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png">
+  <title>Agentic AI — Code Init</title>
+  <link rel="stylesheet" href="../../dashboard/base.css">
+  <link rel="stylesheet" href="../../dashboard/dashboard.css">
+  <link rel="stylesheet" href="../../assets/ui.css">
+</head>
+<!-- data-page="practice" keeps "Practice" highlighted in the top nav -->
+<body class="lab-page gx-page ag-page" data-auth="checking" data-page="practice">
+  <div class="auth-gate" role="status" aria-live="polite">
+    <div class="gate-content">
+      <img class="gate-logo" src="../../assets/code-init-logo.png" alt="Code Init">
+      <span class="gate-spinner" aria-hidden="true"></span>
+      <strong>Securing your workspace</strong>
+      <p id="auth-gate-message">Checking your CodeInit session before opening the dashboard.</p>
+      <a class="gate-login" href="../../login/">Return to login</a>
+    </div>
+  </div>
+
+  <a class="skip-link" href="#main-content">Skip to page content</a>
+
+  <div class="app-shell">
+    <header id="app-header"></header>
+
+    <p class="site-banner" id="site-banner" role="status" hidden></p>
+
+    <main id="main-content" tabindex="-1">
+      <div class="lab-stage gx" id="lab-stage">
+        <div class="lab-toolbar">
+          <a class="lab-back" href="../practice/"><span aria-hidden="true">←</span> Practice</a>
+          <h1 class="lab-title">Agentic AI</h1>
+          <div class="gx-modes" role="tablist" aria-label="Agentic AI tools">
+            <button type="button" role="tab" id="ag-tab-hf" data-tab="hf" aria-controls="ag-hf" aria-selected="true">🤗 Hugging Face</button>
+            <button type="button" role="tab" id="ag-tab-lc" data-tab="lc" aria-controls="ag-lc" aria-selected="false">🦜🔗 LangChain agent</button>
+          </div>
+          <div class="lab-tools">
+            <span class="gx-quota" id="ag-quota"></span>
+          </div>
+        </div>
+
+        <div class="gx-body">
+          <!-- Hugging Face: browse datasets and ask the AI about one -->
+          <section class="gx-panel ag-hf" id="ag-hf" role="tabpanel" aria-labelledby="ag-tab-hf">
+            <form class="ag-search" id="ag-hf-form" role="search">
+              <label class="visually-hidden" for="ag-hf-q">Search Hugging Face datasets</label>
+              <input id="ag-hf-q" type="search" maxlength="100" placeholder="Search Hugging Face datasets, e.g. sentiment, squad, code…" autocomplete="off">
+              <button class="lab-tool gx-primary" type="submit">Search</button>
+            </form>
+            <p class="ag-note">Real datasets from the <a href="https://huggingface.co/datasets" target="_blank" rel="noopener noreferrer">Hugging Face Hub</a> — the same ones you load in Python with <code>datasets.load_dataset("…")</code>.</p>
+            <div class="ag-hf-grid">
+              <div class="ag-results" id="ag-hf-results" aria-live="polite"></div>
+              <div class="ag-detail" id="ag-hf-detail" aria-live="polite"></div>
+            </div>
+          </section>
+
+          <!-- LangChain: tool-calling agent with a visible step trace -->
+          <section class="gx-panel ag-lc" id="ag-lc" role="tabpanel" aria-labelledby="ag-tab-lc" hidden>
+            <div class="gx-pick">
+              <label>Model <select id="ag-model"></select></label>
+              <fieldset class="ag-tools" id="ag-tools"><legend>Tools</legend></fieldset>
+              <span class="gx-spacer"></span>
+              <button class="lab-tool" type="button" id="ag-code-btn" aria-expanded="false" aria-controls="ag-code">&lt;/&gt; LangChain code</button>
+              <button class="lab-tool" type="button" id="ag-new">New chat</button>
+            </div>
+            <pre class="gx-code ag-code" id="ag-code" hidden><code></code></pre>
+            <div class="gx-log" id="ag-log" role="log" aria-live="polite"></div>
+            <form class="gx-input" id="ag-form">
+              <label class="visually-hidden" for="ag-text">Ask the agent</label>
+              <textarea id="ag-text" rows="1" maxlength="2000" placeholder="Give the agent a task, e.g. “Find a dataset for movie sentiment and tell me its columns”"></textarea>
+              <button class="gx-send" id="ag-send" type="submit" aria-label="Run agent">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </button>
+            </form>
+            <p class="gx-foot">The agent decides which tools to call and shows every step. Answers can be wrong — check the tool results.</p>
+          </section>
+        </div>
+      </div>
+      <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
+    </main>
+  </div>
+
+  <script type="module" src="../../dashboard/dashboard.js"></script>
+  <script type="module" src="../../dashboard/avatar-nav.js"></script>
+  <script type="module" src="./agentic.js"></script>
+</body>
+</html>

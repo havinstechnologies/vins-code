@@ -2,6 +2,7 @@
 //
 //   POST /chat    { provider: "gemini"|"groq", model?, system?, messages:[{role,content}] }
 //   GET  /models  -> available providers/models and today's remaining quota
+//   /resume/*     -> AI Resume Builder (see handleResume)    /agent/* -> Agentic AI (see agent.js)
 //
 // Security
 // - Every request needs a Firebase ID token (Authorization: Bearer <token>) for project codeinit-bf520.
@@ -11,6 +12,8 @@
 //   Each account gets DAILY_LIMIT Gemini messages per day (stored in KV).
 // - Groq (groq.com) uses the GROQ_API_KEY secret the same way (never sent to the browser).
 //   Each account gets GROQ_DAILY_LIMIT Groq messages per day. Only models this key can use are offered.
+
+import { handleAgent } from "./agent.js";
 
 const FIREBASE_PROJECT = "codeinit-bf520";
 const JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
@@ -294,7 +297,7 @@ async function handleResume(request, env, url, user, reply, fetcher) {
 }
 
 // ---------- handler ----------
-export async function handle(request, env, fetcher = fetch) {
+export async function handle(request, env, fetcher = fetch, opts = {}) {
   const url = new URL(request.url);
   const origin = request.headers.get("Origin");
   const ch = cors(origin, env);
@@ -325,6 +328,7 @@ export async function handle(request, env, fetcher = fetch) {
   }
 
   if (url.pathname.startsWith("/resume/")) return handleResume(request, env, url, user, reply, fetcher);
+  if (url.pathname.startsWith("/agent/")) return handleAgent(request, env, url, user, reply, fetcher, opts);
 
   if (url.pathname !== "/chat" || request.method !== "POST") return reply({ error: "Not found." }, 404);
   if (Number(request.headers.get("Content-Length") || 0) > 200000) return reply({ error: "Request too large." }, 413);
