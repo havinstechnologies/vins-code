@@ -23,12 +23,17 @@ export default function AISettingsPage() {
     let cancelled = false;
     fetch(`${CODEINIT_AI_BASE_URL}/quota`)
       .then(async (res) => {
-        if (!res.ok) throw new Error();
-        const data = (await res.json()) as Quota;
-        if (!cancelled) setQuota(data);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const reason = typeof data?.error === "string" ? data.error : data?.error?.message;
+          throw new Error(reason || `The AI service answered ${res.status}.`);
+        }
+        if (!cancelled) setQuota(data as Quota);
       })
-      .catch(() => {
-        if (!cancelled) setError("Couldn't check today's AI usage right now.");
+      .catch((err: unknown) => {
+        const reason = err instanceof Error && err.message ? err.message : "Network error.";
+        console.error("Code Init AI usage check failed:", reason);
+        if (!cancelled) setError(`Couldn't check today's AI usage: ${reason}`);
       });
     return () => {
       cancelled = true;
@@ -56,7 +61,7 @@ export default function AISettingsPage() {
                   {CODEINIT_AI_PROFILE.name}
                 </CardTitle>
                 <CardDescription className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                  Powered by Google Gemini through Code Init. Available to signed-in Code Init members.
+                  Powered by cloudinit by abinash through Code Init. Available to signed-in Code Init members.
                 </CardDescription>
               </div>
             </div>

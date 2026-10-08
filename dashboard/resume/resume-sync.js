@@ -171,9 +171,9 @@ onAuthStateChanged(auth, async (user) => {
   uid = user.uid;
   // Code Init AI: the editor asks for the current login token to sign its AI requests
   // (checked by the codeinit-genai Worker, which holds the Gemini key).
-  window.codeinitGetIdToken = () => {
+  window.codeinitGetIdToken = (forceRefresh = false) => {
     if (!auth.currentUser) return Promise.reject(new Error("Please sign in again."));
-    return auth.currentUser.getIdToken();
+    return auth.currentUser.getIdToken(forceRefresh);
   };
   try {
     await loadAccount();

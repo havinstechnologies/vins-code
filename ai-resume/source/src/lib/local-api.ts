@@ -8,22 +8,41 @@ import { CODEINIT_AI_BASE_URL } from "@/config/ai-models";
 
 // Code Init AI: the host page (dashboard/resume/, signed in with Firebase) lends the
 // user's current login token. The Worker checks it; the Gemini API key stays on the Worker.
-type HostWindow = Window & { codeinitGetIdToken?: () => Promise<string> };
+type HostWindow = Window & { codeinitGetIdToken?: (forceRefresh?: boolean) => Promise<string> };
 
-async function getLoginToken(): Promise<string> {
-  const host = (window.parent !== window ? window.parent : window) as HostWindow;
-  if (typeof host.codeinitGetIdToken !== "function") throw new Error("Open the resume builder from your Code Init dashboard to use AI.");
-  return host.codeinitGetIdToken();
+async function getLoginToken(forceRefresh = false): Promise<string> {
+  let host: HostWindow | null = null;
+  try {
+    host = (window.parent !== window ? window.parent : window) as HostWindow;
+    void host.location.href; // throws if the host page is on another site
+  } catch {
+    host = null;
+  }
+  // The host page sets this once the user's login is ready; wait briefly for it.
+  for (let i = 0; i < 50 && host && typeof host.codeinitGetIdToken !== "function"; i++) {
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  if (!host || typeof host.codeinitGetIdToken !== "function") {
+    throw new Error("Open the resume builder from Tools → AI Resume Builder on your Code Init dashboard.");
+  }
+  return host.codeinitGetIdToken(forceRefresh);
 }
 
 function withCodeInitAuth(nativeFetch: typeof fetch): typeof fetch {
   return async (input, init) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     if (!url.startsWith(CODEINIT_AI_BASE_URL + "/")) return nativeFetch(input, init);
-    const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
-    headers.delete("x-goog-api-key");   // placeholder from the editor, never sent
-    headers.set("Authorization", `Bearer ${await getLoginToken()}`);
-    return nativeFetch(input, { ...init, headers });
+    const send = async (fresh: boolean) => {
+      const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
+      headers.delete("x-goog-api-key");   // placeholder from the editor, never sent
+      headers.set("Authorization", `Bearer ${await getLoginToken(fresh)}`);
+      return nativeFetch(input, { ...init, headers });
+    };
+    const res = await send(false);
+    // Login token expired or was revoked: get a fresh one and try once more.
+    // (Only safe to repeat when the body can be re-sent: strings or no body.)
+    if (res.status === 401 && (init?.body === undefined || typeof init.body === "string")) return send(true);
+    return res;
   };
 }
 
