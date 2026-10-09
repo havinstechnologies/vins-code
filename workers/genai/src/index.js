@@ -14,11 +14,14 @@
 //   Each account gets GROQ_DAILY_LIMIT Groq messages per day. Only models this key can use are offered.
 
 import { handleAgent } from "./agent.js";
+import { handleJobs } from "./jobs.js";
 
 const FIREBASE_PROJECT = "codeinit-bf520";
 const JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 const ALLOWED_ORIGINS = new Set([
   "https://codeinit.site",
+  // Code Init Job Applier Chrome extension (ID pinned by the "key" in its manifest.json)
+  "chrome-extension://lfbhifanemiohahpkeebdffjbiimgflo",
   "https://codeinit.cloudgcp08.workers.dev",
   "https://codeinit-bf520.web.app",
   "https://codeinit-bf520.firebaseapp.com",
@@ -307,6 +310,16 @@ export async function handle(request, env, fetcher = fetch, opts = {}) {
   if (!ch) return json({ error: "Origin not allowed." }, 403);
 
   const reply = (body, status = 200) => json(body, status, ch);
+
+  // Job Applier: the extension uses its own token; /jobs/link uses the site login.
+  if (url.pathname.startsWith("/jobs/")) {
+    let firebaseUser = null;
+    const auth = request.headers.get("Authorization") || "";
+    if (url.pathname === "/jobs/link" && auth.startsWith("Bearer ")) {
+      try { firebaseUser = await verifyFirebaseToken(auth.slice(7), { fetcher }); } catch { firebaseUser = null; }
+    }
+    return handleJobs(request, env, url, { firebaseUser, reply, fetcher });
+  }
 
   let user;
   try {

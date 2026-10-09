@@ -19,3 +19,5 @@ workers/**
 .github/**
 ai-resume/source
 ai-resume/source/**
+job-applier-extension
+job-applier-extension/**

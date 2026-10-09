@@ -13,7 +13,8 @@
     "DAILY_LIMIT": "30",
     "RESUME_DAILY_LIMIT": "30",
     "GROQ_DAILY_LIMIT": "30",
-    "AGENT_DAILY_LIMIT": "30"
+    "AGENT_DAILY_LIMIT": "30",
+    "JOBS_DAILY_LIMIT": "200"
   },
   "observability": {
     "enabled": true
