@@ -40,7 +40,7 @@ const els = {
   provider: $("jh-provider"), model: $("jh-model"), log: $("jh-log"), empty: $("jh-empty"),
   form: $("jh-form"), prompt: $("jh-prompt"), send: $("jh-send"), selection: $("jh-selection"),
   clear: $("jh-clear"), frame: $("lab-frame"),
-  alert: $("jh-alert"), alertText: $("jh-alert-text"), alertAsk: $("jh-alert-ask"),
+  alert: $("jh-alert"), alertText: $("jh-alert-text"), alertAsk: $("jh-alert-ask"), connect: $("jh-connect"),
 };
 
 let user = null;
@@ -248,6 +248,23 @@ export function withContext(turns, block) {
   return messages;
 }
 
+// Anything that looks like a pasted credential is masked before it reaches a model,
+// so a key typed into a notebook never leaves the browser.
+const SECRET_PATTERNS = [
+  /((?:api[_-]?key|secret|token|password|authorization)\s*[=:]\s*)(['"])([^'"]{4,})\2/gi,
+  /\b(AIza[0-9A-Za-z_-]{10,})\b/g,
+  /\b((?:sk|pk|rk)-[0-9A-Za-z_-]{12,})\b/g,
+  /\b(gh[pousr]_[0-9A-Za-z]{20,})\b/g,
+  /\b(hf_[0-9A-Za-z]{20,})\b/g,
+];
+
+export function redactSecrets(text) {
+  let out = String(text);
+  out = out.replace(SECRET_PATTERNS[0], (_m, lead, quote) => `${lead}${quote}<hidden>${quote}`);
+  for (const pattern of SECRET_PATTERNS.slice(1)) out = out.replace(pattern, "<hidden>");
+  return out;
+}
+
 // ---------- reading the notebook ----------
 const nodeText = (node) => (node?.innerText || node?.textContent || "").trim();
 
@@ -278,7 +295,7 @@ export function findError(doc) {
 // Everything the helper can see right now, as a prompt block plus a short label for the UI.
 export function notebookContext(doc) {
   const error = findError(doc);
-  const cell = activeCellCode(doc);
+  const cell = redactSecrets(activeCellCode(doc));
   const parts = [];
   const seen = [];
   if (cell) {
@@ -286,8 +303,9 @@ export function notebookContext(doc) {
     seen.push("active cell");
   }
   if (error) {
-    if (error.code && error.code !== cell) parts.push(`The cell that failed:\n\`\`\`python\n${error.code}\n\`\`\``);
-    parts.push(`Error shown in the notebook:\n\`\`\`\n${error.text}\n\`\`\``);
+    const failing = redactSecrets(error.code);
+    if (failing && failing !== cell) parts.push(`The cell that failed:\n\`\`\`python\n${failing}\n\`\`\``);
+    parts.push(`Error shown in the notebook:\n\`\`\`\n${redactSecrets(error.text)}\n\`\`\``);
     seen.push("error on screen");
   }
   return { block: parts.join("\n\n"), seen, error };
@@ -404,7 +422,7 @@ async function askGemini(model, messages) {
 
 async function submitQuestion(text) {
   if (busy || !text.trim() || !availableBackend()?.available) return;
-  const question = text.trim();
+  const question = redactSecrets(text.trim());
   // The helper reads the notebook itself, so an error never has to be pasted by hand.
   const context = notebookContext(els.frame.contentDocument);
   history.push({ role: "user", content: question });
@@ -481,6 +499,36 @@ export function watchNotebook() {
   return true;
 }
 
+// "Connect AI": gives notebook code AI access with no API key. The learner's own short-lived
+// Code Init token goes into the cell; the Gemini key stays in the Worker, out of the browser's reach.
+export function connectSnippet(origin, token) {
+  return [
+    "# Code Init AI for notebooks - no API key needed.",
+    "from pyodide.http import open_url",
+    `open("codeinit_ai.py", "w").write(open_url("${origin}/dashboard/jupyter/codeinit_ai.py").read())`,
+    `import codeinit_ai; codeinit_ai.connect("${token}")`,
+    "",
+    "# Now this works, and the api_key you pass is ignored:",
+    "# from google import genai",
+    '# client = genai.Client(api_key="null")',
+    '# print(client.models.generate_content(model="gemini-3.5-flash", contents="what is multicloud devops").text)',
+  ].join("\n");
+}
+
+els.connect.addEventListener("click", async () => {
+  if (!user) { setStatus("Please sign in again.", "error"); return; }
+  els.connect.disabled = true;
+  try {
+    const token = await user.getIdToken();
+    const origin = typeof location === "object" ? location.origin : "";
+    const [message, state] = INSERT_FEEDBACK[await insertIntoNotebook(connectSnippet(origin, token))];
+    setStatus(message === INSERT_FEEDBACK.inserted[0] ? "Bootstrap added — run that cell, then use genai with no key." : message, state);
+  } catch {
+    setStatus("Could not set up notebook AI access.", "error");
+  } finally {
+    els.connect.disabled = false;
+  }
+});
 els.alertAsk.addEventListener("click", () => {
   setOpen(true, false);
   els.prompt.value = "Fix the error in my notebook. Explain the cause in one or two sentences, then give the corrected cell.";

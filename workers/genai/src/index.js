@@ -199,6 +199,119 @@ async function callGroq(env, { model, system, messages, temperature, maxTokens }
   return { text, truncated: data.choices?.[0]?.finish_reason === "length", usage: data.usage ? { input: data.usage.prompt_tokens, output: data.usage.completion_tokens } : undefined };
 }
 
+// ---------- Jupyter notebooks (Gemini-compatible proxy) ----------
+//   GET  /notebook/quota
+//   POST /notebook/v1beta/models/{model}:generateContent
+//   POST /notebook/v1beta/models/{model}:streamGenerateContent?alt=sse
+// Notebook code runs in the learner's browser, so it can never hold the real key: anything the
+// Pyodide kernel can read, the learner can print. Instead the google-genai SDK is pointed at this
+// endpoint (api_key is ignored) and GEMINI_API_KEY is attached here, server-side.
+// Signed-in users only, NOTEBOOK_DAILY_LIMIT requests per account per day.
+const NOTEBOOK_MODELS = [
+  "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.7-flash", "gemini-3.1-flash-lite",
+];
+const NOTEBOOK_MAX_BYTES = 200000;
+const NOTEBOOK_MAX_TEXT = 60000;
+
+async function notebookQuota(env, uid) {
+  const limit = Number(env.NOTEBOOK_DAILY_LIMIT || 50);
+  const key = `nb:${today()}:${uid}`;
+  const used = Number((await env.QUOTA.get(key)) || 0);
+  return { key, used, limit, left: Math.max(0, limit - used) };
+}
+
+// Text-only pass-through: keep the fields the SDK sends, drop anything else.
+export function cleanNotebookBody(body) {
+  if (!body || typeof body !== "object" || !Array.isArray(body.contents) || !body.contents.length) return null;
+  if (body.contents.length > 40) return null;
+  let text = 0;
+  const contents = [];
+  for (const turn of body.contents) {
+    const parts = turn?.parts;
+    if (!Array.isArray(parts) || !parts.length || parts.length > 20) return null;
+    const clean = [];
+    for (const p of parts) {
+      if (typeof p?.text !== "string") return null;
+      text += p.text.length;
+      clean.push({ text: p.text });
+    }
+    const role = turn.role === "model" ? "model" : "user";
+    contents.push({ role, parts: clean });
+  }
+  const system = body.systemInstruction?.parts?.[0]?.text;
+  if (system !== undefined && typeof system !== "string") return null;
+  text += (system || "").length;
+  if (text > NOTEBOOK_MAX_TEXT) return null;
+
+  const cfg = body.generationConfig || {};
+  const generationConfig = { maxOutputTokens: 2048, thinkingConfig: { thinkingLevel: "low" } };
+  if (Number.isInteger(cfg.maxOutputTokens) && cfg.maxOutputTokens >= 1 && cfg.maxOutputTokens <= 4096) {
+    generationConfig.maxOutputTokens = cfg.maxOutputTokens;
+  }
+  if (typeof cfg.temperature === "number" && cfg.temperature >= 0 && cfg.temperature <= 1.5) {
+    generationConfig.temperature = cfg.temperature;
+  }
+  if (cfg.responseMimeType === "application/json") generationConfig.responseMimeType = "application/json";
+  const out = { contents, generationConfig };
+  if (system) out.systemInstruction = { parts: [{ text: system }] };
+  return out;
+}
+
+async function handleNotebook(request, env, url, user, reply, fetcher) {
+  if (request.method === "GET" && url.pathname === "/notebook/quota") {
+    const q = await notebookQuota(env, user.uid);
+    return reply({ dailyLimit: q.limit, left: q.left, models: NOTEBOOK_MODELS });
+  }
+  const m = url.pathname.match(/^\/notebook\/v1beta\/models\/([A-Za-z0-9.\-]+):(generateContent|streamGenerateContent)$/);
+  if (!m || request.method !== "POST") return reply({ error: { message: "Not found." } }, 404);
+  const [, model, method] = m;
+  if (!NOTEBOOK_MODELS.includes(model)) return reply({ error: { message: `Use one of: ${NOTEBOOK_MODELS.join(", ")}.` } }, 400);
+  if (!env.GEMINI_API_KEY) return reply({ error: { message: "AI is not set up yet." } }, 503);
+  if (Number(request.headers.get("Content-Length") || 0) > NOTEBOOK_MAX_BYTES) return reply({ error: { message: "Request too large." } }, 413);
+
+  let body;
+  try { body = cleanNotebookBody(JSON.parse(await request.text())); } catch { body = null; }
+  if (!body) return reply({ error: { message: "Invalid request." } }, 400);
+
+  const q = await notebookQuota(env, user.uid);
+  if (q.left <= 0) return reply({ error: { message: `You have used all ${q.limit} notebook AI requests for today. Try again tomorrow.` } }, 429);
+
+  const stream = method === "streamGenerateContent";
+  const target = `https://generativelanguage.googleapis.com/v1beta/models/${model}:${method}${stream ? "?alt=sse" : ""}`;
+  const send = () => fetcher(target, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+    body: JSON.stringify(body),
+  });
+  let res = await send();
+  if (res.status === 503 || res.status === 500) {
+    res.body?.cancel?.().catch?.(() => {});
+    await new Promise((r) => setTimeout(r, 800));
+    res = await send();
+  }
+  if (!res.ok) {
+    res.body?.cancel?.().catch?.(() => {});
+    const message = res.status === 429 ? "The AI is busy (quota reached). Try again in a minute."
+      : res.status === 503 ? "The AI is very busy right now. Try again in a moment."
+      : "The AI could not answer right now.";
+    return reply({ error: { message } }, res.status === 429 || res.status === 503 ? res.status : 502);
+  }
+  await env.QUOTA.put(q.key, String(q.used + 1), { expirationTtl: 60 * 60 * 48 });
+  // Google's answer goes straight back; the API key never leaves this Worker.
+  const resp = new Response(res.body, {
+    status: 200,
+    headers: {
+      "Content-Type": stream ? "text/event-stream; charset=utf-8" : "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Notebook-Left": String(q.left - 1),
+    },
+  });
+  const corsHeaders = reply({}).headers;
+  for (const k of ["Access-Control-Allow-Origin", "Vary"]) if (corsHeaders.get(k)) resp.headers.set(k, corsHeaders.get(k));
+  resp.headers.set("Access-Control-Expose-Headers", "X-Notebook-Left");
+  return resp;
+}
+
 // ---------- AI Resume Builder (Gemini-compatible proxy) ----------
 //   POST /resume/v1beta/models/{model}:generateContent
 //   POST /resume/v1beta/models/{model}:streamGenerateContent?alt=sse
@@ -340,6 +453,7 @@ export async function handle(request, env, fetcher = fetch, opts = {}) {
     });
   }
 
+  if (url.pathname.startsWith("/notebook/")) return handleNotebook(request, env, url, user, reply, fetcher);
   if (url.pathname.startsWith("/resume/")) return handleResume(request, env, url, user, reply, fetcher);
   if (url.pathname.startsWith("/agent/")) return handleAgent(request, env, url, user, reply, fetcher, opts);
 

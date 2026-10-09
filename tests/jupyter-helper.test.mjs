@@ -66,7 +66,8 @@ class El {
 
 const byId = new Map();
 const make = (id, tag = "div") => { const el = new El(tag); byId.set(id, el); return el; };
-for (const id of ["jh-panel", "jh-toggle", "jh-close", "jh-status", "jh-log", "jh-empty", "jh-prompt", "jh-send", "jh-selection", "jh-clear", "lab-frame", "jh-alert", "jh-alert-text", "jh-alert-ask"]) make(id);
+for (const id of ["jh-panel", "jh-toggle", "jh-close", "jh-status", "jh-log", "jh-empty", "jh-prompt", "jh-send", "jh-selection", "jh-clear", "lab-frame", "jh-alert", "jh-alert-text", "jh-alert-ask", "jh-connect"]) make(id);
+globalThis.location = { origin: "https://codeinit.site" };
 make("jh-form", "form");
 const provider = make("jh-provider", "select");
 const model = make("jh-model", "select");
@@ -502,6 +503,51 @@ await t("withContext trims old turns and opens with the user", async () => {
   assert.ok(total <= 55000, `total ${total} must stay within 55000`);
   assert.equal(out[0].role, "user", "conversation opens with the user");
   assert.equal(out.at(-1).content, "q2", "newest question is kept");
+});
+
+await t("hides keys the learner typed before anything is sent", async () => {
+  assert.equal(helper.redactSecrets('client = genai.Client(api_key="AIzaSyREAL123456")'),
+    'client = genai.Client(api_key="<hidden>")');
+  assert.equal(helper.redactSecrets("token: 'ghp_abcdefghijklmnopqrstuvwxyz'"), "token: '<hidden>'");
+  assert.equal(helper.redactSecrets("key = AIzaSyABCDEFGHIJKLMNO"), "key = <hidden>");
+  assert.equal(helper.redactSecrets("sk-abcdefghijklmnopqrst"), "<hidden>");
+  assert.equal(helper.redactSecrets("df.head()"), "df.head()", "ordinary code is untouched");
+});
+
+await t("a key in the notebook never reaches the model", async () => {
+  outputs.length = 0;
+  cell.textContent = 'client = genai.Client(api_key="AIzaSyLEAKED0000000")';
+  prompt.value = 'why does api_key="AIzaSyTYPED99999999" fail?';
+  await form.dispatch("submit");
+  await settle(); await settle();
+  const asked = calls.filter((c) => c.url === `${CF}/chat`).at(-1).body.messages.at(-1).content;
+  assert.ok(!asked.includes("AIzaSyLEAKED0000000"), "the cell's key is masked");
+  assert.ok(!asked.includes("AIzaSyTYPED99999999"), "the typed key is masked");
+  assert.match(asked, /<hidden>/);
+  cell.textContent = "df = pd.read_csv('data.csv')";
+});
+
+await t("Connect AI inserts a keyless bootstrap, not a provider key", async () => {
+  const snippet = helper.connectSnippet("https://codeinit.site", "USER-ID-TOKEN");
+  assert.match(snippet, /codeinit_ai\.connect\("USER-ID-TOKEN"\)/, "carries the learner's own token");
+  assert.match(snippet, /open_url\("https:\/\/codeinit\.site\/dashboard\/jupyter\/codeinit_ai\.py"\)/);
+  assert.ok(!/AIza|GEMINI_API_KEY|sk-/.test(snippet), "no provider key in the notebook");
+
+  pastes.length = 0;
+  await byId.get("jh-connect").dispatch("click");
+  await settle(); await settle();
+  assert.equal(pastes.length, 1, "bootstrap goes into the cell");
+  assert.match(pastes[0], /import codeinit_ai; codeinit_ai\.connect\("firebase-id-token"\)/);
+  assert.match(status.textContent, /genai with no key/);
+});
+
+await t("the notebook shim keeps the provider key out of the browser", async () => {
+  const shim = fs.readFileSync(path.join(REPO, "dashboard/jupyter/codeinit_ai.py"), "utf8");
+  assert.ok(!/AIza[0-9A-Za-z_-]{10,}/.test(shim), "no Gemini key in the shim");
+  assert.match(shim, /def connect\(token\)/, "takes the learner's token, not a provider key");
+  assert.match(shim, /codeinit-genai\.cloudgcp08\.workers\.dev\/notebook/, "talks to the proxy");
+  assert.match(shim, /api_key=None/, "Client accepts and ignores api_key");
+  assert.match(shim, /Never stored/, "documents why the key is dropped");
 });
 
 fs.rmSync(tmp, { recursive: true, force: true });

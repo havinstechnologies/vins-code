@@ -1,7 +1,7 @@
 // Local tests for the Gen AI Worker. Run: node workers/genai/test.mjs
 // Uses a locally generated RSA key to sign test Firebase tokens and fake Google / Gemini / xAI servers.
 import assert from "node:assert/strict";
-import { handle, verifyFirebaseToken, validateChat, _resetJwks, _resetGroq } from "./src/index.js";
+import { handle, verifyFirebaseToken, validateChat, cleanNotebookBody, _resetJwks, _resetGroq } from "./src/index.js";
 
 const ORIGIN = "https://codeinit.cloudgcp08.workers.dev";
 const kp = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
@@ -228,6 +228,75 @@ await t("resume: Gemini error is not counted", async () => {
   const tok = await token({ sub: "res4" });
   assert.equal((await run(req(RES, { body: resumeBody("boom"), tok }))).status, 502);
   assert.equal((await run(req("/resume/quota", { method: "GET", tok }))).data.left, 30);
+});
+
+// ---------- notebook proxy (keyless AI for notebook code) ----------
+const NB = "/notebook/v1beta/models/gemini-3.5-flash:generateContent";
+const nbBody = (text = "what is multicloud devops") => ({ contents: [{ role: "user", parts: [{ text }] }] });
+
+await t("notebook: proxies to Gemini with the server-side key, never the caller's", async () => {
+  const tok = await token({ sub: "nb1" });
+  const r = await run(req(NB, { body: { ...nbBody(), apiKey: "null" }, tok }));
+  assert.equal(r.status, 200);
+  const call = calls.findLast((c) => c.url.includes("generativelanguage"));
+  assert.equal(call.init.headers["x-goog-api-key"], "test-gemini-key", "Worker attaches its own key");
+  assert.ok(!call.init.body.includes("null"), "the caller's api_key is never forwarded");
+  assert.equal(r.res.headers.get("X-Notebook-Left"), "49");
+});
+
+await t("notebook: no login -> 401", async () => assert.equal((await run(req(NB, { body: nbBody() }))).status, 401));
+await t("notebook: other origin denied", async () => assert.equal((await run(req(NB, { body: nbBody(), tok: await token(), origin: "https://evil.example" }))).status, 403));
+await t("notebook: unknown model rejected", async () => {
+  const r = await run(req("/notebook/v1beta/models/gpt-9:generateContent", { body: nbBody(), tok: await token() }));
+  assert.equal(r.status, 400); assert.match(r.data.error.message, /Use one of/);
+});
+await t("notebook: bad body rejected", async () => assert.equal((await run(req(NB, { body: { contents: "x" }, tok: await token() }))).status, 400));
+await t("notebook: too much text rejected", async () => assert.equal((await run(req(NB, { body: nbBody("x".repeat(61000)), tok: await token() }))).status, 400));
+await t("notebook: non-text parts rejected", async () => {
+  const body = { contents: [{ role: "user", parts: [{ inlineData: { mimeType: "image/png", data: "AA" } }] }] };
+  assert.equal((await run(req(NB, { body, tok: await token() }))).status, 400);
+});
+
+await t("notebook: cleanNotebookBody keeps only safe fields", async () => {
+  const out = cleanNotebookBody({
+    contents: [{ role: "model", parts: [{ text: "hi" }] }, { role: "user", parts: [{ text: "yo" }] }],
+    systemInstruction: { parts: [{ text: "be brief" }] },
+    generationConfig: { maxOutputTokens: 256, temperature: 0.3, responseMimeType: "application/json", candidateCount: 9 },
+    tools: [{ codeExecution: {} }],
+  });
+  assert.deepEqual(out.contents.map((c) => c.role), ["model", "user"]);
+  assert.equal(out.systemInstruction.parts[0].text, "be brief");
+  assert.equal(out.generationConfig.maxOutputTokens, 256);
+  assert.equal(out.generationConfig.temperature, 0.3);
+  assert.equal(out.generationConfig.responseMimeType, "application/json");
+  assert.equal(out.generationConfig.candidateCount, undefined, "unknown fields dropped");
+  assert.equal(out.tools, undefined, "tools not passed through");
+  assert.equal(cleanNotebookBody({ contents: [] }), null);
+  assert.equal(cleanNotebookBody(null), null);
+});
+
+await t("notebook: own daily limit, separate from the playground", async () => {
+  const tok = await token({ sub: "nb2" });
+  const small = { ...env, NOTEBOOK_DAILY_LIMIT: "2" };
+  assert.equal((await handle(req(NB, { body: nbBody(), tok }), small, fetcher)).status, 200);
+  assert.equal((await handle(req(NB, { body: nbBody(), tok }), small, fetcher)).status, 200);
+  const r = await handle(req(NB, { body: nbBody(), tok }), small, fetcher);
+  assert.equal(r.status, 429);
+  const q = await run(req("/models", { method: "GET", tok }));
+  assert.equal(q.data.providers.gemini.left, 2, "chat quota untouched");
+});
+
+await t("notebook: Gemini error is not counted", async () => {
+  const tok = await token({ sub: "nb3" });
+  assert.equal((await run(req(NB, { body: nbBody("boom"), tok }))).status, 502);
+  assert.equal((await run(req("/notebook/quota", { method: "GET", tok }))).data.left, 50);
+});
+
+await t("notebook: quota endpoint lists the usable models", async () => {
+  const r = await run(req("/notebook/quota", { method: "GET", tok: await token({ sub: "nb4" }) }));
+  assert.equal(r.status, 200);
+  assert.equal(r.data.dailyLimit, 50);
+  assert.ok(r.data.models.includes("gemini-3.5-flash"));
 });
 
 console.log(`\n${passed} passed`);
