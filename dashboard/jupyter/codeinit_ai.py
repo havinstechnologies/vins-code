@@ -14,7 +14,8 @@
 The api_key value is a public Code Init connection tag, not a Gemini key. The browser sends the
 selected tag and the learner's short-lived Firebase login token to Code Init's Worker. The Worker
 validates both, applies notebook quota, and attaches the real Gemini key server-side where notebook
-code cannot read it. The Jupyter page loads and signs in this shim automatically.
+code cannot read it. The Jupyter page loads and signs in this shim automatically. On the direct
+JupyterLite page, ?api=vardan, ?api=veera, or ?api=abi selects the default connection tag.
 """
 
 import json
@@ -44,6 +45,7 @@ MODEL_ALIASES = {
 }
 
 _token = ""
+_default_connection_tag = DEFAULT_CONNECTION_TAG
 _notified = set()
 
 
@@ -72,6 +74,17 @@ def _connection_tag(value):
             % ", ".join(CONNECTION_TAGS)
         )
     return tag
+
+
+def set_default_connection_tag(value):
+    """Set the validated default selected by the direct Jupyter URL."""
+    global _default_connection_tag
+    _default_connection_tag = _connection_tag(value)
+    return _default_connection_tag
+
+
+def default_connection_tag():
+    return _default_connection_tag
 
 
 def connect(token):
@@ -126,9 +139,11 @@ def _answer_text(data):
 
 
 def _generate(contents, model=DEFAULT_MODEL, system=None, max_output_tokens=2048,
-              temperature=None, connection_tag=DEFAULT_CONNECTION_TAG):
+              temperature=None, connection_tag=None):
     model = _resolve_model(model)
-    connection_tag = _connection_tag(connection_tag)
+    connection_tag = _connection_tag(
+        _default_connection_tag if connection_tag is None else connection_tag
+    )
     if isinstance(contents, (list, tuple)):
         contents = "\n\n".join(str(part) for part in contents)
     payload = {
@@ -146,7 +161,7 @@ def _generate(contents, model=DEFAULT_MODEL, system=None, max_output_tokens=2048
     return text
 
 
-def ask(prompt, model=DEFAULT_MODEL, connection_tag=DEFAULT_CONNECTION_TAG, **kwargs):
+def ask(prompt, model=DEFAULT_MODEL, connection_tag=None, **kwargs):
     """Ask a question with a Code Init connection tag; get the answer as a string."""
     return _generate(prompt, model=model, connection_tag=connection_tag, **kwargs)
 
@@ -231,7 +246,9 @@ class Client:
 
     def __init__(self, api_key=None, **kwargs):
         # This is a public routing tag, never a provider credential.
-        self._connection_tag = _connection_tag(api_key)
+        self._connection_tag = _connection_tag(
+            _default_connection_tag if api_key is None else api_key
+        )
         self.models = _Models(self._connection_tag)
         self.interactions = _Interactions(self._connection_tag)
         self.responses = _Interactions(self._connection_tag)
@@ -250,6 +267,8 @@ def _install_google_genai():
     genai.Client = Client
     genai.Response = Response
     genai.CONNECTION_TAGS = CONNECTION_TAGS
+    genai.set_default_connection_tag = set_default_connection_tag
+    genai.default_connection_tag = default_connection_tag
     genai.__doc__ = "Code Init managed Gemini access using api_key as a connection tag."
 
     google = sys.modules.get("google")
@@ -264,7 +283,8 @@ def _install_google_genai():
 
 genai = _install_google_genai()
 __all__ = [
-    "ask", "quota", "connect", "connected", "Client", "Response", "genai",
+    "ask", "quota", "connect", "connected", "set_default_connection_tag",
+    "default_connection_tag", "Client", "Response", "genai",
     "MODELS", "MODEL_ALIASES", "DEFAULT_MODEL", "CONNECTION_TAGS",
     "DEFAULT_CONNECTION_TAG", "CodeInitAIError",
 ]

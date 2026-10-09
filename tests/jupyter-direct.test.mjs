@@ -29,6 +29,7 @@ fs.writeFileSync(modulePath, source);
 Object.defineProperty(globalThis, "window", { configurable: true, value: globalThis });
 Object.defineProperty(globalThis, "self", { configurable: true, value: globalThis });
 Object.defineProperty(globalThis, "top", { configurable: true, value: globalThis });
+Object.defineProperty(globalThis, "location", { configurable: true, value: { search: "?api=veera" } });
 globalThis.btoa = (value) => Buffer.from(value, "binary").toString("base64");
 
 const intervalCallbacks = [];
@@ -74,6 +75,15 @@ const waitUntil = async (predicate, label) => {
   throw new Error(`timed out waiting for ${label}`);
 };
 
+await t("validates API tags from the direct Jupyter URL", async () => {
+  assert.equal(direct.connectionTagFromUrl({ search: "" }), "veera", "missing tag uses the default");
+  assert.equal(direct.connectionTagFromUrl({ search: "?api=vardan" }), "vardan");
+  assert.equal(direct.connectionTagFromUrl({ search: "?api=veera" }), "veera");
+  assert.equal(direct.connectionTagFromUrl({ search: "?api=ABI" }), "abi", "tag matching is case-insensitive");
+  assert.throws(() => direct.connectionTagFromUrl({ search: "?api=unknown" }), /vardan, veera, abi/);
+  assert.throws(() => direct.buildKernelBootstrap(shim, "token", "unknown"), /Invalid/);
+});
+
 await t("starts only as a top-level standalone page", async () => {
   assert.equal(direct.isStandalonePage({ top: 1, self: 1 }), true);
   assert.equal(direct.isStandalonePage({ top: 1, self: 2 }), false);
@@ -100,6 +110,7 @@ await t("silently injects the authenticated shim into the current kernel", async
   assert.equal(run.store_history, false);
   assert.equal(run.stop_on_error, false);
   assert.match(run.code, /_sys\.modules\["codeinit_ai"\] = _mod/);
+  assert.match(run.code, /_mod\.set_default_connection_tag\("veera"\)/);
   assert.match(run.code, /_mod\.connect\("firebase-token-1"\)/);
   assert.match(run.code, /_sys\.modules\.get\("codeinit_ai"\)/, "updates an existing module in place");
   const encoded = run.code.match(/_b64\.b64decode\("([^\"]+)"\)/)[1];

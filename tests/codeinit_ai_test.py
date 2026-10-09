@@ -88,13 +88,23 @@ def test_all_three_connection_tags_route():
 
 
 def test_invalid_connection_tag_is_rejected():
-    for tag in (None, "", "abinash", "cloudinit.site", "unknown"):
+    for tag in ("", "abinash", "cloudinit.site", "unknown"):
         try:
             ci.genai.Client(api_key=tag)
             raise AssertionError("expected invalid tag to fail: %r" % (tag,))
         except ci.CodeInitAIError as exc:
             message = str(exc)
             assert "vardan" in message and "veera" in message and "abi" in message
+
+
+def test_url_selected_default_tag_is_used_when_key_is_omitted():
+    sent.clear()
+    assert ci.set_default_connection_tag("ABI") == "abi"
+    assert ci.default_connection_tag() == "abi"
+    client = ci.genai.Client()
+    client.interactions.create(model="gemini-3.5-flash", input="hello")
+    assert sent[0]["payload"]["codeInitTag"] == "abi"
+    ci.set_default_connection_tag("veera")
 
 
 def test_legacy_model_is_mapped_not_rejected():

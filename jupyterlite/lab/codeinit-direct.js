@@ -16,8 +16,11 @@ const SHIM_URL = new URL("../../dashboard/jupyter/codeinit_ai.py", import.meta.u
 const APP_WAIT_MS = 60_000;
 const APP_POLL_MS = 100;
 const TOKEN_REFRESH_MS = 30 * 60 * 1000;
+const CONNECTION_TAGS = ["vardan", "veera", "abi"];
+const DEFAULT_CONNECTION_TAG = "veera";
 
 let currentUser = null;
+let selectedConnectionTag = DEFAULT_CONNECTION_TAG;
 let shimPromise = null;
 let startPromise = null;
 let watchedKernels = null;
@@ -34,7 +37,18 @@ export function isStandalonePage(target = window) {
   try { return target.top === target.self; } catch { return false; }
 }
 
-export function buildKernelBootstrap(source, token) {
+export function connectionTagFromUrl(locationLike = window.location) {
+  const raw = new URLSearchParams(locationLike?.search || "").get("api");
+  if (!raw) return DEFAULT_CONNECTION_TAG;
+  const tag = raw.trim().toLowerCase();
+  if (!CONNECTION_TAGS.includes(tag)) {
+    throw new Error(`Unknown API tag "${raw}". Use one of: ${CONNECTION_TAGS.join(", ")}.`);
+  }
+  return tag;
+}
+
+export function buildKernelBootstrap(source, token, connectionTag = DEFAULT_CONNECTION_TAG) {
+  if (!CONNECTION_TAGS.includes(connectionTag)) throw new Error("Invalid Code Init connection tag.");
   const encoded = btoa(unescape(encodeURIComponent(source)));
   return [
     "import base64 as _b64, sys as _sys, types as _types",
@@ -43,6 +57,7 @@ export function buildKernelBootstrap(source, token) {
     '_mod.__file__ = "codeinit_ai.py"',
     'exec(compile(_src, "codeinit_ai.py", "exec"), _mod.__dict__)',
     '_sys.modules["codeinit_ai"] = _mod',
+    `_mod.set_default_connection_tag(${JSON.stringify(connectionTag)})`,
     `_mod.connect(${JSON.stringify(token)})`,
     "del _b64, _sys, _types, _src, _mod",
   ].join("\n");
@@ -77,7 +92,7 @@ async function injectKernel(kernels, model, token, force = false) {
   const pending = (async () => {
     const connection = kernels.connectTo({ model });
     try {
-      const code = buildKernelBootstrap(await shimSource(), token);
+      const code = buildKernelBootstrap(await shimSource(), token, selectedConnectionTag);
       const future = connection.requestExecute({
         code,
         silent: true,
@@ -111,7 +126,7 @@ export async function connectRunningKernels({ forceTokenRefresh = false, forceIn
 
   const token = await currentUser.getIdToken(forceTokenRefresh);
   const results = await Promise.all(models.map((model) => injectKernel(kernels, model, token, forceInjection)));
-  publishState("ready", `${injectedKernels.size} kernel${injectedKernels.size === 1 ? "" : "s"}`);
+  publishState("ready", `${selectedConnectionTag} · ${injectedKernels.size} kernel${injectedKernels.size === 1 ? "" : "s"}`);
   return results.some(Boolean);
 }
 
@@ -127,7 +142,8 @@ function watchKernelChanges(app) {
 export async function startDirectCodeInit() {
   if (startPromise) return startPromise;
   startPromise = (async () => {
-    publishState("starting");
+    selectedConnectionTag = connectionTagFromUrl();
+    publishState("starting", `API tag: ${selectedConnectionTag}`);
     const app = await waitForJupyterApp();
     await app.restored?.catch?.(() => {});
     watchKernelChanges(app);
