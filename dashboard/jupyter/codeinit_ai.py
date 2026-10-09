@@ -1,8 +1,9 @@
-"""Code Init notebook AI access — write normal code, no API key needed.
+"""Code Init notebook AI access using a named connection tag.
 
     from google import genai
 
-    client = genai.Client(api_key="cloudinit.site")   # any value works; Code Init supplies the key
+    # Use exactly one of: "vardan", "veera", or "abi".
+    client = genai.Client(api_key="abi")
 
     answer = client.interactions.create(
         model="gemini-2.5-flash",
@@ -10,27 +11,18 @@
     )
     print(answer.text)
 
-    # The google-genai call shape works too:
-    print(client.models.generate_content(model="gemini-3.5-flash", contents="hello").text)
-
-    import codeinit_ai
-    print(codeinit_ai.ask("what is multicloud devops"))
-
-Why your key is ignored, and why no real key is ever placed here: this kernel runs inside your
-own browser, so anything Python can read you could also print. A provider key put in this
-environment would be readable by anyone on the page. So the request instead goes to Code Init's
-Worker, which checks your login, counts your daily quota, and attaches the Gemini key on the
-server where the browser cannot reach it.
-
-The Jupyter page loads this into the kernel for you and keeps it signed in, so there is nothing
-to install, paste or import first. It uses your own short-lived Code Init login token, which is
-yours rather than a provider secret and expires on its own.
+The api_key value is a public Code Init connection tag, not a Gemini key. The browser sends the
+selected tag and the learner's short-lived Firebase login token to Code Init's Worker. The Worker
+validates both, applies notebook quota, and attaches the real Gemini key server-side where notebook
+code cannot read it. The Jupyter page loads and signs in this shim automatically.
 """
 
 import json
 
 API = "https://codeinit-genai.cloudgcp08.workers.dev/notebook"
 DEFAULT_MODEL = "gemini-3.5-flash"
+CONNECTION_TAGS = ("vardan", "veera", "abi")
+DEFAULT_CONNECTION_TAG = "veera"
 MODELS = (
     "gemini-3.5-flash",
     "gemini-3.5-flash-lite",
@@ -69,6 +61,17 @@ def _resolve_model(model):
 
 class CodeInitAIError(RuntimeError):
     """Code Init's AI service refused the request or could not answer."""
+
+
+def _connection_tag(value):
+    """Validate a public chatbot selector supplied in the familiar api_key field."""
+    tag = str(value or "").strip().lower()
+    if tag not in CONNECTION_TAGS:
+        raise CodeInitAIError(
+            "Unknown Code Init connection tag. Use one of: %s."
+            % ", ".join(CONNECTION_TAGS)
+        )
+    return tag
 
 
 def connect(token):
@@ -122,11 +125,14 @@ def _answer_text(data):
     return ""
 
 
-def _generate(contents, model=DEFAULT_MODEL, system=None, max_output_tokens=2048, temperature=None):
+def _generate(contents, model=DEFAULT_MODEL, system=None, max_output_tokens=2048,
+              temperature=None, connection_tag=DEFAULT_CONNECTION_TAG):
     model = _resolve_model(model)
+    connection_tag = _connection_tag(connection_tag)
     if isinstance(contents, (list, tuple)):
         contents = "\n\n".join(str(part) for part in contents)
     payload = {
+        "codeInitTag": connection_tag,
         "contents": [{"role": "user", "parts": [{"text": str(contents)}]}],
         "generationConfig": {"maxOutputTokens": int(max_output_tokens)},
     }
@@ -140,9 +146,9 @@ def _generate(contents, model=DEFAULT_MODEL, system=None, max_output_tokens=2048
     return text
 
 
-def ask(prompt, model=DEFAULT_MODEL, **kwargs):
-    """Ask a question, get the answer as a string."""
-    return _generate(prompt, model=model, **kwargs)
+def ask(prompt, model=DEFAULT_MODEL, connection_tag=DEFAULT_CONNECTION_TAG, **kwargs):
+    """Ask a question with a Code Init connection tag; get the answer as a string."""
+    return _generate(prompt, model=model, connection_tag=connection_tag, **kwargs)
 
 
 def quota():
@@ -181,6 +187,9 @@ def _config_value(config, key, default=None):
 
 
 class _Models:
+    def __init__(self, connection_tag):
+        self._connection_tag = connection_tag
+
     def generate_content(self, model=DEFAULT_MODEL, contents="", config=None, **kwargs):
         return Response(
             _generate(
@@ -189,6 +198,7 @@ class _Models:
                 system=_config_value(config, "system_instruction") or kwargs.get("system_instruction"),
                 max_output_tokens=_config_value(config, "max_output_tokens", 2048),
                 temperature=_config_value(config, "temperature"),
+                connection_tag=self._connection_tag,
             )
         )
 
@@ -200,6 +210,9 @@ class _Models:
 class _Interactions:
     """client.interactions.create(model=..., input=...)"""
 
+    def __init__(self, connection_tag):
+        self._connection_tag = connection_tag
+
     def create(self, model=DEFAULT_MODEL, input="", instructions=None, system=None, **kwargs):
         return Response(
             _generate(
@@ -208,22 +221,24 @@ class _Interactions:
                 system=instructions or system,
                 max_output_tokens=kwargs.get("max_output_tokens", 2048),
                 temperature=kwargs.get("temperature"),
+                connection_tag=self._connection_tag,
             )
         )
 
 
 class Client:
-    """Stand-in for google.genai.Client. Any api_key passed in is ignored on purpose."""
+    """Stand-in for google.genai.Client; api_key is a validated Code Init bot tag."""
 
     def __init__(self, api_key=None, **kwargs):
-        # Never stored: notebook code must not hold a provider key.
-        self.models = _Models()
-        self.interactions = _Interactions()
-        self.responses = _Interactions()
+        # This is a public routing tag, never a provider credential.
+        self._connection_tag = _connection_tag(api_key)
+        self.models = _Models(self._connection_tag)
+        self.interactions = _Interactions(self._connection_tag)
+        self.responses = _Interactions(self._connection_tag)
         self.vertexai = False
 
     def __repr__(self):
-        return "genai.Client(api_key='managed by Code Init')"
+        return "genai.Client(api_key=%r)" % self._connection_tag
 
 
 def _install_google_genai():
@@ -234,7 +249,8 @@ def _install_google_genai():
     genai = types.ModuleType("google.genai")
     genai.Client = Client
     genai.Response = Response
-    genai.__doc__ = "Code Init managed Gemini access. The API key is handled server-side."
+    genai.CONNECTION_TAGS = CONNECTION_TAGS
+    genai.__doc__ = "Code Init managed Gemini access using api_key as a connection tag."
 
     google = sys.modules.get("google")
     if google is None or not hasattr(google, "__path__"):
@@ -249,5 +265,6 @@ def _install_google_genai():
 genai = _install_google_genai()
 __all__ = [
     "ask", "quota", "connect", "connected", "Client", "Response", "genai",
-    "MODELS", "MODEL_ALIASES", "DEFAULT_MODEL", "CodeInitAIError",
+    "MODELS", "MODEL_ALIASES", "DEFAULT_MODEL", "CONNECTION_TAGS",
+    "DEFAULT_CONNECTION_TAG", "CodeInitAIError",
 ]

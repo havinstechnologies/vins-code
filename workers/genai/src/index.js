@@ -205,8 +205,9 @@ async function callGroq(env, { model, system, messages, temperature, maxTokens }
 //   POST /notebook/v1beta/models/{model}:streamGenerateContent?alt=sse
 // Notebook code runs in the learner's browser, so it can never hold the real key: anything the
 // Pyodide kernel can read, the learner can print. Instead the google-genai SDK is pointed at this
-// endpoint (api_key is ignored) and GEMINI_API_KEY is attached here, server-side.
-// Signed-in users only, NOTEBOOK_DAILY_LIMIT requests per account per day.
+// endpoint (api_key carries a public connection tag) and GEMINI_API_KEY is attached here,
+// server-side. Signed-in users only, NOTEBOOK_DAILY_LIMIT requests per account per day.
+const NOTEBOOK_CONNECTION_TAGS = new Set(["vardan", "veera", "abi"]);
 const NOTEBOOK_MODELS = [
   "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.7-flash", "gemini-3.1-flash-lite",
 ];
@@ -269,8 +270,14 @@ async function handleNotebook(request, env, url, user, reply, fetcher) {
   if (!env.GEMINI_API_KEY) return reply({ error: { message: "AI is not set up yet." } }, 503);
   if (Number(request.headers.get("Content-Length") || 0) > NOTEBOOK_MAX_BYTES) return reply({ error: { message: "Request too large." } }, 413);
 
-  let body;
-  try { body = cleanNotebookBody(JSON.parse(await request.text())); } catch { body = null; }
+  let input;
+  try { input = JSON.parse(await request.text()); } catch { input = null; }
+  const connectionTag = typeof input?.codeInitTag === "string" ? input.codeInitTag.trim().toLowerCase() : "";
+  if (!NOTEBOOK_CONNECTION_TAGS.has(connectionTag)) {
+    return reply({ error: { message: "Unknown Code Init connection tag. Use one of: vardan, veera, abi." } }, 400);
+  }
+  // cleanNotebookBody deliberately drops codeInitTag, so the selector is never sent to Google.
+  const body = cleanNotebookBody(input);
   if (!body) return reply({ error: { message: "Invalid request." } }, 400);
 
   const q = await notebookQuota(env, user.uid);

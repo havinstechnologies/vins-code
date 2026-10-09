@@ -62,7 +62,7 @@ def test_learner_code_runs():
     sent.clear()
     from google import genai  # provided by the shim, not the real SDK
 
-    client = genai.Client(api_key="cloudinit.site")
+    client = genai.Client(api_key="abi")
     answer = client.interactions.create(
         model="gemini-2.5-flash",
         input="what is multicloud devops",
@@ -72,21 +72,37 @@ def test_learner_code_runs():
     assert answer.output_text == answer.text, "OpenAI-style field also works"
     assert len(sent) == 1, sent
     assert sent[0]["payload"]["contents"][0]["parts"][0]["text"] == "what is multicloud devops"
+    assert sent[0]["payload"]["codeInitTag"] == "abi"
 
 
-def test_sentinel_key_is_never_kept():
-    client = ci.genai.Client(api_key="cloudinit.site")
-    assert "cloudinit.site" not in json.dumps(client.__dict__, default=str)
-    assert not hasattr(client, "api_key"), "the key must not be stored"
-    assert "managed by Code Init" in repr(client)
+def test_all_three_connection_tags_route():
+    assert ci.CONNECTION_TAGS == ("vardan", "veera", "abi")
+    for tag in ci.CONNECTION_TAGS:
+        sent.clear()
+        client = ci.genai.Client(api_key=tag.upper())
+        client.interactions.create(model="gemini-3.5-flash", input="hello")
+        assert sent[0]["payload"]["codeInitTag"] == tag
+        assert client._connection_tag == tag
+        assert not hasattr(client, "api_key"), "the selector must not masquerade as a provider key"
+        assert tag in repr(client)
+
+
+def test_invalid_connection_tag_is_rejected():
+    for tag in (None, "", "abinash", "cloudinit.site", "unknown"):
+        try:
+            ci.genai.Client(api_key=tag)
+            raise AssertionError("expected invalid tag to fail: %r" % (tag,))
+        except ci.CodeInitAIError as exc:
+            message = str(exc)
+            assert "vardan" in message and "veera" in message and "abi" in message
 
 
 def test_legacy_model_is_mapped_not_rejected():
     sent.clear()
-    ci.genai.Client(api_key="x").interactions.create(model="gemini-2.5-flash", input="hi")
+    ci.genai.Client(api_key="vardan").interactions.create(model="gemini-2.5-flash", input="hi")
     assert sent[0]["path"] == "/v1beta/models/gemini-3.5-flash:generateContent", sent[0]["path"]
     sent.clear()
-    ci.genai.Client(api_key="x").interactions.create(model="totally-made-up", input="hi")
+    ci.genai.Client(api_key="vardan").interactions.create(model="totally-made-up", input="hi")
     assert ci.DEFAULT_MODEL in sent[0]["path"], sent[0]["path"]
 
 
@@ -98,7 +114,7 @@ def test_supported_model_passes_through():
 
 def test_google_genai_call_shape_also_works():
     sent.clear()
-    out = ci.genai.Client(api_key="null").models.generate_content(
+    out = ci.genai.Client(api_key="veera").models.generate_content(
         model="gemini-3.5-flash", contents="hello"
     )
     assert out.text
@@ -107,7 +123,7 @@ def test_google_genai_call_shape_also_works():
 
 def test_system_instruction_is_forwarded():
     sent.clear()
-    ci.genai.Client(api_key="x").interactions.create(
+    ci.genai.Client(api_key="abi").interactions.create(
         model="gemini-3.5-flash", input="hi", instructions="be brief"
     )
     assert sent[0]["payload"]["systemInstruction"]["parts"][0]["text"] == "be brief"
@@ -129,6 +145,7 @@ def test_shim_holds_no_provider_key():
     assert not re.search(r"AIza[0-9A-Za-z_-]{10,}", source), "no Gemini key in the shim"
     assert "GEMINI_API_KEY" not in source
     assert "/notebook" in source, "calls the Worker proxy"
+    assert 'CONNECTION_TAGS = ("vardan", "veera", "abi")' in source
 
 
 def test_empty_answer_is_reported():

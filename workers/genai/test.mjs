@@ -232,7 +232,7 @@ await t("resume: Gemini error is not counted", async () => {
 
 // ---------- notebook proxy (keyless AI for notebook code) ----------
 const NB = "/notebook/v1beta/models/gemini-3.5-flash:generateContent";
-const nbBody = (text = "what is multicloud devops") => ({ contents: [{ role: "user", parts: [{ text }] }] });
+const nbBody = (text = "what is multicloud devops", codeInitTag = "abi") => ({ codeInitTag, contents: [{ role: "user", parts: [{ text }] }] });
 
 await t("notebook: proxies to Gemini with the server-side key, never the caller's", async () => {
   const tok = await token({ sub: "nb1" });
@@ -240,8 +240,26 @@ await t("notebook: proxies to Gemini with the server-side key, never the caller'
   assert.equal(r.status, 200);
   const call = calls.findLast((c) => c.url.includes("generativelanguage"));
   assert.equal(call.init.headers["x-goog-api-key"], "test-gemini-key", "Worker attaches its own key");
+  const providerBody = JSON.parse(call.init.body);
+  assert.equal(providerBody.codeInitTag, undefined, "the connection tag is not sent to Google");
   assert.ok(!call.init.body.includes("null"), "the caller's api_key is never forwarded");
   assert.equal(r.res.headers.get("X-Notebook-Left"), "49");
+});
+
+await t("notebook: all three connection tags are accepted", async () => {
+  for (const tag of ["vardan", "veera", "abi"]) {
+    const r = await run(req(NB, { body: nbBody("hello", tag), tok: await token({ sub: `tag-${tag}` }) }));
+    assert.equal(r.status, 200, tag);
+  }
+});
+
+await t("notebook: missing or unknown connection tags are rejected", async () => {
+  const tok = await token({ sub: "bad-tag" });
+  const missing = { contents: nbBody().contents };
+  assert.equal((await run(req(NB, { body: missing, tok }))).status, 400);
+  const bad = await run(req(NB, { body: nbBody("hello", "abinash"), tok }));
+  assert.equal(bad.status, 400);
+  assert.match(bad.data.error.message, /vardan, veera, abi/);
 });
 
 await t("notebook: no login -> 401", async () => assert.equal((await run(req(NB, { body: nbBody() }))).status, 401));
@@ -250,15 +268,16 @@ await t("notebook: unknown model rejected", async () => {
   const r = await run(req("/notebook/v1beta/models/gpt-9:generateContent", { body: nbBody(), tok: await token() }));
   assert.equal(r.status, 400); assert.match(r.data.error.message, /Use one of/);
 });
-await t("notebook: bad body rejected", async () => assert.equal((await run(req(NB, { body: { contents: "x" }, tok: await token() }))).status, 400));
+await t("notebook: bad body rejected", async () => assert.equal((await run(req(NB, { body: { codeInitTag: "abi", contents: "x" }, tok: await token() }))).status, 400));
 await t("notebook: too much text rejected", async () => assert.equal((await run(req(NB, { body: nbBody("x".repeat(61000)), tok: await token() }))).status, 400));
 await t("notebook: non-text parts rejected", async () => {
-  const body = { contents: [{ role: "user", parts: [{ inlineData: { mimeType: "image/png", data: "AA" } }] }] };
+  const body = { codeInitTag: "abi", contents: [{ role: "user", parts: [{ inlineData: { mimeType: "image/png", data: "AA" } }] }] };
   assert.equal((await run(req(NB, { body, tok: await token() }))).status, 400);
 });
 
 await t("notebook: cleanNotebookBody keeps only safe fields", async () => {
   const out = cleanNotebookBody({
+    codeInitTag: "abi",
     contents: [{ role: "model", parts: [{ text: "hi" }] }, { role: "user", parts: [{ text: "yo" }] }],
     systemInstruction: { parts: [{ text: "be brief" }] },
     generationConfig: { maxOutputTokens: 256, temperature: 0.3, responseMimeType: "application/json", candidateCount: 9 },
@@ -271,6 +290,7 @@ await t("notebook: cleanNotebookBody keeps only safe fields", async () => {
   assert.equal(out.generationConfig.responseMimeType, "application/json");
   assert.equal(out.generationConfig.candidateCount, undefined, "unknown fields dropped");
   assert.equal(out.tools, undefined, "tools not passed through");
+  assert.equal(out.codeInitTag, undefined, "connection selector not passed through");
   assert.equal(cleanNotebookBody({ contents: [] }), null);
   assert.equal(cleanNotebookBody(null), null);
 });

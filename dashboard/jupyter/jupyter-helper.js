@@ -28,10 +28,6 @@ const MAX_ERROR_CHARS = 2500;
 const ERROR_TEXT = /Traceback \(most recent call last\)|^\s*[A-Za-z_]*(Error|Exception|Warning)\b.*:/m;
 const ERROR_MIME = /stderr|error/;
 const WATCH_DEBOUNCE_MS = 400;
-const CODEINIT_TAG = /^\s*#\s*@codeinit\b(?:\s+ask)?\s*:?\s*(.*?)\s*$/i;
-const DEFAULT_TAG_PROMPT = "Explain this code, identify any problem, and suggest the next useful step.";
-const MAX_TAG_QUEUE = 10;
-const MAX_HANDLED_EXECUTIONS = 200;
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -46,10 +42,6 @@ let user = null;
 let busy = false;
 let history = [];
 const gemini = { available: false, models: [], left: null, limit: null };
-const pendingTaggedCells = [];
-const handledExecutions = new Set();
-const tagKernelConnections = new Map();
-let drainingTags = false;
 
 function setStatus(text, state = "") {
   els.status.textContent = text;
@@ -261,21 +253,6 @@ export function redactSecrets(text) {
   return out;
 }
 
-// A tag is active only when it is the first non-empty line, which avoids triggering on a tag-like
-// comment later in ordinary code. The tag line itself is never sent as executable code.
-export function parseCodeinitTag(source) {
-  const lines = String(source || "").replace(/\r\n?/g, "\n").split("\n");
-  const index = lines.findIndex((line) => line.trim());
-  if (index < 0) return null;
-  const match = lines[index].match(CODEINIT_TAG);
-  if (!match) return null;
-  lines.splice(index, 1);
-  return {
-    prompt: match[1]?.trim() || DEFAULT_TAG_PROMPT,
-    code: lines.join("\n").trim().slice(0, MAX_MESSAGE_CHARS - 500),
-  };
-}
-
 // ---------- reading the notebook ----------
 const nodeText = (node) => (node?.innerText || node?.textContent || "").trim();
 
@@ -374,8 +351,6 @@ async function loadModels() {
   if (!gemini.available || !gemini.models.length) {
     setStatus("Gemini is not set up yet.", "error");
     els.send.disabled = true;
-  } else {
-    drainTaggedCells();
   }
 }
 
@@ -389,24 +364,22 @@ async function askGemini(model, messages) {
   return data.text.trim();
 }
 
-async function submitQuestion(text, options = {}) {
-  if (busy || !text.trim() || !gemini.available) return false;
+async function submitQuestion(text) {
+  if (busy || !text.trim() || !gemini.available) return;
   const question = redactSecrets(text.trim());
-  // Manual questions read the current notebook; tagged executions provide the exact cell that ran.
-  const context = options.context || notebookContext(els.frame.contentDocument);
+  // The helper reads the notebook itself, so an error never has to be pasted by hand.
+  const context = notebookContext(els.frame.contentDocument);
   history.push({ role: "user", content: question });
   history = history.slice(-MAX_HISTORY);
   const outbound = withContext(history, context.block);
-  addMessage("user", question, options.label, context.seen);
+  addMessage("user", question, undefined, context.seen);
   dismissAlert();
-  if (!options.tagged) {
-    els.prompt.value = "";
-    els.prompt.style.height = "";
-  }
+  els.prompt.value = "";
+  els.prompt.style.height = "";
   busy = true;
   els.model.disabled = true;
   els.send.disabled = true;
-  setStatus(options.tagged ? "Code tag found — AI is thinking…" : "AI is thinking…");
+  setStatus("AI is thinking…");
   const thinking = addMessage("assistant", "Thinking…", "AI helper");
   thinking.classList.add("jh-thinking");
 
@@ -424,38 +397,7 @@ async function submitQuestion(text, options = {}) {
   } finally {
     busy = false;
     refreshModels(els.model.value);
-    if (!options.tagged) els.prompt.focus();
-    if (pendingTaggedCells.length) queueMicrotask(drainTaggedCells);
-  }
-  return true;
-}
-
-function enqueueTaggedCell(tagged) {
-  if (pendingTaggedCells.length >= MAX_TAG_QUEUE) pendingTaggedCells.shift();
-  pendingTaggedCells.push(tagged);
-  setOpen(true, false);
-  drainTaggedCells();
-}
-
-async function drainTaggedCells() {
-  if (drainingTags || busy || !user || !gemini.available || !els.model.value) return;
-  drainingTags = true;
-  try {
-    while (pendingTaggedCells.length && !busy && gemini.available) {
-      const tagged = pendingTaggedCells.shift();
-      const safeCode = redactSecrets(tagged.code);
-      const block = safeCode ? `Tagged cell that just ran:
-\`\`\`python
-${safeCode}
-\`\`\`` : "";
-      await submitQuestion(tagged.prompt, {
-        tagged: true,
-        label: "Code tag",
-        context: { block, seen: safeCode ? ["tagged cell"] : [], error: null },
-      });
-    }
-  } finally {
-    drainingTags = false;
+    els.prompt.focus();
   }
 }
 
@@ -523,32 +465,6 @@ function liteApp() {
   try { return els.frame.contentWindow?.jupyterapp || null; } catch { return null; }
 }
 
-export function handleKernelMessage(message) {
-  const type = message?.header?.msg_type || message?.msg_type;
-  if (type !== "execute_input") return false;
-  const tagged = parseCodeinitTag(message?.content?.code);
-  if (!tagged) return false;
-
-  // A kernel can surface the same message through more than one listener. Deduplicate that single
-  // execution, but allow the learner to deliberately run the same tagged cell again.
-  const executionId = message?.parent_header?.msg_id || message?.header?.msg_id;
-  if (executionId && handledExecutions.has(executionId)) return false;
-  if (executionId) {
-    handledExecutions.add(executionId);
-    if (handledExecutions.size > MAX_HANDLED_EXECUTIONS) {
-      handledExecutions.delete(handledExecutions.values().next().value);
-    }
-  }
-  enqueueTaggedCell(tagged);
-  return true;
-}
-
-function attachKernelTagWatcher(connection, kernelId) {
-  if (!connection?.iopubMessage?.connect || tagKernelConnections.has(kernelId)) return;
-  connection.iopubMessage.connect((_sender, message) => handleKernelMessage(message));
-  tagKernelConnections.set(kernelId, connection);
-}
-
 // Run code on the learner's kernel without adding a cell or any output.
 async function runSilently(code) {
   const app = liteApp();
@@ -558,7 +474,6 @@ async function runSilently(code) {
   for (const model of kernels.running?.() || []) models.push(model);
   if (!models.length) return false;
   const connection = kernels.connectTo({ model: models[0] });
-  attachKernelTagWatcher(connection, models[0].id);
   const future = connection.requestExecute({ code, silent: true, store_history: false, stop_on_error: false });
   await future.done;
   return models[0].id;
