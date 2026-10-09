@@ -16,8 +16,10 @@ async function featureQuota(env, uid) {
   return { key, used, limit, left: Math.max(0, limit - used) };
 }
 
-// Call Gemini for JSON output. `schemaHint` is appended to the system text.
+// Call Gemini for JSON output. If the WEB2API service binding (or WEB2API_URL) + WEB2API_KEY are set,
+// go through the gemini-web2api proxy (OpenAI-compatible); otherwise use the official Gemini API key.
 async function askJson(env, fetcher, system, userText, { temperature = 0.3, maxTokens = 2048 } = {}) {
+  if ((env.WEB2API || env.WEB2API_URL) && env.WEB2API_KEY) return askViaWeb2Api(env, fetcher, system, userText, { temperature, maxTokens });
   if (!env.GEMINI_API_KEY) return { error: "AI is not set up yet.", status: 503 };
   const body = {
     systemInstruction: { parts: [{ text: system }] },
@@ -31,7 +33,45 @@ async function askJson(env, fetcher, system, userText, { temperature = 0.3, maxT
   if (!res.ok) return { error: res.status === 429 ? "The AI is busy (rate limit). Try again in a minute." : "The AI could not answer right now.", status: res.status === 429 ? 429 : 502 };
   const data = await res.json().catch(() => ({}));
   const text = (data.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
-  try { return { data: JSON.parse(text.replace(/^```(?:json)?|```$/g, "").trim()) }; }
+  return parseJsonReply(text);
+}
+
+// gemini-web2api proxy: OpenAI chat-completions shape. Ask for JSON in the prompt (no native JSON mode).
+// Fire several models at once and keep the first valid JSON reply — faster and dodges per-model flakiness.
+const WEB2API_MODELS = ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-flash-lite", "gemini-auto"];
+async function askViaWeb2Api(env, fetcher, system, userText, { temperature, maxTokens }) {
+  // Worker-to-worker on the same account must use a service binding (env.WEB2API), not the public URL.
+  const base = (env.WEB2API_URL || "https://web2api.internal").replace(/\/+$/, "");
+  const url = base + "/v1/chat/completions";
+  const models = env.WEB2API_MODEL ? [env.WEB2API_MODEL, ...WEB2API_MODELS.filter((m) => m !== env.WEB2API_MODEL)] : WEB2API_MODELS;
+  const messages = [
+    { role: "system", content: `${system}\n\nReply with ONLY the JSON object, no markdown fences, no extra text.` },
+    { role: "user", content: userText },
+  ];
+  const ask = async (model) => {
+    const init = { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.WEB2API_KEY}` },
+      body: JSON.stringify({ model, messages, temperature, max_tokens: maxTokens, stream: false }) };
+    const res = env.WEB2API ? await env.WEB2API.fetch(new Request(url, init)) : await fetcher(url, init);
+    if (!res.ok) throw Object.assign(new Error("upstream"), { status: res.status });
+    const content = (await res.json().catch(() => ({})))?.choices?.[0]?.message?.content;
+    const parsed = parseJsonReply(content || "");
+    if (parsed.error) throw new Error("unparseable");
+    return parsed;
+  };
+  try {
+    // Promise.any resolves with the first model that returns valid JSON.
+    return await Promise.any(models.map(ask));
+  } catch (agg) {
+    const statuses = (agg.errors || []).map((e) => e.status).filter(Boolean);
+    return { error: statuses.includes(429) ? "The AI is busy (rate limit). Try again in a minute." : "The AI could not answer right now. Try again.", status: statuses.includes(429) ? 429 : 502 };
+  }
+}
+
+function parseJsonReply(text) {
+  const cleaned = String(text).replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+  // Be forgiving: pull the first {...} block if the model added stray text.
+  const match = cleaned.match(/\{[\s\S]*\}/);
+  try { return { data: JSON.parse(match ? match[0] : cleaned) }; }
   catch { return { error: "The AI reply couldn't be read. Try again.", status: 502 }; }
 }
 

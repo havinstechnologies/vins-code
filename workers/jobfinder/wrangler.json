@@ -4,11 +4,23 @@
   "compatibility_date": "2026-09-01",
   "workers_dev": true,
   "kv_namespaces": [
-    { "binding": "QUOTA", "id": "6d13db0c549d4bc88b8626ade2918eab" }
+    {
+      "binding": "QUOTA",
+      "id": "6d13db0c549d4bc88b8626ade2918eab"
+    }
   ],
   "vars": {
     "JOBS_DAILY_LIMIT": "200",
-    "FEATURE_DAILY_LIMIT": "60"
+    "FEATURE_DAILY_LIMIT": "60",
+    "WEB2API_MODEL": "gemini-3.5-flash"
   },
-  "observability": { "enabled": true }
+  "observability": {
+    "enabled": true
+  },
+  "services": [
+    {
+      "binding": "WEB2API",
+      "service": "gemini-web2api-codeinti"
+    }
+  ]
 }

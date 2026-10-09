@@ -23,6 +23,12 @@ const fetcher = async (url, init = {}) => {
   if (url.includes("generativelanguage.googleapis.com") && globalThis.featJson !== undefined && url.includes(":generateContent") && JSON.parse(init.body).generationConfig?.responseMimeType === "application/json" && JSON.parse(init.body).systemInstruction.parts[0].text !== undefined && globalThis.useFeat) {
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(globalThis.featJson) }] } }] }));
   }
+  if (url.startsWith("https://proxy.example/v1/chat/completions")) {
+    const b = JSON.parse(init.body); (globalThis.proxyModels = globalThis.proxyModels || []).push(b.model);
+    globalThis.lastProxy = { auth: init.headers.Authorization, body: b };
+    if (globalThis.proxyFail) return new Response(JSON.stringify({ error: { message: "busy" } }), { status: 502 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: "```json\n" + JSON.stringify(globalThis.featJson) + "\n```" } }] }));
+  }
   if (url.includes("generativelanguage.googleapis.com")) {
     if (modelReply === "BUSY") return new Response("{}", { status: 429 });
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: modelReply }] } }] }));
@@ -167,6 +173,25 @@ await t("features: own daily limit (separate from steps)", async () => {
 await t("features: resume length capped", async () => {
   globalThis.featJson = { titles: ["x"], query: "z" };
   assert.equal((await run(req("/jobs/find", { auth: await linkTok("big"), body: { resume: "x".repeat(20001) } }))).status, 400);
+});
+
+
+await t("features: use the gemini-web2api proxy when configured", async () => {
+  env.WEB2API_URL = "https://proxy.example"; env.WEB2API_KEY = "sk-ci-test"; env.WEB2API_MODEL = "gemini-3.5-flash";
+  globalThis.featJson = { score: 80, verdict: "Good match", summary: "Via proxy." };
+  const r = await run(req("/jobs/match", { auth: await linkTok("w2a"), body: { resume, job } }));
+  assert.equal(r.status, 200); assert.equal(r.data.score, 80);
+  assert.equal(globalThis.lastProxy.auth, "Bearer sk-ci-test");
+  assert.ok(globalThis.proxyModels.includes("gemini-3.5-flash"), "uses the configured model first");
+  assert.match(globalThis.lastProxy.body.messages[0].content, /ONLY the JSON/);
+  assert.ok((globalThis.proxyModels || []).length >= 2, "races several models");
+  delete env.WEB2API_URL; delete env.WEB2API_KEY; delete env.WEB2API_MODEL; globalThis.proxyModels = [];
+});
+await t("features: proxy all-fail -> 502", async () => {
+  env.WEB2API_URL = "https://proxy.example"; env.WEB2API_KEY = "sk-ci-test"; globalThis.proxyFail = true; globalThis.featJson = { score: 1 };
+  const r = await run(req("/jobs/match", { auth: await linkTok("w2b"), body: { resume, job } }));
+  assert.equal(r.status, 502);
+  delete env.WEB2API_URL; delete env.WEB2API_KEY; globalThis.proxyFail = false;
 });
 
 console.log(`\n${passed} passed`);
