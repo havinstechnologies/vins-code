@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Code Init authenticated AI engineering learning dashboard.">
+  <meta name="theme-color" content="#090705">
+  <link rel="icon" type="image/png" sizes="64x64" href="../../assets/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png">
+  <title>Job Finder — Code Init</title>
+  <link rel="stylesheet" href="../../dashboard/base.css">
+  <link rel="stylesheet" href="../../dashboard/dashboard.css">
+  <link rel="stylesheet" href="../../assets/ui.css">
+</head>
+<body data-auth="checking" data-page="tools">
+  <div class="auth-gate" role="status" aria-live="polite">
+    <div class="gate-content">
+      <img class="gate-logo" src="../../assets/code-init-logo.png" alt="Code Init">
+      <span class="gate-spinner" aria-hidden="true"></span>
+      <strong>Securing your workspace</strong>
+      <p id="auth-gate-message">Checking your CodeInit session before opening the dashboard.</p>
+      <a class="gate-login" href="../../login/">Return to login</a>
+    </div>
+  </div>
+
+  <a class="skip-link" href="#main-content">Skip to page content</a>
+
+  <div class="app-shell">
+    <header id="app-header"></header>
+    <p class="site-banner" id="site-banner" role="status" hidden></p>
+
+    <main id="main-content" tabindex="-1">
+      <div class="container jf">
+        <a class="lab-back" href="../tools/"><span aria-hidden="true">←</span> Tools</a>
+        <div class="page-head">
+          <span class="eyebrow">Career &amp; AI</span>
+          <h1 class="page-title">Job Finder <span class="jf-quota" id="jf-quota"></span></h1>
+          <p>Nothing to install. Pick your resume, paste a job, and get an instant match score, a cover letter, or a job-search plan. For auto-apply on LinkedIn &amp; Naukri, use the <a href="../job-applier/">Job Applier extension</a>.</p>
+        </div>
+
+        <div class="jf-grid">
+          <section class="jf-card" aria-labelledby="jf-in-title">
+            <h2 id="jf-in-title">Your inputs</h2>
+            <label for="jf-resume">Resume</label>
+            <select id="jf-resume"><option>Loading your resumes…</option></select>
+            <label for="jf-profile">Profile the AI uses <small>(editable)</small></label>
+            <textarea id="jf-profile" rows="6" maxlength="20000" placeholder="Loading…"></textarea>
+            <label for="jf-job">Job description <small>(paste from LinkedIn / Naukri)</small></label>
+            <textarea id="jf-job" rows="8" maxlength="12000" placeholder="Paste the job title, company and description here…"></textarea>
+            <div class="jf-actions">
+              <button type="button" class="lab-tool gx-primary" id="jf-match">🎯 Match score</button>
+              <button type="button" class="lab-tool" id="jf-cover">✍️ Cover letter</button>
+              <button type="button" class="lab-tool" id="jf-find">🔎 Find jobs</button>
+            </div>
+            <div class="jf-cover-opts" id="jf-cover-opts" hidden>
+              <select id="jf-kind"><option value="cover">Cover letter</option><option value="answer">Answer a question</option></select>
+              <select id="jf-tone"><option value="professional">Professional</option><option value="friendly">Friendly</option><option value="enthusiastic">Enthusiastic</option><option value="concise">Concise</option></select>
+              <input id="jf-question" maxlength="600" placeholder="Question to answer (Answer mode)" hidden>
+            </div>
+          </section>
+
+          <section class="jf-card jf-out" aria-labelledby="jf-out-title" aria-live="polite">
+            <h2 id="jf-out-title">Result</h2>
+            <div id="jf-result"><p class="jf-hint">Your result appears here.</p></div>
+          </section>
+        </div>
+        <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
+      </div>
+    </main>
+    <footer><div class="container footer-inner"><span>Code Init — Learn. Build. Deploy. Innovate.</span><a href="../../">Return to main site</a></div></footer>
+  </div>
+
+  <script type="module" src="../../dashboard/dashboard.js"></script>
+  <script type="module" src="../../dashboard/avatar-nav.js"></script>
+  <script type="module" src="./job-finder.js"></script>
+</body>
+</html>

@@ -2059,3 +2059,33 @@ a.tool-mini.tool-live > span.tool-icon { display: grid; place-items: center; }
 .ja-msg { margin: 0; color: #8fdcb6; font-size: .78rem; }
 .ja-msg[data-bad="true"] { color: #ff9b9b; }
 .ja-how ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; color: #b8aca1; font-size: .84rem; }
+/* Job Finder page (dashboard/job-finder) — no extension */
+.jf { display: grid; gap: 14px; max-width: 1100px; padding-top: 24px; padding-bottom: 40px; }
+.jf .lab-back { justify-self: start; }
+.jf .page-head a { color: #ffd21e; }
+.jf-quota { color: #8fdcb6; font: 700 .62rem ui-monospace, Menlo, monospace; vertical-align: middle; }
+.jf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.jf-card { display: grid; gap: 8px; padding: 18px; border: 1px solid rgba(167,139,250,.2); border-radius: 16px; background: radial-gradient(100% 90% at 0% 0%, rgba(167,139,250,.06), transparent 60%), #0d0a08; }
+.jf-card h2 { margin: 0 0 2px; font-size: .95rem; }
+.jf-card label { color: #d9cec3; font-size: .76rem; font-weight: 700; }
+.jf-card label small { color: #8f8378; font-weight: 500; }
+.jf-card select, .jf-card input, .jf-card textarea { width: 100%; padding: 8px 10px; border: 1px solid rgba(255,255,255,.12); border-radius: 9px; color: #f1e8df; background: #0b0806; font: inherit; font-size: .82rem; }
+.jf-card textarea { resize: vertical; line-height: 1.5; }
+.jf-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.jf-actions .lab-tool { min-height: 38px; padding: 0 14px; }
+.jf-cover-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.jf-cover-opts[hidden] { display: none; }
+.jf-cover-opts select, .jf-cover-opts input { width: auto; flex: 1; min-width: 120px; }
+.jf-out { min-height: 240px; }
+.jf-hint { color: #8f8378; font-size: .82rem; }
+.jf-error { color: #ff9b9b; font-size: .82rem; }
+.jf-result h3 { margin: 12px 0 4px; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: #d9cec3; }
+.jf-result ul { margin: 2px 0; padding-left: 18px; color: #b8aca1; font-size: .82rem; }
+.jf-result .gx-text { padding: 12px 14px; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; color: #e9ded4; font-size: .84rem; white-space: pre-wrap; line-height: 1.6; }
+.jf-letter { max-height: 420px; overflow-y: auto; }
+.score-ring { display: flex; align-items: baseline; gap: 8px; }
+.score-ring b { font-size: 34px; color: #fff6eb; }
+.score-ring .verdict { margin-left: 8px; color: #86efac; font-weight: 700; }
+.pill-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.pill-row span { padding: 2px 9px; border: 1px solid rgba(255,255,255,.12); border-radius: 999px; font-size: .68rem; color: #d9cec3; }
+@media (max-width: 760px) { .jf-grid { grid-template-columns: 1fr; } }

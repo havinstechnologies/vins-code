@@ -151,10 +151,10 @@ await t("find: builds a search plan from the resume (no job needed)", async () =
   assert.equal(r.status, 200); assert.equal(r.data.site, "naukri"); assert.deepEqual(r.data.titles, ["Python Developer", "Backend Engineer"]);
   assert.equal(r.data.query, "Python Developer Django");
 });
-await t("features: need the extension token, not a Firebase token", async () => {
+await t("features: reject no token and forged tokens", async () => {
   globalThis.featJson = { score: 1, summary: "x" };
   assert.equal((await run(req("/jobs/match", { body: { resume, job } }))).status, 401);
-  assert.equal((await run(req("/jobs/match", { auth: await idToken(), body: { resume, job } }))).status, 401);
+  assert.equal((await run(req("/jobs/match", { auth: "a.b.c", body: { resume, job } }))).status, 401);
 });
 await t("features: other origin denied", async () => {
   assert.equal((await run(req("/jobs/find", { auth: await linkTok("f2"), body: { resume }, origin: "https://evil.example" }))).status, 403);
@@ -192,6 +192,13 @@ await t("features: proxy all-fail -> 502", async () => {
   const r = await run(req("/jobs/match", { auth: await linkTok("w2b"), body: { resume, job } }));
   assert.equal(r.status, 502);
   delete env.WEB2API_URL; delete env.WEB2API_KEY; globalThis.proxyFail = false;
+});
+
+
+await t("features: also work with a Code Init website login (Firebase token)", async () => {
+  globalThis.featJson = { score: 65, verdict: "Good match", summary: "Web login works." };
+  const r = await run(req("/jobs/match", { origin: SITE, auth: await idToken("webuser"), body: { resume, job } }));
+  assert.equal(r.status, 200); assert.equal(r.data.score, 65);
 });
 
 console.log(`\n${passed} passed`);
