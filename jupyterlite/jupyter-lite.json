@@ -3,6 +3,7 @@
     "appName": "JupyterLite",
     "appUrl": "./lab",
     "appVersion": "0.6.4",
+    "exposeAppInBrowser": "true",
     "baseUrl": "./",
     "defaultKernelName": "python",
     "faviconUrl": "./lab/favicon.ico",
