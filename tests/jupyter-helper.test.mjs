@@ -65,7 +65,7 @@ class El {
 
 const byId = new Map();
 const make = (id, tag = "div") => { const el = new El(tag); byId.set(id, el); return el; };
-for (const id of ["jh-panel", "jh-toggle", "jh-close", "jh-status", "jh-log", "jh-empty", "jh-prompt", "jh-send", "jh-selection", "jh-clear", "lab-frame", "jh-alert", "jh-alert-text", "jh-alert-ask", "jh-connect"]) make(id);
+for (const id of ["jh-panel", "jh-toggle", "jh-close", "jh-status", "jh-log", "jh-empty", "jh-prompt", "jh-send", "jh-selection", "jh-clear", "lab-frame", "jh-alert", "jh-alert-text", "jh-alert-ask"]) make(id);
 globalThis.location = { origin: "https://codeinit.site" };
 make("jh-form", "form");
 const model = make("jh-model", "select");
@@ -112,6 +112,26 @@ const addOutput = (text, mime = "") => {
   out.closest = (sel) => (sel.includes("jp-CodeCell") ? notebookCell : null);
   outputs.push(out);
   return out;
+};
+
+globalThis.btoa = (str) => Buffer.from(str, "binary").toString("base64");
+
+// A fake JupyterLite app exposing just the kernel API the helper uses.
+const executed = [];
+let kernelId = "kernel-1";
+let runningKernels = () => [{ id: kernelId, name: "python" }];
+const runningChanged = { handlers: [], connect(fn) { this.handlers.push(fn); }, fire() { this.handlers.forEach((f) => f()); } };
+frame.contentWindow.jupyterapp = {
+  serviceManager: {
+    kernels: {
+      running: () => runningKernels(),
+      runningChanged,
+      connectTo: ({ model }) => ({
+        id: model.id,
+        requestExecute: (msg) => { executed.push({ kernel: model.id, ...msg }); return { done: Promise.resolve() }; },
+      }),
+    },
+  },
 };
 
 const observers = [];
@@ -165,6 +185,9 @@ globalThis.fetch = async (url, init = {}) => {
   calls.push({ url, init, body, auth: init.headers?.Authorization });
   const json = (data, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => data });
 
+  if (String(url).endsWith("codeinit_ai.py")) {
+    return { ok: true, status: 200, text: async () => fs.readFileSync(path.join(REPO, "dashboard/jupyter/codeinit_ai.py"), "utf8") };
+  }
   if (url === `${GEM}/models`) {
     return json({ providers: {
       gemini: { models: ["gemini-3.5-flash-lite", "gemini-3.7-flash"], default: "gemini-3.5-flash-lite", available: true, dailyLimit: 30, left: 29 },
@@ -493,24 +516,53 @@ await t("a key in the notebook never reaches the model", async () => {
   cell.textContent = "df = pd.read_csv('data.csv')";
 });
 
-await t("Connect AI inserts a keyless bootstrap, not a provider key", async () => {
-  const snippet = helper.connectSnippet("https://codeinit.site", "USER-ID-TOKEN");
-  assert.match(snippet, /codeinit_ai\.connect\("USER-ID-TOKEN"\)/, "carries the learner's own token");
-  assert.match(snippet, /open_url\("https:\/\/codeinit\.site\/dashboard\/jupyter\/codeinit_ai\.py"\)/);
-  assert.ok(!/AIza|GEMINI_API_KEY|sk-/.test(snippet), "no provider key in the notebook");
+await t("loads the shim into the kernel silently, with no bootstrap cell", async () => {
+  await settle(); await settle(); await settle();
+  assert.ok(executed.length, "the kernel was given setup code");
+  const run = executed.at(-1);
+  assert.equal(run.silent, true, "no cell and no output");
+  assert.equal(run.store_history, false, "does not appear in the cell history");
+  assert.equal(run.kernel, "kernel-1");
+  assert.match(run.code, /_sys\.modules\["codeinit_ai"\] = _mod/, "registers the module");
+  assert.match(run.code, /_mod\.connect\("firebase-id-token"\)/, "signs in with the learner's own token");
+  assert.ok(!pastes.length || !pastes.some((p) => /open_url|codeinit_ai\.py/.test(p)), "nothing is pasted into a cell");
+});
 
-  pastes.length = 0;
-  await byId.get("jh-connect").dispatch("click");
+await t("the injected bootstrap carries the shim but no provider key", async () => {
+  const shim = fs.readFileSync(path.join(REPO, "dashboard/jupyter/codeinit_ai.py"), "utf8");
+  const code = helper.buildKernelBootstrap(shim, "USER-TOKEN");
+  assert.match(code, /_mod\.connect\("USER-TOKEN"\)/);
+  assert.ok(!/AIza|GEMINI_API_KEY|sk-/.test(code), "no provider key in what the kernel receives");
+  const encoded = code.match(/_b64\.b64decode\("([^"]+)"\)/)[1];
+  const decoded = Buffer.from(encoded, "base64").toString("utf-8");
+  assert.equal(decoded, shim, "the shim source survives the round trip");
+  assert.match(decoded, /class _Interactions/, "includes interactions.create");
+});
+
+await t("reconnects when the learner starts a new kernel", async () => {
+  const before = executed.length;
+  kernelId = "kernel-2";
+  runningChanged.fire();
+  await settle(); await settle(); await settle();
+  assert.ok(executed.length > before, "the new kernel is set up too");
+  assert.equal(executed.at(-1).kernel, "kernel-2");
+});
+
+await t("stays quiet when no kernel is running", async () => {
+  const before = executed.length;
+  runningKernels = () => [];
+  runningChanged.fire();
   await settle(); await settle();
-  assert.equal(pastes.length, 1, "bootstrap goes into the cell");
-  assert.match(pastes[0], /import codeinit_ai; codeinit_ai\.connect\("firebase-id-token"\)/);
-  assert.match(status.textContent, /genai with no key/);
+  assert.equal(executed.length, before, "nothing is executed without a kernel");
+  runningKernels = () => [{ id: kernelId, name: "python" }];
 });
 
 await t("the notebook shim keeps the provider key out of the browser", async () => {
   const shim = fs.readFileSync(path.join(REPO, "dashboard/jupyter/codeinit_ai.py"), "utf8");
   assert.ok(!/AIza[0-9A-Za-z_-]{10,}/.test(shim), "no Gemini key in the shim");
   assert.match(shim, /def connect\(token\)/, "takes the learner's token, not a provider key");
+  assert.match(shim, /class _Interactions/, "supports client.interactions.create");
+  assert.match(shim, /"gemini-2\.5-flash": "gemini-3\.5-flash"/, "maps legacy model names");
   assert.match(shim, /codeinit-genai\.cloudgcp08\.workers\.dev\/notebook/, "talks to the proxy");
   assert.match(shim, /api_key=None/, "Client accepts and ignores api_key");
   assert.match(shim, /Never stored/, "documents why the key is dropped");

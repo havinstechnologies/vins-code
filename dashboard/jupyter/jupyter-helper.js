@@ -35,7 +35,7 @@ const els = {
   model: $("jh-model"), log: $("jh-log"), empty: $("jh-empty"),
   form: $("jh-form"), prompt: $("jh-prompt"), send: $("jh-send"), selection: $("jh-selection"),
   clear: $("jh-clear"), frame: $("lab-frame"),
-  alert: $("jh-alert"), alertText: $("jh-alert-text"), alertAsk: $("jh-alert-ask"), connect: $("jh-connect"),
+  alert: $("jh-alert"), alertText: $("jh-alert-text"), alertAsk: $("jh-alert-ask"),
 };
 
 let user = null;
@@ -439,36 +439,76 @@ export function watchNotebook() {
   return true;
 }
 
-// "Connect AI": gives notebook code AI access with no API key. The learner's own short-lived
-// Code Init token goes into the cell; the Gemini key stays in the Worker, out of the browser's reach.
-export function connectSnippet(origin, token) {
+// ---------- keyless AI inside the notebook ----------
+// The shim is loaded straight into the kernel with a silent execute, so the learner never sees
+// a bootstrap cell. Only their own short-lived login token travels; the Gemini key stays in the
+// Worker, out of the browser's reach.
+let shimSource = "";
+let kernelReady = "";
+
+export function buildKernelBootstrap(source, token) {
+  // base64 keeps the module source safe from any quoting surprises.
+  const encoded = btoa(unescape(encodeURIComponent(source)));
   return [
-    "# Code Init AI for notebooks - no API key needed.",
-    "from pyodide.http import open_url",
-    `open("codeinit_ai.py", "w").write(open_url("${origin}/dashboard/jupyter/codeinit_ai.py").read())`,
-    `import codeinit_ai; codeinit_ai.connect("${token}")`,
-    "",
-    "# Now this works, and the api_key you pass is ignored:",
-    "# from google import genai",
-    '# client = genai.Client(api_key="null")',
-    '# print(client.models.generate_content(model="gemini-3.5-flash", contents="what is multicloud devops").text)',
+    "import base64 as _b64, sys as _sys, types as _types",
+    `_src = _b64.b64decode("${encoded}").decode("utf-8")`,
+    '_mod = _types.ModuleType("codeinit_ai")',
+    '_mod.__file__ = "codeinit_ai.py"',
+    'exec(compile(_src, "codeinit_ai.py", "exec"), _mod.__dict__)',
+    '_sys.modules["codeinit_ai"] = _mod',
+    `_mod.connect(${JSON.stringify(token)})`,
+    "del _b64, _sys, _types, _src, _mod",
   ].join("\n");
 }
 
-els.connect.addEventListener("click", async () => {
-  if (!user) { setStatus("Please sign in again.", "error"); return; }
-  els.connect.disabled = true;
+function liteApp() {
+  try { return els.frame.contentWindow?.jupyterapp || null; } catch { return null; }
+}
+
+// Run code on the learner's kernel without adding a cell or any output.
+async function runSilently(code) {
+  const app = liteApp();
+  const kernels = app?.serviceManager?.kernels;
+  if (!kernels) return false;
+  const models = [];
+  for (const model of kernels.running?.() || []) models.push(model);
+  if (!models.length) return false;
+  const connection = kernels.connectTo({ model: models[0] });
+  const future = connection.requestExecute({ code, silent: true, store_history: false, stop_on_error: false });
+  await future.done;
+  return models[0].id;
+}
+
+async function connectNotebookAI() {
+  if (!user) return false;
   try {
+    if (!shimSource) {
+      const res = await fetch(new URL("./codeinit_ai.py", import.meta.url));
+      if (!res.ok) throw new Error("shim");
+      shimSource = await res.text();
+    }
     const token = await user.getIdToken();
-    const origin = typeof location === "object" ? location.origin : "";
-    const [message, state] = INSERT_FEEDBACK[await insertIntoNotebook(connectSnippet(origin, token))];
-    setStatus(message === INSERT_FEEDBACK.inserted[0] ? "Bootstrap added — run that cell, then use genai with no key." : message, state);
+    const kernelId = await runSilently(buildKernelBootstrap(shimSource, token));
+    if (!kernelId) return false;
+    kernelReady = kernelId;
+    return true;
   } catch {
-    setStatus("Could not set up notebook AI access.", "error");
-  } finally {
-    els.connect.disabled = false;
+    return false;
   }
-});
+}
+
+// Connect when a kernel appears, and refresh before the hour-long token expires.
+function watchKernels() {
+  const attempt = () => { connectNotebookAI().catch(() => {}); };
+  const kernels = liteApp()?.serviceManager?.kernels;
+  kernels?.runningChanged?.connect?.(() => {
+    const running = [...(kernels.running?.() || [])];
+    if (running.length && running[0].id !== kernelReady) attempt();
+  });
+  attempt();
+  setInterval(attempt, 30 * 60 * 1000);
+}
+
 els.alertAsk.addEventListener("click", () => {
   setOpen(true, false);
   els.prompt.value = "Fix the error in my notebook. Explain the cause in one or two sentences, then give the corrected cell.";
@@ -527,5 +567,6 @@ function authInit() {
     if (!nextUser || user?.uid === nextUser.uid) return;
     user = nextUser;
     loadModels().catch((error) => setStatus(error.message || "Could not load the AI models.", "error"));
+    watchKernels();
   });
 }

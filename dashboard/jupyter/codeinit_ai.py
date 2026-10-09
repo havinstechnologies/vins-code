@@ -1,12 +1,17 @@
 """Code Init notebook AI access — write normal code, no API key needed.
 
     from google import genai
-    client = genai.Client(api_key="null")          # the key you pass is ignored
-    answer = client.models.generate_content(
-        model="gemini-3.5-flash",
-        contents="what is multicloud devops",
+
+    client = genai.Client(api_key="cloudinit.site")   # any value works; Code Init supplies the key
+
+    answer = client.interactions.create(
+        model="gemini-2.5-flash",
+        input="what is multicloud devops",
     )
     print(answer.text)
+
+    # The google-genai call shape works too:
+    print(client.models.generate_content(model="gemini-3.5-flash", contents="hello").text)
 
     import codeinit_ai
     print(codeinit_ai.ask("what is multicloud devops"))
@@ -17,9 +22,9 @@ environment would be readable by anyone on the page. So the request instead goes
 Worker, which checks your login, counts your daily quota, and attaches the Gemini key on the
 server where the browser cannot reach it.
 
-The Jupyter page's "Connect AI" button writes this file and calls connect() with your own
-short-lived Code Init login token. That token is yours, not a provider secret, and it expires on
-its own. Press Connect AI again if a cell reports that it expired.
+The Jupyter page loads this into the kernel for you and keeps it signed in, so there is nothing
+to install, paste or import first. It uses your own short-lived Code Init login token, which is
+yours rather than a provider secret and expires on its own.
 """
 
 import json
@@ -34,7 +39,32 @@ MODELS = (
     "gemini-3.1-flash-lite",
 )
 
+# Names learners commonly type, mapped to a model this account can actually call.
+MODEL_ALIASES = {
+    "gemini-2.5-flash": "gemini-3.5-flash",
+    "gemini-2.5-flash-lite": "gemini-3.5-flash-lite",
+    "gemini-2.5-pro": "gemini-3.7-flash",
+    "gemini-2.0-flash": "gemini-3.5-flash",
+    "gemini-1.5-flash": "gemini-3.5-flash",
+    "gemini-1.5-pro": "gemini-3.7-flash",
+    "gemini-flash": "gemini-3.5-flash",
+    "gemini-pro": "gemini-3.7-flash",
+}
+
 _token = ""
+_notified = set()
+
+
+def _resolve_model(model):
+    """Accept any reasonable model name; fall back instead of failing."""
+    name = str(model or "").strip()
+    if name in MODELS:
+        return name
+    target = MODEL_ALIASES.get(name, DEFAULT_MODEL)
+    if name and name not in _notified:
+        _notified.add(name)
+        print("[Code Init] '%s' is not available here - using '%s'." % (name, target))
+    return target
 
 
 class CodeInitAIError(RuntimeError):
@@ -93,8 +123,7 @@ def _answer_text(data):
 
 
 def _generate(contents, model=DEFAULT_MODEL, system=None, max_output_tokens=2048, temperature=None):
-    if model not in MODELS:
-        raise CodeInitAIError("Use one of these models: %s" % ", ".join(MODELS))
+    model = _resolve_model(model)
     if isinstance(contents, (list, tuple)):
         contents = "\n\n".join(str(part) for part in contents)
     payload = {
@@ -134,6 +163,8 @@ class Response:
 
     def __init__(self, text):
         self.text = text
+        self.output_text = text
+        self.output = text
         self.candidates = [{"content": {"parts": [{"text": text}]}}]
 
     def __str__(self):
@@ -166,12 +197,29 @@ class _Models:
         return self.generate_content(*args, **kwargs)
 
 
+class _Interactions:
+    """client.interactions.create(model=..., input=...)"""
+
+    def create(self, model=DEFAULT_MODEL, input="", instructions=None, system=None, **kwargs):
+        return Response(
+            _generate(
+                input,
+                model=model,
+                system=instructions or system,
+                max_output_tokens=kwargs.get("max_output_tokens", 2048),
+                temperature=kwargs.get("temperature"),
+            )
+        )
+
+
 class Client:
     """Stand-in for google.genai.Client. Any api_key passed in is ignored on purpose."""
 
     def __init__(self, api_key=None, **kwargs):
         # Never stored: notebook code must not hold a provider key.
         self.models = _Models()
+        self.interactions = _Interactions()
+        self.responses = _Interactions()
         self.vertexai = False
 
     def __repr__(self):
@@ -199,4 +247,7 @@ def _install_google_genai():
 
 
 genai = _install_google_genai()
-__all__ = ["ask", "quota", "connect", "connected", "Client", "Response", "genai", "MODELS", "DEFAULT_MODEL", "CodeInitAIError"]
+__all__ = [
+    "ask", "quota", "connect", "connected", "Client", "Response", "genai",
+    "MODELS", "MODEL_ALIASES", "DEFAULT_MODEL", "CodeInitAIError",
+]
