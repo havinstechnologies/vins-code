@@ -8,6 +8,9 @@ src/
 # The Gen AI Worker source is public code (no secrets): keep it in git
 !workers/genai/src/
 
+# The Job Finder Worker source is public code (no secrets): keep it in git
+!workers/jobfinder/src/
+
 # AI Resume (Magic Resume): keep its source in git, but not its install/build folders
 !ai-resume/source/src/
 ai-resume/source/dist/

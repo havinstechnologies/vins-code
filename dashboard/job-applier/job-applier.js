@@ -9,7 +9,7 @@ import { getFirestore, collection, getDocs } from "https://www.gstatic.com/fireb
 const STORE_URL = "";
 const EXTENSION_ID = "lfbhifanemiohahpkeebdffjbiimgflo";
 const ZIP_URL = "./code-init-job-applier.zip";
-const API = "https://codeinit-genai.cloudgcp08.workers.dev";
+const API = "https://jobfinder-codeinti.cloudgcp08.workers.dev";
 const firebaseConfig = {
   apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
   authDomain: "codeinit-bf520.firebaseapp.com",

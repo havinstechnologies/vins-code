@@ -1,0 +1,6 @@
+{
+  "name": "jobfinder-codeinti",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node jobs.test.mjs" }
+}

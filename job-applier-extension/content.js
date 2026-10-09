@@ -154,6 +154,11 @@
     (async () => {
       switch (msg?.type) {
         case "snapshot": return snapshot();
+        case "jobtext": {
+          // Visible text of the job posting (main content or an open dialog), for match / cover letter.
+          const scope = [...document.querySelectorAll("main,[role=main],article")].filter(visible)[0] || document.body;
+          return { url: location.href, title: document.title.slice(0, 200), text: clean(scope.innerText, 12000) };
+        }
         case "describe": { const el = find(msg.id); return el ? { text: clean(el.innerText || el.value || labelOf(el), 80) } : null; }
         case "act": {
           const a = msg.action;

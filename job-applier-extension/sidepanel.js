@@ -1,6 +1,6 @@
 // Code Init Job Applier — side panel: the agent loop.
 // See the page -> ask the Code Init backend for ONE next action -> show it -> do it -> repeat.
-const API = "https://codeinit-genai.cloudgcp08.workers.dev";
+const API = "https://jobfinder-codeinti.cloudgcp08.workers.dev";
 const SITE = "https://codeinit.site/dashboard/job-applier/";
 const ALLOWED = /^https:\/\/(?:[a-z0-9-]+\.)*(?:linkedin\.com|naukri\.com)\//i;
 const MAX_STEPS = 40;
@@ -149,4 +149,94 @@ $("unlink").onclick = async () => { try { await api("/jobs/unlink", { method: "P
 $("profile").onchange = () => chrome.storage.local.set({ profile: $("profile").value.trim() });
 for (const ex of EXAMPLES) { const b = document.createElement("button"); b.type = "button"; b.textContent = ex; b.onclick = () => { $("goal").value = ex; $("goal").focus(); }; $("examples").append(b); }
 chrome.storage.onChanged.addListener((c) => { if (c.token || c.profile) { if (c.profile) $("profile").value = c.profile.newValue || ""; refresh(); } });
+
+// ---------- AI feature tools (match / cover / find) ----------
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+function card() { const li = el("li"); li.dataset.kind = "feature"; $("log").querySelector(".gx-empty")?.remove(); $("log").prepend(li); li.scrollIntoView({ block: "nearest" }); return li; }
+function copyBtn(get) { const b = el("button", "lab-tool copy", "Copy"); b.type = "button"; b.onclick = () => navigator.clipboard?.writeText(get()).then(() => { b.textContent = "Copied ✓"; setTimeout(() => (b.textContent = "Copy"), 1200); }); return b; }
+const list = (title, items) => { const box = el("div"); if (!items || !items.length) return box; box.append(el("h3", "", title)); const ul = el("ul"); items.forEach((x) => ul.append(el("li", "", x))); box.append(ul); return box; };
+async function getProfile() { const { token, profile } = await store(); if (!token) throw new Error("Connect the extension first (codeinit.site → Tools → Job Applier)."); if (!profile) throw new Error("Pick a resume on codeinit.site → Tools → Job Applier."); return profile; }
+async function jobText() {
+  const t = await activeTab();
+  if (!t || !ALLOWED.test(t.url || "")) throw new Error("Open a LinkedIn or Naukri job page first.");
+  tabId = t.id;
+  const r = await send({ type: "jobtext" }, 4).catch(() => null);
+  if (!r?.text) throw new Error("Couldn't read this page. Open a single job posting.");
+  return r.text;
+}
+async function featFetch(path, body) {
+  const { token } = await store();
+  const res = await fetch(`${API}${path}`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+  return data;
+}
+const setBusy = (on) => document.querySelectorAll(".feat").forEach((b) => (b.disabled = on));
+
+$("feat-match").onclick = async () => {
+  const c = card(); c.append(el("b", "", "🎯 Match score"), el("span", "", "Comparing this job to your resume…"));
+  setBusy(true);
+  try {
+    const [resume, job] = [await getProfile(), await jobText()];
+    const d = await featFetch("/jobs/match", { resume, job });
+    const ring = el("div", "score-ring"); ring.append(el("b", "", `${d.score}`), el("span", "", "/100"), el("span", "verdict", d.verdict));
+    c.replaceChildren(el("b", "", "🎯 Match score"), ring);
+    if (d.summary) c.append(el("span", "", d.summary));
+    c.append(list("Strengths", d.strengths), list("Gaps", d.gaps));
+    if (d.missingKeywords?.length) { const h3 = el("h3", "", "Missing keywords"); const row = el("div", "pill-row"); d.missingKeywords.forEach((k) => row.append(el("span", "", k))); c.append(h3, row); }
+  } catch (e) { c.replaceChildren(el("b", "", "Couldn't score"), el("span", "", e.message)); c.dataset.kind = "error"; }
+  finally { setBusy(false); }
+};
+
+$("feat-cover").onclick = async () => {
+  const c = card();
+  const form = el("form", "feat-form");
+  const kind = el("select"); [["cover", "Cover letter"], ["answer", "Answer a question"]].forEach(([v, t]) => { const o = el("option", "", t); o.value = v; kind.append(o); });
+  const tone = el("select"); ["professional", "friendly", "enthusiastic", "concise"].forEach((v) => { const o = el("option", "", v); o.value = v; tone.append(o); });
+  const q = el("input"); q.placeholder = "Question (for Answer mode), e.g. Why this role?"; q.maxLength = 600; q.style.display = "none";
+  kind.onchange = () => { q.style.display = kind.value === "answer" ? "" : "none"; };
+  const go = el("button", "lab-tool gx-primary", "Write it"); go.type = "submit";
+  form.append(el("b", "", "✍️ Cover letter / answer"), kind, tone, q, go);
+  const out = el("div", "result"); c.append(form, out);
+  form.onsubmit = async (e) => {
+    e.preventDefault(); go.disabled = true; out.replaceChildren(el("span", "", "Writing from your resume and this job…"));
+    try {
+      const [resume, job] = [await getProfile(), await jobText()];
+      const d = await featFetch("/jobs/cover", { resume, job, kind: kind.value, tone: tone.value, question: q.value.trim() });
+      const text = el("div", "gx-text", d.text);
+      out.replaceChildren(text, copyBtn(() => d.text));
+    } catch (err) { out.replaceChildren(el("span", "", err.message)); }
+    finally { go.disabled = false; }
+  };
+};
+
+$("feat-find").onclick = async () => {
+  const c = card(); c.append(el("b", "", "🔎 Find jobs"), el("span", "", "Building a search from your resume…"));
+  setBusy(true);
+  try {
+    const resume = await getProfile();
+    const t = await activeTab();
+    const site = /naukri\.com/.test(t?.url || "") ? "naukri" : "linkedin";
+    const d = await featFetch("/jobs/find", { resume, site });
+    c.replaceChildren(el("b", "", `🔎 Find jobs on ${site}`));
+    if (d.note) c.append(el("span", "", d.note));
+    const titles = el("div", "pill-row"); (d.titles || []).forEach((x) => titles.append(el("span", "", x)));
+    c.append(el("h3", "", "Suggested titles"), titles);
+    const kw = el("div", "pill-row"); (d.keywords || []).forEach((x) => kw.append(el("span", "", x)));
+    c.append(el("h3", "", "Keywords"), kw);
+    const search = el("div", "gx-text", d.query);
+    c.append(el("h3", "", "Search box text"), search, copyBtn(() => d.query));
+    // Open the search on the site in a new tab.
+    const open = el("button", "lab-tool", `Search on ${site} ↗`); open.type = "button";
+    open.onclick = () => {
+      const u = site === "naukri"
+        ? `https://www.naukri.com/${encodeURIComponent((d.query || d.titles?.[0] || "jobs").toLowerCase().replace(/\s+/g, "-"))}-jobs`
+        : `https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(d.query || d.titles?.join(" ") || "")}`;
+      chrome.tabs.create({ url: u });
+    };
+    c.append(open);
+  } catch (e) { c.replaceChildren(el("b", "", "Couldn't build a search"), el("span", "", e.message)); c.dataset.kind = "error"; }
+  finally { setBusy(false); }
+};
+
 refresh();
