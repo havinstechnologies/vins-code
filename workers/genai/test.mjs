@@ -81,14 +81,21 @@ await t("validation: last must be user", async () => assert.match(validateChat({
 await t("validation: system role not allowed in messages", async () => assert.ok(validateChat({ provider: "gemini", messages: [{ role: "system", content: "x" }] })));
 await t("validation: temperature range", async () => { assert.ok(validateChat({ provider: "gemini", temperature: 2, messages: [{ role: "user", content: "x" }] })); assert.ok(validateChat({ provider: "gemini", temperature: "hot", messages: [{ role: "user", content: "x" }] })); assert.equal(validateChat({ provider: "gemini", temperature: 0.2, messages: [{ role: "user", content: "x" }] }), null); });
 await t("validation: maxTokens allowed values", async () => { assert.ok(validateChat({ provider: "gemini", maxTokens: 99999, messages: [{ role: "user", content: "x" }] })); assert.equal(validateChat({ provider: "gemini", maxTokens: 2048, messages: [{ role: "user", content: "x" }] }), null); });
+await t("validation: all three optional connection tags", async () => {
+  for (const codeInitTag of ["vardan", "veera", "abi"]) assert.equal(validateChat({ ...msg(), codeInitTag }), null, codeInitTag);
+  assert.equal(validateChat(msg()), null, "clients without a tag remain compatible");
+  assert.match(validateChat({ ...msg(), codeInitTag: "other" }), /vardan, veera, abi/);
+  assert.ok(validateChat({ ...msg(), codeInitTag: 123 }));
+});
 await t("validation: too long", async () => assert.ok(validateChat({ provider: "gemini", messages: [{ role: "user", content: "x".repeat(8001) }] })));
 
 await t("models lists quota", async () => { const r = await run(req("/models", { method: "GET", tok: await token() })); assert.equal(r.status, 200); assert.equal(r.data.providers.gemini.left, 2); assert.equal(r.data.providers.groq.left, 2); });
 await t("gemini chat works + counts quota", async () => {
-  const r = await run(req("/chat", { body: { ...msg(), system: "be nice", messages: [{ role: "user", content: "a" }, { role: "assistant", content: "b" }, { role: "user", content: "c" }] }, tok: await token() }));
+  const r = await run(req("/chat", { body: { ...msg(), codeInitTag: "abi", system: "be nice", messages: [{ role: "user", content: "a" }, { role: "assistant", content: "b" }, { role: "user", content: "c" }] }, tok: await token() }));
   assert.equal(r.status, 200); assert.equal(r.data.text, "gemini says hi (3 turns)"); assert.equal(r.data.left, 1);
   const g = calls.findLast((c) => c.url.includes("generativelanguage")); const gb = JSON.parse(g.init.body);
   assert.equal(g.init.headers["x-goog-api-key"], "test-gemini-key"); assert.equal(gb.contents[1].role, "model"); assert.equal(gb.systemInstruction.parts[0].text, "be nice");
+  assert.equal(gb.codeInitTag, undefined, "connection selector is not forwarded to Gemini");
   assert.ok(!g.url.includes("key="), "key must not be in URL");
 });
 await t("gemini provider error not counted", async () => { const r = await run(req("/chat", { body: msg("boom"), tok: await token() })); assert.equal(r.status, 502); const m = await run(req("/models", { method: "GET", tok: await token() })); assert.equal(m.data.providers.gemini.left, 1); });

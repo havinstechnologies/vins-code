@@ -69,6 +69,7 @@ for (const id of ["jh-panel", "jh-toggle", "jh-close", "jh-status", "jh-log", "j
 globalThis.location = { origin: "https://codeinit.site" };
 make("jh-form", "form");
 const model = make("jh-model", "select");
+const connection = make("jh-connection", "select");
 byId.get("jh-panel").hidden = true;
 byId.get("jh-alert").hidden = true;
 const frame = byId.get("lab-frame");
@@ -249,6 +250,16 @@ await t("lists the Gemini models the Worker reports", async () => {
   assert.match(status.textContent, /29\/30 requests left/);
 });
 
+await t("offers and remembers the three API connection tags", async () => {
+  assert.deepEqual(connection.options.map((o) => o.value), ["vardan", "veera", "abi"]);
+  assert.equal(connection.value, "veera", "veera is the default connection tag");
+  assert.equal(connection.disabled, false);
+  connection.value = "abi";
+  await connection.dispatch("change");
+  assert.equal(store.get("ci-jupyter-helper-connection"), "abi");
+  assert.match(status.textContent, /API tag: abi/);
+});
+
 await t("sends a payload the real Gen AI Worker accepts", async () => {
   prompt.value = "How do I preview a DataFrame?";
   await form.dispatch("submit");
@@ -256,6 +267,7 @@ await t("sends a payload the real Gen AI Worker accepts", async () => {
   const sent = calls.filter((c) => c.url === `${GEM}/chat`).at(-1).body;
   assert.equal(validateGemini(sent), null, `genai rejected payload: ${validateGemini(sent)}`);
   assert.equal(sent.provider, "gemini");
+  assert.equal(sent.codeInitTag, "abi", "selected API tag is sent to the chatbot Worker");
   assert.equal(typeof sent.system, "string");
   assert.ok(!sent.messages.some((m) => m.role === "system"), "genai forbids system role inside messages");
   assert.equal(sent.messages.at(-1).role, "user");
@@ -390,6 +402,8 @@ await t("messages fade in and the quick-action buttons are gone", async () => {
     assert.ok(!markup.includes(label), `"${label.slice(0, -1)}" button removed`);
   }
   assert.ok(markup.includes('id="jh-selection"') && markup.includes('id="jh-clear"'), "Add selection / New chat kept");
+  assert.match(markup, /id="jh-connection"/, "API tag selector is present");
+  for (const tag of ["vardan", "veera", "abi"]) assert.match(markup, new RegExp(`value="${tag}"`));
 });
 
 await t("reads the active cell and finds an error in the notebook", async () => {

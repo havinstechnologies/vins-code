@@ -45,6 +45,7 @@ const MAX_CHARS = 8000;          // per message
 const MAX_TOTAL_CHARS = 60000;   // whole conversation
 const MAX_OUTPUT_TOKENS = 1024;   // default
 const OUTPUT_TOKENS = [256, 512, 1024, 2048];
+const CONNECTION_TAGS = new Set(["vardan", "veera", "abi"]);
 
 // ---------- helpers ----------
 const json = (body, status = 200, headers = {}) =>
@@ -107,6 +108,10 @@ export const _resetJwks = () => { jwksCache = { keys: null, exp: 0 }; };
 export function validateChat(body) {
   if (!body || typeof body !== "object") return "Invalid request.";
   if (!MODELS[body.provider]) return "Unknown provider.";
+  if (body.codeInitTag !== undefined
+      && (typeof body.codeInitTag !== "string" || !CONNECTION_TAGS.has(body.codeInitTag))) {
+    return "Unknown Code Init connection tag. Use one of: vardan, veera, abi.";
+  }
   const model = body.model ?? MODELS[body.provider].default;
   if (!MODELS[body.provider].allowed.includes(model)) return "Unknown model.";
   if (body.system !== undefined && (typeof body.system !== "string" || body.system.length > 4000)) return "System prompt is too long.";
@@ -207,7 +212,6 @@ async function callGroq(env, { model, system, messages, temperature, maxTokens }
 // Pyodide kernel can read, the learner can print. Instead the google-genai SDK is pointed at this
 // endpoint (api_key carries a public connection tag) and GEMINI_API_KEY is attached here,
 // server-side. Signed-in users only, NOTEBOOK_DAILY_LIMIT requests per account per day.
-const NOTEBOOK_CONNECTION_TAGS = new Set(["vardan", "veera", "abi"]);
 const NOTEBOOK_MODELS = [
   "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.7-flash", "gemini-3.1-flash-lite",
 ];
@@ -273,7 +277,7 @@ async function handleNotebook(request, env, url, user, reply, fetcher) {
   let input;
   try { input = JSON.parse(await request.text()); } catch { input = null; }
   const connectionTag = typeof input?.codeInitTag === "string" ? input.codeInitTag.trim().toLowerCase() : "";
-  if (!NOTEBOOK_CONNECTION_TAGS.has(connectionTag)) {
+  if (!CONNECTION_TAGS.has(connectionTag)) {
     return reply({ error: { message: "Unknown Code Init connection tag. Use one of: vardan, veera, abi." } }, 400);
   }
   // cleanNotebookBody deliberately drops codeInitTag, so the selector is never sent to Google.

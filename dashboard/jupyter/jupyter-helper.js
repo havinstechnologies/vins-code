@@ -6,6 +6,9 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 const GEMINI_API = "https://codeinit-genai.cloudgcp08.workers.dev";
 const SYSTEM_BASE = "You are Code Init's Jupyter notebook helper. Help with Python, data science, notebook errors, outputs, and clear learning explanations. Be concise and practical. Never claim you ran code or saw notebook content that the user did not provide.";
 const STORE = "ci-jupyter-helper-model";
+const CONNECTION_STORE = "ci-jupyter-helper-connection";
+const CONNECTION_TAGS = ["vardan", "veera", "abi"];
+const DEFAULT_CONNECTION_TAG = "veera";
 const MAX_HISTORY = 16;
 // Both Workers reject a message over 8000 chars and a conversation over 60000, so the
 // notebook context is trimmed to fit rather than being rejected at the edge.
@@ -32,7 +35,7 @@ const WATCH_DEBOUNCE_MS = 400;
 const $ = (id) => document.getElementById(id);
 const els = {
   panel: $("jh-panel"), toggle: $("jh-toggle"), close: $("jh-close"), status: $("jh-status"),
-  model: $("jh-model"), log: $("jh-log"), empty: $("jh-empty"),
+  model: $("jh-model"), connection: $("jh-connection"), log: $("jh-log"), empty: $("jh-empty"),
   form: $("jh-form"), prompt: $("jh-prompt"), send: $("jh-send"), selection: $("jh-selection"),
   clear: $("jh-clear"), frame: $("lab-frame"),
   alert: $("jh-alert"), alertText: $("jh-alert-text"), alertAsk: $("jh-alert-ask"),
@@ -299,6 +302,20 @@ export function notebookContext(doc) {
   return { block: parts.join("\n\n"), seen, error };
 }
 
+function refreshConnectionTag(preferred = "") {
+  if (!els.connection.options.length) {
+    for (const tag of CONNECTION_TAGS) {
+      const option = document.createElement("option");
+      option.value = tag;
+      option.textContent = tag;
+      els.connection.append(option);
+    }
+  }
+  const saved = preferred || localStorage.getItem(CONNECTION_STORE) || DEFAULT_CONNECTION_TAG;
+  els.connection.value = CONNECTION_TAGS.includes(saved) ? saved : DEFAULT_CONNECTION_TAG;
+  els.connection.disabled = !user || !gemini.available || busy;
+}
+
 function refreshModels(preferred = "") {
   els.model.replaceChildren();
   for (const id of gemini.models) {
@@ -311,7 +328,9 @@ function refreshModels(preferred = "") {
   const options = [...els.model.options].map((option) => option.value);
   els.model.value = options.includes(saved) ? saved : options[0] || "";
   els.model.disabled = !gemini.available || !options.length || busy;
-  els.send.disabled = !user || !gemini.available || !els.model.value || busy;
+  refreshConnectionTag(els.connection.value);
+  els.send.disabled = !user || !gemini.available || !els.model.value
+    || !CONNECTION_TAGS.includes(els.connection.value) || busy;
   showQuota();
 }
 
@@ -321,7 +340,7 @@ function showQuota() {
     return;
   }
   const quota = typeof gemini.left === "number" ? ` · ${gemini.left}${gemini.limit ? `/${gemini.limit}` : ""} requests left` : "";
-  setStatus(`Gemini ready${quota}`, "ready");
+  setStatus(`Gemini ready · API tag: ${els.connection.value}${quota}`, "ready");
 }
 
 async function authedJson(url, options = {}) {
@@ -357,7 +376,10 @@ async function loadModels() {
 async function askGemini(model, messages) {
   const data = await authedJson(`${GEMINI_API}/chat`, {
     method: "POST",
-    body: JSON.stringify({ provider: "gemini", model, system: SYSTEM, messages, maxTokens: 1024, temperature: 0.2 }),
+    body: JSON.stringify({
+      provider: "gemini", codeInitTag: els.connection.value, model, system: SYSTEM,
+      messages, maxTokens: 1024, temperature: 0.2,
+    }),
   });
   gemini.left = data.left;
   if (typeof data.text !== "string" || !data.text.trim()) throw new Error("Gemini returned an empty answer.");
@@ -378,6 +400,7 @@ async function submitQuestion(text) {
   els.prompt.style.height = "";
   busy = true;
   els.model.disabled = true;
+  els.connection.disabled = true;
   els.send.disabled = true;
   setStatus("AI is thinking…");
   const thinking = addMessage("assistant", "Thinking…", "AI helper");
@@ -517,6 +540,11 @@ els.alertAsk.addEventListener("click", () => {
 els.toggle.addEventListener("click", () => setOpen(els.panel.hidden));
 els.close.addEventListener("click", () => setOpen(false));
 els.model.addEventListener("change", () => { localStorage.setItem(STORE, els.model.value); showQuota(); });
+els.connection.addEventListener("change", () => {
+  if (!CONNECTION_TAGS.includes(els.connection.value)) els.connection.value = DEFAULT_CONNECTION_TAG;
+  localStorage.setItem(CONNECTION_STORE, els.connection.value);
+  showQuota();
+});
 els.selection.addEventListener("click", addSelection);
 els.clear.addEventListener("click", () => {
   history = [];
@@ -548,6 +576,7 @@ els.prompt.addEventListener("keydown", (event) => {
   }
 });
 
+refreshConnectionTag();
 authInit();
 // JupyterLite loads on its own schedule, so try now and again once the iframe is ready.
 if (!watchNotebook()) els.frame.addEventListener("load", () => watchNotebook());
