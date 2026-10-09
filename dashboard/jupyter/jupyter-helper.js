@@ -5,7 +5,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 
 const CLOUDFLARE_API = "https://freellm-codeinti.cloudgcp08.workers.dev";
 const GEMINI_API = "https://codeinit-genai.cloudgcp08.workers.dev";
-const SYSTEM = `You are Code Init's Jupyter notebook helper. Help with Python, data science, notebook errors, outputs, and clear learning explanations. Be concise and practical. When code is useful, return a complete runnable code block. Never claim you ran code or saw notebook content that the user did not provide.`;
+const SYSTEM_BASE = "You are Code Init's Jupyter notebook helper. Help with Python, data science, notebook errors, outputs, and clear learning explanations. Be concise and practical. Never claim you ran code or saw notebook content that the user did not provide.";
 const STORE = "ci-jupyter-helper-model";
 const MAX_HISTORY = 16;
 const MODEL_LABELS = {
@@ -19,12 +19,10 @@ const MODEL_LABELS = {
   "gemini-3.5-flash": "Gemini 3.5 Flash",
   "gemini-3.1-flash-lite": "Gemini 3.1 Flash-Lite",
 };
-const ACTIONS = {
-  explain: "Explain this notebook code or output step by step. Point out anything surprising:\n\n",
-  debug: "Find the cause of this notebook error and give the smallest working fix:\n\n",
-  improve: "Review and improve this notebook code for correctness, clarity, and efficiency:\n\n",
-  write: "Write a runnable Jupyter Python cell for this task. Briefly explain how to use it:\n\n",
-};
+const ACTION_HINT = "If you give code, put it in one fenced ```python block so it can be inserted into a cell.";
+const SYSTEM = `${SYSTEM_BASE} ${ACTION_HINT}`;
+const CODE_FENCE = /```[\w+-]*\n([\s\S]*?)```/g;
+const MOTION_MS = 220;
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -47,12 +45,85 @@ function setStatus(text, state = "") {
   els.status.dataset.state = state;
 }
 
+const nextFrame = (fn) => (typeof requestAnimationFrame === "function" ? requestAnimationFrame(fn) : setTimeout(fn, 0));
+const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const scrollLogToEnd = () => {
+  if (typeof els.log.scrollTo === "function" && !reducedMotion()) {
+    els.log.scrollTo({ top: els.log.scrollHeight, behavior: "smooth" });
+  } else {
+    els.log.scrollTop = els.log.scrollHeight;
+  }
+};
+
+// The panel slides in and out; `hidden` is only applied once the exit animation is done
+// so the transition can play while it is still in the layout.
+let closeTimer = 0;
 function setOpen(open, focus = true) {
-  els.panel.hidden = !open;
+  clearTimeout(closeTimer);
   els.toggle.setAttribute("aria-expanded", String(open));
-  if (open && focus) els.prompt.focus();
-  else if (!open && focus) els.toggle.focus();
+  if (open) {
+    els.panel.hidden = false;
+    nextFrame(() => els.panel.classList.add("jh-open"));
+    if (focus) els.prompt.focus();
+    return;
+  }
+  els.panel.classList.remove("jh-open");
+  const finish = () => { els.panel.hidden = true; };
+  if (reducedMotion()) finish();
+  else closeTimer = setTimeout(finish, MOTION_MS);
+  if (focus) els.toggle.focus();
 }
+
+// Pull fenced code out of an answer so it can go straight into a notebook cell.
+export function codeFromAnswer(text) {
+  const blocks = [...String(text).matchAll(CODE_FENCE)].map((m) => m[1].replace(/\s+$/, ""));
+  return blocks.filter(Boolean).join("\n\n");
+}
+
+// The notebook cell the learner is editing: the focused editor, else the active cell.
+function notebookEditor() {
+  const doc = els.frame.contentDocument;
+  if (!doc) return null;
+  const active = doc.activeElement;
+  if (active?.classList?.contains?.("cm-content")) return active;
+  return doc.querySelector(".jp-mod-active .cm-content, .jp-mod-selected .cm-content, .cm-content") || null;
+}
+
+// CodeMirror (JupyterLite's editor) owns its DOM, so we hand it a paste event instead of
+// writing text in directly. Falls back to insertText, then to the system clipboard.
+export async function insertIntoNotebook(code) {
+  if (!code) return "empty";
+  const editor = notebookEditor();
+  if (editor) {
+    editor.focus();
+    try {
+      if (typeof DataTransfer === "function" && typeof ClipboardEvent === "function") {
+        const data = new DataTransfer();
+        data.setData("text/plain", code);
+        const event = new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true });
+        // CodeMirror calls preventDefault() when it handles the paste.
+        if (editor.dispatchEvent(event) === false) return "inserted";
+      }
+    } catch { /* fall through to the next strategy */ }
+    try {
+      const doc = els.frame.contentDocument;
+      if (doc?.execCommand?.("insertText", false, code)) return "inserted";
+    } catch { /* fall through to the clipboard */ }
+  }
+  try {
+    await navigator.clipboard.writeText(code);
+    return "copied";
+  } catch {
+    return "failed";
+  }
+}
+
+const INSERT_FEEDBACK = {
+  inserted: ["Inserted into the notebook cell.", "ready"],
+  copied: ["Copied — click the cell and press ⌘/Ctrl + V.", ""],
+  empty: ["That answer has no code block.", "error"],
+  failed: ["Could not reach the notebook cell. Copy the code manually.", "error"],
+};
 
 function addMessage(role, text, label) {
   els.empty?.remove();
@@ -66,8 +137,44 @@ function addMessage(role, text, label) {
   body.className = "jh-bubble";
   body.textContent = text;
   row.append(who, body);
+
+  if (role === "assistant") {
+    const code = codeFromAnswer(text);
+    const actions = document.createElement("div");
+    actions.className = "jh-actions";
+    if (code) {
+      const insert = document.createElement("button");
+      insert.type = "button";
+      insert.className = "jh-insert";
+      insert.textContent = "Insert into notebook";
+      insert.addEventListener("click", async () => {
+        insert.disabled = true;
+        const [message, state] = INSERT_FEEDBACK[await insertIntoNotebook(code)];
+        setStatus(message, state);
+        insert.disabled = false;
+      });
+      actions.append(insert);
+    }
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.className = "jh-copy";
+    copy.textContent = code ? "Copy code" : "Copy";
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(code || text);
+        copy.textContent = "Copied";
+        setTimeout(() => { copy.textContent = code ? "Copy code" : "Copy"; }, 1200);
+      } catch {
+        setStatus("Could not copy to the clipboard.", "error");
+      }
+    });
+    actions.append(copy);
+    row.append(actions);
+  }
+
   els.log.append(row);
-  els.log.scrollTop = els.log.scrollHeight;
+  nextFrame(() => row.classList.add("jh-in"));
+  scrollLogToEnd();
   return row;
 }
 
@@ -220,6 +327,7 @@ async function submitQuestion(text) {
   history = history.slice(-MAX_HISTORY);
   addMessage("user", question);
   els.prompt.value = "";
+  els.prompt.style.height = "";
   busy = true;
   els.provider.disabled = true;
   els.model.disabled = true;
@@ -268,11 +376,11 @@ els.clear.addEventListener("click", () => {
   els.log.append(empty);
   els.prompt.focus();
 });
-document.querySelectorAll("[data-jh-action]").forEach((button) => button.addEventListener("click", () => {
-  const selected = selectedNotebookText();
-  els.prompt.value = ACTIONS[button.dataset.jhAction] + (selected ? `\`\`\`\n${selected.slice(0, 6000)}\n\`\`\`` : "");
-  setOpen(true);
-}));
+els.prompt.addEventListener("input", () => {
+  // Grow with the question instead of showing a scrollbar.
+  els.prompt.style.height = "auto";
+  els.prompt.style.height = `${Math.min(els.prompt.scrollHeight || 0, 180)}px`;
+});
 els.form.addEventListener("submit", (event) => {
   event.preventDefault();
   submitQuestion(els.prompt.value);

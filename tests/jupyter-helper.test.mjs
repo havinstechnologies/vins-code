@@ -38,6 +38,8 @@ class El {
     this.value = "";
     this.parent = null;
   }
+  set className(v) { this.classList._s = new Set(String(v).split(/\s+/).filter(Boolean)); }
+  get className() { return [...this.classList._s].join(" "); }
   addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
   dispatch(type, ev = {}) {
     const event = { preventDefault() {}, stopPropagation() {}, ...ev };
@@ -77,20 +79,55 @@ for (const value of ["cloudflare", "gemini"]) {
 provider.value = "cloudflare";
 byId.get("jh-panel").hidden = true;
 const frame = byId.get("lab-frame");
-frame.contentDocument = { activeElement: null };
 frame.contentWindow = { getSelection: () => ({ toString: () => "" }) };
 
-const quickButtons = ["explain", "debug", "improve", "write"].map((action) => {
-  const b = new El("button");
-  b.dataset.jhAction = action;
-  return b;
-});
+const quickButtons = [];
 
+// A stand-in for the CodeMirror cell inside the JupyterLite iframe.
+const pastes = [];
+const cell = new El("div");
+cell.classList.add("cm-content");
+cell.handlesPaste = true;
+cell.focused = false;
+cell.focus = () => { cell.focused = true; };
+cell.dispatchEvent = (event) => {
+  if (event.type === "paste") {
+    pastes.push(event.clipboardData.getData("text/plain"));
+    return !cell.handlesPaste; // CodeMirror calls preventDefault() -> dispatchEvent returns false
+  }
+  return true;
+};
+
+const insertTextCalls = [];
 globalThis.document = {
   getElementById: (id) => byId.get(id) || null,
   createElement: (tag) => new El(tag),
   querySelectorAll: (sel) => (sel === "[data-jh-action]" ? quickButtons : []),
 };
+frame.contentDocument = {
+  activeElement: null,
+  querySelector: (sel) => (sel.includes("cm-content") ? cell : null),
+  execCommand: (name, _show, text) => { insertTextCalls.push({ name, text }); return true; },
+};
+
+globalThis.requestAnimationFrame = (fn) => setTimeout(fn, 0);
+globalThis.matchMedia = () => ({ matches: false });
+const clipboard = [];
+// Node exposes a getter-only `navigator`, so replace the property descriptor.
+Object.defineProperty(globalThis, "navigator", {
+  configurable: true,
+  value: { clipboard: { writeText: async (text) => { clipboard.push(text); } } },
+});
+class FakeDataTransfer {
+  constructor() { this._d = new Map(); }
+  setData(type, value) { this._d.set(type, value); }
+  getData(type) { return this._d.get(type) ?? ""; }
+}
+class FakeClipboardEvent {
+  constructor(type, init = {}) { this.type = type; this.clipboardData = init.clipboardData; }
+}
+globalThis.DataTransfer = FakeDataTransfer;
+globalThis.ClipboardEvent = FakeClipboardEvent;
 const store = new Map();
 globalThis.localStorage = {
   getItem: (k) => (store.has(k) ? store.get(k) : null),
@@ -129,7 +166,7 @@ globalThis.fetch = async (url, init = {}) => {
   if (url === `${CF}/chat`) {
     if (cfReply) return json(cfReply);
     return json({ provider: "cloudflare-workers-ai", status: 200, ms: 410, left: 196,
-      response: { choices: [{ message: { role: "assistant", content: "Use df.head() to preview the DataFrame." } }] } });
+      response: { choices: [{ message: { role: "assistant", content: "Preview the first rows:\n\n```python\nimport pandas as pd\ndf.head()\n```\n" } }] } });
   }
   if (url === `${GEM}/chat`) {
     return json({ text: "That KeyError means the column is missing.", left: 28, usage: { input: 20, output: 11 } });
@@ -151,7 +188,7 @@ const source = fs.readFileSync(path.join(REPO, "dashboard/jupyter/jupyter-helper
   .replace(/from "https:\/\/www\.gstatic\.com\/firebasejs\/[^"]+"/g, 'from "./firebase-stub.js"');
 const helperPath = path.join(tmp, "jupyter-helper.js");
 fs.writeFileSync(helperPath, source);
-await import(pathToFileURL(helperPath).href);
+const helper = await import(pathToFileURL(helperPath).href);
 
 assert.equal(typeof globalThis.__authCb, "function", "helper must subscribe to auth state");
 globalThis.__authCb({ uid: "user-1", getIdToken: async () => "firebase-id-token" });
@@ -241,6 +278,93 @@ await t("disables unavailable backends instead of calling them", async () => {
   assert.equal(geminiOption.disabled, false, "Gemini stays enabled while /models reports available");
   assert.ok(!calls.some((c) => c.url === `${CF}/chat` && c.body.provider === "google-gemini"),
     "never routes Gemini through the Cloudflare provider id");
+});
+
+await t("extracts fenced code from an answer", async () => {
+  assert.equal(helper.codeFromAnswer("text\n```python\ndf.head()\n```\n"), "df.head()");
+  assert.equal(helper.codeFromAnswer("```\na\n```\nmid\n```js\nb\n```"), "a\n\nb");
+  assert.equal(helper.codeFromAnswer("no code here"), "");
+});
+
+const actionRow = (row) => row.children.find((c) => c.classList.contains("jh-actions"));
+const codeAnswer = () => bubbles()
+  .filter((b) => b.dataset.role === "assistant")
+  .find((b) => b.children.some((c) => c.classList.contains("jh-bubble") && c.textContent.includes("df.head()")));
+
+await t("offers Insert into notebook only when the answer has code", async () => {
+  const withCode = actionRow(codeAnswer());
+  assert.ok(withCode, "the code answer has an action row");
+  assert.deepEqual(withCode.children.map((b) => b.textContent), ["Insert into notebook", "Copy code"]);
+
+  const noCode = bubbles().filter((b) => b.dataset.role === "assistant")
+    .find((b) => b.children.some((c) => c.classList.contains("jh-bubble") && c.textContent.includes("KeyError")));
+  assert.deepEqual(actionRow(noCode).children.map((b) => b.textContent), ["Copy"],
+    "a code-free answer only offers Copy");
+});
+
+await t("pastes the code into the notebook cell being edited", async () => {
+  pastes.length = 0;
+  const result = await helper.insertIntoNotebook("df.head()");
+  assert.equal(result, "inserted");
+  assert.deepEqual(pastes, ["df.head()"], "code reaches the cell as a paste event");
+  assert.equal(cell.focused, true, "the cell is focused first");
+});
+
+await t("falls back to insertText when the editor ignores the paste", async () => {
+  cell.handlesPaste = false;
+  insertTextCalls.length = 0;
+  const result = await helper.insertIntoNotebook("print(1)");
+  assert.equal(result, "inserted");
+  assert.deepEqual(insertTextCalls, [{ name: "insertText", text: "print(1)" }]);
+  cell.handlesPaste = true;
+});
+
+await t("falls back to the clipboard when no cell is reachable", async () => {
+  const doc = frame.contentDocument;
+  frame.contentDocument = null;
+  clipboard.length = 0;
+  const result = await helper.insertIntoNotebook("x = 1");
+  assert.equal(result, "copied");
+  assert.deepEqual(clipboard, ["x = 1"]);
+  frame.contentDocument = doc;
+  assert.equal(await helper.insertIntoNotebook(""), "empty");
+});
+
+await t("Insert into notebook button reports back in the status line", async () => {
+  pastes.length = 0;
+  const actions = actionRow(codeAnswer());
+  await actions.children[0].dispatch("click");
+  await settle();
+  assert.deepEqual(pastes, ["import pandas as pd\ndf.head()"], "the answer's code block is inserted");
+  assert.match(status.textContent, /Inserted into the notebook cell/);
+  assert.equal(actions.children[0].disabled, false, "button is re-enabled");
+});
+
+await t("panel animates open and is only hidden after the exit transition", async () => {
+  const panel = byId.get("jh-panel");
+  const toggle = byId.get("jh-toggle");
+  await toggle.dispatch("click");
+  assert.equal(panel.hidden, false, "shown immediately so the transition can run");
+  await settle();
+  assert.equal(panel.classList.contains("jh-open"), true, "opens on the next frame");
+  assert.equal(toggle.getAttribute("aria-expanded"), "true");
+
+  await toggle.dispatch("click");
+  assert.equal(panel.classList.contains("jh-open"), false, "exit transition starts");
+  assert.equal(panel.hidden, false, "still in the layout while animating");
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
+  await new Promise((r) => setTimeout(r, 260));
+  assert.equal(panel.hidden, true, "hidden once the animation finishes");
+});
+
+await t("messages fade in and the quick-action buttons are gone", async () => {
+  assert.ok(bubbles().every((b) => b.classList.contains("jh-in")), "every message got its entry class");
+  const markup = fs.readFileSync(path.join(REPO, "dashboard/jupyter/index.html"), "utf8");
+  assert.ok(!markup.includes("data-jh-action"), "no quick-prompt buttons in the markup");
+  for (const label of ["Explain<", "Debug<", "Improve<", "Write code<"]) {
+    assert.ok(!markup.includes(label), `"${label.slice(0, -1)}" button removed`);
+  }
+  assert.ok(markup.includes('id="jh-selection"') && markup.includes('id="jh-clear"'), "Add selection / New chat kept");
 });
 
 fs.rmSync(tmp, { recursive: true, force: true });
