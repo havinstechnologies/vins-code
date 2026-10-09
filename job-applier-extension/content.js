@@ -14,6 +14,7 @@
   const MAX = 250;
   let nextId = 1;
   const byId = new Map();
+  const byMeta = new Map();   // id -> { tag, label, text } to re-find after re-render
 
   // ---------- on-screen cursor (in a closed shadow root so the page can't touch it) ----------
   const host = document.createElement("div");
@@ -25,18 +26,15 @@
       .cur.on{display:block}
       .tag{position:fixed;left:0;top:0;padding:3px 8px;border-radius:999px;background:#0b0806;color:#86efac;font:600 11px system-ui,sans-serif;white-space:nowrap;transform:translate(-200px,-200px);transition:transform .55s cubic-bezier(.3,.7,.3,1);display:none;max-width:260px;overflow:hidden;text-overflow:ellipsis}
       .tag.on{display:block}
-      .box{position:fixed;border:2px solid #53e69d;border-radius:6px;box-shadow:0 0 0 4px rgba(83,230,157,.2);transition:all .3s;display:none}
-      .box.on{display:block}
       .ripple{position:fixed;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid #53e69d;animation:r .6s ease-out forwards}
       @keyframes r{to{transform:scale(4);opacity:0}}
       .bar{position:fixed;top:10px;left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:999px;background:#0b0806;color:#e9ded4;font:600 12px system-ui,sans-serif;border:1px solid #53e69d;display:none}
       .bar.on{display:block}
     </style>
-    <div class="box"></div>
     <svg class="cur" viewBox="0 0 24 24"><path d="M4 2l15 9-6.5 1.5L9 19z" fill="#53e69d" stroke="#0b0806" stroke-width="1.5" stroke-linejoin="round"/></svg>
     <div class="tag"></div>
     <div class="bar">🤖 Code Init Job Applier is working — stop it from the side panel</div>`;
-  const cur = root.querySelector(".cur"), tag = root.querySelector(".tag"), box = root.querySelector(".box"), bar = root.querySelector(".bar");
+  const cur = root.querySelector(".cur"), tag = root.querySelector(".tag"), bar = root.querySelector(".bar");
   let pos = { x: innerWidth / 2, y: innerHeight / 2 };
   const mount = () => { if (!host.isConnected) document.documentElement.appendChild(host); };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -49,13 +47,8 @@
     pos = { x, y };
     await sleep(600);
   }
-  function highlight(el) {
-    const r = el.getBoundingClientRect();
-    Object.assign(box.style, { left: `${r.left - 3}px`, top: `${r.top - 3}px`, width: `${r.width + 6}px`, height: `${r.height + 6}px` });
-    box.classList.add("on");
-  }
   function ripple(x, y) { const d = document.createElement("div"); d.className = "ripple"; d.style.left = `${x}px`; d.style.top = `${y}px`; root.appendChild(d); setTimeout(() => d.remove(), 700); }
-  function hideOverlay() { [cur, tag, box, bar].forEach((n) => n.classList.remove("on")); }
+  function hideOverlay() { [cur, tag, bar].forEach((n) => n.classList.remove("on")); }
 
   // ---------- seeing the page ----------
   const visible = (el) => {
@@ -88,6 +81,7 @@
       if (el.getAttribute("role")) item.role = el.getAttribute("role").slice(0, 20);
       const label = labelOf(el); if (label) item.label = label;
       const text = clean(el.innerText || el.textContent); if (text && text !== label) item.text = text;
+      byMeta.set(id, { tag: item.tag, type: item.type || "", label: label || "", text: text || "" });
       if ((el.tagName === "INPUT" || el.tagName === "TEXTAREA") && el.value && el.type !== "file") item.value = clean(el.value, 60);
       if (el.tagName === "SELECT") { item.options = [...el.options].slice(0, 15).map((o) => clean(o.text, 40)); item.value = clean(el.selectedOptions[0]?.text, 60); }
       if (el.type === "checkbox" || el.type === "radio" || el.getAttribute("aria-checked")) item.checked = el.checked ?? el.getAttribute("aria-checked") === "true";
@@ -99,13 +93,34 @@
   }
 
   // ---------- doing things ----------
-  const find = (id) => { const el = byId.get(id)?.deref() || document.querySelector(`[${ATTR}="${id}"]`); return el && el.isConnected ? el : null; };
+  // Find the element for an id. After a re-render the node may be detached, so fall back to
+  // matching the remembered tag/label/text — this is what fixes "element no longer on the page".
+  function find(id) {
+    const direct = byId.get(id)?.deref() || document.querySelector(`[${ATTR}="${id}"]`);
+    if (direct && direct.isConnected) return direct;
+    const meta = byMeta.get(id);
+    if (!meta) return null;
+    let best = null, bestScore = 0;
+    for (const el of document.querySelectorAll(SELECTOR)) {
+      if (host.contains(el) || !visible(el)) continue;
+      if (el.tagName.toLowerCase() !== meta.tag) continue;
+      const label = labelOf(el), text = clean(el.innerText || el.textContent);
+      let score = 0;
+      if (meta.label && label === meta.label) score += 3;
+      if (meta.text && text === meta.text) score += 3;
+      if (meta.label && label && label.includes(meta.label)) score += 1;
+      if (meta.text && text && text.includes(meta.text)) score += 1;
+      if (meta.type && (el.type || "") === meta.type) score += 1;
+      if (score > bestScore) { bestScore = score; best = el; }
+    }
+    if (best && bestScore >= 3) { best.setAttribute(ATTR, String(id)); byId.set(id, new WeakRef(best)); return best; }
+    return null;
+  }
   async function aim(el, label) {
     el.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
     await sleep(350);
     const r = el.getBoundingClientRect();
     const x = r.left + Math.min(r.width / 2, 40), y = r.top + r.height / 2;
-    highlight(el);
     await moveTo(x, y, label);
     return { x, y };
   }

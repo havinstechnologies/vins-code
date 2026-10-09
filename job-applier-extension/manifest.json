@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Code Init Job Applier",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Your AI helper for LinkedIn and Naukri: it reads the page, moves a cursor and fills applications. You approve every Submit.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmB/ZRDGWdvX4FwAhr/MYP3QNq+X5QOZP+4EFJjmKJU2yimlRQ0XjLwelQ0Y/R2o8ckVpWwd+hFJTPdksUaSinJgb3hvNOQeJKGsI+ZTbWfxLO/x5SNhqvYzvV3vQDtPoft9aSN8M/fm3RFFvgke3xxUlZ7lz9t16I8scdcpMFT+Mn0v8kOEbgQ2+vOrgereQbNvbiuzS0AQqQ95WmXoaUnicn33Cp4kt/9Mp54xO7hPSy+D3XX7Z/15mPwCaqUwUowEOjLhyAvUkdFZi5z045BYCtF4AaBIxqroWajGZTcca9RAXowf5oZgVhRasrbpqjSAE5jvCHzXz7qcIdW7TLwIDAQAB",
   "icons": {

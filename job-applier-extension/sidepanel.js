@@ -104,20 +104,28 @@ async function run(goal) {
   const profile = $("profile").value.trim();
   chrome.storage.local.set({ goal, profile });
   const history = [];
+  let noProgress = 0;   // consecutive steps that changed nothing (stale element / repeated error)
   log("Started", goal);
   try {
     for (let step = 1; step <= MAX_STEPS && !stopRequested; step++) {
+      // settle a moment so re-rendered pages (LinkedIn/Naukri) are stable before we read them
+      await sleep(400);
       const page = await send({ type: "snapshot" });
       if (!ALLOWED.test(page.url)) { log("Stopped", "The tab left LinkedIn / Naukri.", "error"); break; }
-      const a = await api("/jobs/step", { method: "POST", body: { goal, profile: profile || undefined, url: page.url, title: page.title, elements: page.elements, screenshot: await screenshot(), history } });
+      if (!page.elements.length) { noProgress++; if (noProgress >= 3) { log("Stopped", "I can't find anything to act on. Scroll to the form and press Start again.", "error"); break; } await sleep(800); continue; }
+      let a;
+      try { a = await api("/jobs/step", { method: "POST", body: { goal, profile: profile || undefined, url: page.url, title: page.title, elements: page.elements, screenshot: await screenshot(), history } }); }
+      catch (e) { log("AI is busy", `${e.message} Retrying…`, "error"); noProgress++; if (noProgress >= 3) { log("Stopped", "The AI didn't respond after several tries. Try again in a minute.", "error"); break; } await sleep(1500); continue; }
       if (stopRequested) break;
       if (a.action === "done") { log("✓ Done", a.message || a.reason, "done"); break; }
       if (a.action === "ask") {
         log("Needs you", a.message);
         const answer = await waitFor("ask", () => { $("ask-text").textContent = a.message; $("ask-input").value = ""; });
         history.push({ action: "asked the user", result: `user said: ${answer}` });
+        noProgress = 0;
         continue;
       }
+      if (a.action === "wait") { history.push({ action: "waited", result: "ok" }); await sleep(1500); continue; }
       const label = a.id ? (await send({ type: "describe", id: a.id }, 2).catch(() => null))?.text : "";
       const what = describe(a, label);
       if (a.needsConfirm) {
@@ -128,7 +136,12 @@ async function run(goal) {
       log(`Step ${step}: ${what}`, a.reason);
       const r = await send({ type: "act", action: a });
       history.push({ action: what, result: r.ok ? "ok" : `failed: ${r.error}` });
-      if (!r.ok) log("That didn't work", r.error, "error");
+      if (r.ok) { noProgress = 0; }
+      else {
+        log("That didn't work", r.error, "error");
+        noProgress++;
+        if (noProgress >= 4) { log("Stopped", "I kept getting stuck on this page. It may have changed, or it needs you to continue manually.", "error"); break; }
+      }
       await sleep(r.navigating ? 2500 : STEP_DELAY);
     }
     if (history.length >= MAX_STEPS) log("Paused", `Stopped after ${MAX_STEPS} steps. Press Start to continue.`);
