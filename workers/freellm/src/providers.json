@@ -319,27 +319,46 @@
    "keyUrl": "https://aistudio.google.com/app/apikey",
    "models": [
     {
-     "id": "gemini-3.8-flash",
-     "name": "Gemini 3.8 Flash",
+     "id": "gemini-3.5-flash-lite",
+     "name": "Gemini 3.5 Flash-Lite",
      "context": "1M",
-     "rateLimit": "\u2014"
+     "rateLimit": "Free on Code Init"
     },
     {
-     "id": "gemini-3.7-flash",
-     "name": "Gemini 3.7 Flash",
+     "id": "gemini-3.5-flash",
+     "name": "Gemini 3.5 Flash",
      "context": "1M",
-     "rateLimit": "\u2014"
+     "rateLimit": "Free on Code Init"
     },
     {
      "id": "gemini-3.6-flash",
      "name": "Gemini 3.6 Flash",
      "context": "1M",
-     "rateLimit": "15 RPM, 1,500 RPD"
+     "rateLimit": "Free on Code Init"
+    },
+    {
+     "id": "gemini-3.7-flash",
+     "name": "Gemini 3.7 Flash",
+     "context": "1M",
+     "rateLimit": "Free on Code Init"
+    },
+    {
+     "id": "gemini-3.1-flash-lite",
+     "name": "Gemini 3.1 Flash-Lite",
+     "context": "1M",
+     "rateLimit": "Free on Code Init"
+    },
+    {
+     "id": "gemini-3-flash-preview",
+     "name": "Gemini 3 Flash (preview)",
+     "context": "1M",
+     "rateLimit": "Free on Code Init"
     }
    ],
    "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
    "secret": "GOOGLE_GEMINI_API_KEY",
-   "keyless": false
+   "keyless": false,
+   "note": "Key stored on Code Init's server."
   },
   {
    "id": "ollama-cloud",
