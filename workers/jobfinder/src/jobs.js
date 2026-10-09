@@ -126,6 +126,8 @@ export function sanitizeAction(raw, b) {
 }
 
 export async function callStepModel(env, b, fetcher) {
+  // No official Gemini key but web2api is configured -> use the proxy (text-only, element list).
+  if (!env.GEMINI_API_KEY && (env.WEB2API || env.WEB2API_URL) && env.WEB2API_KEY) return callStepViaWeb2Api(env, b, fetcher);
   const parts = [{ text: buildPrompt(b) }];
   if (b.screenshot) {
     const [head, data] = b.screenshot.split(",");
@@ -141,6 +143,34 @@ export async function callStepModel(env, b, fetcher) {
   const data = await res.json().catch(() => ({}));
   const text = (data.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
   return { text };
+}
+
+// Step via gemini-web2api (OpenAI chat shape). No screenshot — the element list drives the agent.
+// Several models are raced; the first that returns a JSON action wins.
+const STEP_WEB2API_MODELS = ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-flash-lite"];
+async function callStepViaWeb2Api(env, b, fetcher) {
+  const base = (env.WEB2API_URL || "https://web2api.internal").replace(/\/+$/, "");
+  const url = base + "/v1/chat/completions";
+  const messages = [
+    { role: "system", content: `${SYSTEM}\n\nReply with ONLY the JSON object for the next action, no markdown fences.` },
+    { role: "user", content: buildPrompt(b) },
+  ];
+  const ask = async (model) => {
+    const init = { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.WEB2API_KEY}` },
+      body: JSON.stringify({ model, messages, temperature: 0.2, max_tokens: 1024, stream: false }) };
+    const res = env.WEB2API ? await env.WEB2API.fetch(new Request(url, init)) : await fetcher(url, init);
+    if (!res.ok) throw Object.assign(new Error("upstream"), { status: res.status });
+    const content = (await res.json().catch(() => ({})))?.choices?.[0]?.message?.content || "";
+    const m = content.replace(/^```(?:json)?/i, "").replace(/```$/, "").match(/\{[\s\S]*\}/);
+    if (!m) throw new Error("no json");
+    JSON.parse(m[0]);   // make sure it parses before we accept this model's answer
+    return { text: m[0] };
+  };
+  try { return await Promise.any(STEP_WEB2API_MODELS.map(ask)); }
+  catch (agg) {
+    const statuses = (agg.errors || []).map((e) => e.status).filter(Boolean);
+    return { error: statuses.includes(429) ? "The AI is busy (rate limit). Try again in a minute." : "The AI could not answer right now. Try again.", status: statuses.includes(429) ? 429 : 502 };
+  }
 }
 
 // ---------- routes ----------
@@ -170,7 +200,7 @@ export async function handleJobsAgent(request, env, url, { firebaseUser, reply, 
   try { b = await request.json(); } catch { return reply({ error: "Invalid JSON." }, 400); }
   const problem = validateStep(b);
   if (problem) return reply({ error: problem }, 400);
-  if (!env.GEMINI_API_KEY) return reply({ error: "AI is not set up yet." }, 503);
+  if (!env.GEMINI_API_KEY && !((env.WEB2API || env.WEB2API_URL) && env.WEB2API_KEY)) return reply({ error: "AI is not set up yet." }, 503);
   const q = await jobsQuota(env, ext.uid);
   if (q.left <= 0) return reply({ error: `You have used all ${q.limit} steps for today. Try again tomorrow.`, left: 0 }, 429);
   const out = await (opts.callStepModel || callStepModel)(env, b, fetcher);
