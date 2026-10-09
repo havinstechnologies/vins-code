@@ -21,6 +21,10 @@
     {
       "binding": "WEB2API",
       "service": "gemini-web2api-codeinti"
+    },
+    {
+      "binding": "WEB2API2",
+      "service": "gemini-web2api-codeinti-2"
     }
   ]
 }

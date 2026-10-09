@@ -184,7 +184,7 @@ await t("features: use the gemini-web2api proxy when configured", async () => {
   assert.equal(globalThis.lastProxy.auth, "Bearer sk-ci-test");
   assert.ok(globalThis.proxyModels.includes("gemini-3.5-flash"), "uses the configured model first");
   assert.match(globalThis.lastProxy.body.messages[0].content, /ONLY the JSON/);
-  assert.ok((globalThis.proxyModels || []).length >= 2, "races several models");
+  assert.ok((globalThis.proxyModels || []).includes("gemini-3.5-flash"), "tries the configured model");
   delete env.WEB2API_URL; delete env.WEB2API_KEY; delete env.WEB2API_MODEL; globalThis.proxyModels = [];
 });
 await t("features: proxy all-fail -> 502", async () => {
