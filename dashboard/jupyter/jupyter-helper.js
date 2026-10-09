@@ -8,6 +8,10 @@ const GEMINI_API = "https://codeinit-genai.cloudgcp08.workers.dev";
 const SYSTEM_BASE = "You are Code Init's Jupyter notebook helper. Help with Python, data science, notebook errors, outputs, and clear learning explanations. Be concise and practical. Never claim you ran code or saw notebook content that the user did not provide.";
 const STORE = "ci-jupyter-helper-model";
 const MAX_HISTORY = 16;
+// Both Workers reject a message over 8000 chars and a conversation over 60000, so the
+// notebook context is trimmed to fit rather than being rejected at the edge.
+const MAX_MESSAGE_CHARS = 7800;
+const MAX_TOTAL_CHARS = 55000;
 const MODEL_LABELS = {
   "@cf/meta/llama-3.3-70b-instruct-fp8-fast": "Llama 3.3 70B (Cloudflare)",
   "@cf/openai/gpt-oss-120b": "GPT-OSS 120B (Cloudflare)",
@@ -23,6 +27,12 @@ const ACTION_HINT = "If you give code, put it in one fenced ```python block so i
 const SYSTEM = `${SYSTEM_BASE} ${ACTION_HINT}`;
 const CODE_FENCE = /```[\w+-]*\n([\s\S]*?)```/g;
 const MOTION_MS = 220;
+// What the helper reads off the notebook, and how much of it travels with a question.
+const MAX_CELL_CHARS = 2500;
+const MAX_ERROR_CHARS = 2500;
+const ERROR_TEXT = /Traceback \(most recent call last\)|^\s*[A-Za-z_]*(Error|Exception|Warning)\b.*:/m;
+const ERROR_MIME = /stderr|error/;
+const WATCH_DEBOUNCE_MS = 400;
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -30,6 +40,7 @@ const els = {
   provider: $("jh-provider"), model: $("jh-model"), log: $("jh-log"), empty: $("jh-empty"),
   form: $("jh-form"), prompt: $("jh-prompt"), send: $("jh-send"), selection: $("jh-selection"),
   clear: $("jh-clear"), frame: $("lab-frame"),
+  alert: $("jh-alert"), alertText: $("jh-alert-text"), alertAsk: $("jh-alert-ask"),
 };
 
 let user = null;
@@ -125,7 +136,7 @@ const INSERT_FEEDBACK = {
   failed: ["Could not reach the notebook cell. Copy the code manually.", "error"],
 };
 
-function addMessage(role, text, label) {
+function addMessage(role, text, label, seen = []) {
   els.empty?.remove();
   const row = document.createElement("div");
   row.className = "jh-message";
@@ -137,6 +148,13 @@ function addMessage(role, text, label) {
   body.className = "jh-bubble";
   body.textContent = text;
   row.append(who, body);
+
+  if (seen.length) {
+    const note = document.createElement("span");
+    note.className = "jh-context-note";
+    note.textContent = `read from the notebook: ${seen.join(" · ")}`;
+    row.append(note);
+  }
 
   if (role === "assistant") {
     const code = codeFromAnswer(text);
@@ -209,6 +227,70 @@ function addSelection() {
 
 function availableBackend() {
   return backends[els.provider.value];
+}
+
+// Attach the notebook context to the newest question only, inside the Worker's size limits.
+// Older turns stay context-free so a stale error can't confuse the next answer.
+export function withContext(turns, block) {
+  const messages = turns.map((m) => ({ role: m.role, content: m.content }));
+  const last = messages.at(-1);
+  if (last) {
+    if (block) {
+      const room = MAX_MESSAGE_CHARS - last.content.length - 2;
+      if (room > 200) last.content = `${last.content}\n\n${block.slice(0, room)}`;
+    }
+    if (last.content.length > MAX_MESSAGE_CHARS) last.content = last.content.slice(0, MAX_MESSAGE_CHARS);
+  }
+  let total = messages.reduce((n, m) => n + m.content.length, 0);
+  while (messages.length > 1 && total > MAX_TOTAL_CHARS) total -= messages.shift().content.length;
+  // Gemini expects the exchange to open with the user.
+  while (messages.length > 1 && messages[0].role !== "user") messages.shift();
+  return messages;
+}
+
+// ---------- reading the notebook ----------
+const nodeText = (node) => (node?.innerText || node?.textContent || "").trim();
+
+// The code in the cell the learner is working in.
+export function activeCellCode(doc) {
+  if (!doc) return "";
+  const focused = doc.activeElement?.classList?.contains?.("cm-content") ? doc.activeElement : null;
+  const editor = focused || doc.querySelector(".jp-mod-active .cm-content, .jp-mod-selected .cm-content, .cm-content");
+  return nodeText(editor).slice(0, MAX_CELL_CHARS);
+}
+
+// The newest error visible in the notebook, with the code that produced it.
+export function findError(doc) {
+  if (!doc) return null;
+  const outputs = [...(doc.querySelectorAll(".jp-OutputArea-output") || [])];
+  for (let i = outputs.length - 1; i >= 0; i -= 1) {
+    const node = outputs[i];
+    const text = nodeText(node);
+    if (!text) continue;
+    const mime = node.getAttribute?.("data-mime-type") || "";
+    if (!(ERROR_MIME.test(mime) || ERROR_TEXT.test(text))) continue;
+    const cell = node.closest?.(".jp-CodeCell, .jp-Cell");
+    return { text: text.slice(0, MAX_ERROR_CHARS), code: nodeText(cell?.querySelector?.(".cm-content")).slice(0, MAX_CELL_CHARS) };
+  }
+  return null;
+}
+
+// Everything the helper can see right now, as a prompt block plus a short label for the UI.
+export function notebookContext(doc) {
+  const error = findError(doc);
+  const cell = activeCellCode(doc);
+  const parts = [];
+  const seen = [];
+  if (cell) {
+    parts.push(`Cell I am editing:\n\`\`\`python\n${cell}\n\`\`\``);
+    seen.push("active cell");
+  }
+  if (error) {
+    if (error.code && error.code !== cell) parts.push(`The cell that failed:\n\`\`\`python\n${error.code}\n\`\`\``);
+    parts.push(`Error shown in the notebook:\n\`\`\`\n${error.text}\n\`\`\``);
+    seen.push("error on screen");
+  }
+  return { block: parts.join("\n\n"), seen, error };
 }
 
 function refreshModels(preferred = "") {
@@ -323,9 +405,13 @@ async function askGemini(model, messages) {
 async function submitQuestion(text) {
   if (busy || !text.trim() || !availableBackend()?.available) return;
   const question = text.trim();
+  // The helper reads the notebook itself, so an error never has to be pasted by hand.
+  const context = notebookContext(els.frame.contentDocument);
   history.push({ role: "user", content: question });
   history = history.slice(-MAX_HISTORY);
-  addMessage("user", question);
+  const outbound = withContext(history, context.block);
+  addMessage("user", question, undefined, context.seen);
+  dismissAlert();
   els.prompt.value = "";
   els.prompt.style.height = "";
   busy = true;
@@ -339,8 +425,8 @@ async function submitQuestion(text) {
   try {
     const model = els.model.value;
     const answer = els.provider.value === "gemini"
-      ? await askGemini(model, history)
-      : await askCloudflare(model, history);
+      ? await askGemini(model, outbound)
+      : await askCloudflare(model, outbound);
     thinking.remove();
     history.push({ role: "assistant", content: answer });
     history = history.slice(-MAX_HISTORY);
@@ -357,6 +443,49 @@ async function submitQuestion(text) {
   }
 }
 
+// ---------- watching the notebook for errors ----------
+let lastErrorSeen = "";
+
+function dismissAlert() {
+  els.alert.hidden = true;
+  els.alert.classList.remove("jh-in");
+  delete els.toggle.dataset.alert;
+}
+
+function showAlert(error) {
+  const firstLine = error.text.split("\n").filter(Boolean).at(-1) || "An error appeared in your notebook.";
+  els.alertText.textContent = firstLine.slice(0, 140);
+  els.alert.hidden = false;
+  nextFrame(() => els.alert.classList.add("jh-in"));
+  // A dot on the toolbar button so it is noticeable while the panel is closed.
+  if (els.panel.hidden) els.toggle.dataset.alert = "true";
+}
+
+// JupyterLite renders tracebacks into the DOM, so a DOM observer is enough to notice them.
+export function watchNotebook() {
+  const doc = els.frame.contentDocument;
+  if (!doc?.body || typeof MutationObserver !== "function") return false;
+  let timer = 0;
+  const check = () => {
+    const error = findError(doc);
+    if (!error) { lastErrorSeen = ""; return; }
+    if (error.text === lastErrorSeen) return;
+    lastErrorSeen = error.text;
+    showAlert(error);
+  };
+  new MutationObserver(() => {
+    clearTimeout(timer);
+    timer = setTimeout(check, WATCH_DEBOUNCE_MS);
+  }).observe(doc.body, { childList: true, subtree: true });
+  check();
+  return true;
+}
+
+els.alertAsk.addEventListener("click", () => {
+  setOpen(true, false);
+  els.prompt.value = "Fix the error in my notebook. Explain the cause in one or two sentences, then give the corrected cell.";
+  els.form.requestSubmit();
+});
 els.toggle.addEventListener("click", () => setOpen(els.panel.hidden));
 els.close.addEventListener("click", () => setOpen(false));
 els.provider.addEventListener("change", () => refreshModels());
@@ -393,6 +522,8 @@ els.prompt.addEventListener("keydown", (event) => {
 });
 
 authInit();
+// JupyterLite loads on its own schedule, so try now and again once the iframe is ready.
+if (!watchNotebook()) els.frame.addEventListener("load", () => watchNotebook());
 function authInit() {
   const firebaseConfig = {
     apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",

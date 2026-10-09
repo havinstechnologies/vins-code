@@ -66,7 +66,7 @@ class El {
 
 const byId = new Map();
 const make = (id, tag = "div") => { const el = new El(tag); byId.set(id, el); return el; };
-for (const id of ["jh-panel", "jh-toggle", "jh-close", "jh-status", "jh-log", "jh-empty", "jh-prompt", "jh-send", "jh-selection", "jh-clear", "lab-frame"]) make(id);
+for (const id of ["jh-panel", "jh-toggle", "jh-close", "jh-status", "jh-log", "jh-empty", "jh-prompt", "jh-send", "jh-selection", "jh-clear", "lab-frame", "jh-alert", "jh-alert-text", "jh-alert-ask"]) make(id);
 make("jh-form", "form");
 const provider = make("jh-provider", "select");
 const model = make("jh-model", "select");
@@ -78,6 +78,7 @@ for (const value of ["cloudflare", "gemini"]) {
 }
 provider.value = "cloudflare";
 byId.get("jh-panel").hidden = true;
+byId.get("jh-alert").hidden = true;
 const frame = byId.get("lab-frame");
 frame.contentWindow = { getSelection: () => ({ toString: () => "" }) };
 
@@ -87,6 +88,7 @@ const quickButtons = [];
 const pastes = [];
 const cell = new El("div");
 cell.classList.add("cm-content");
+cell.textContent = "df = pd.read_csv('data.csv')";
 cell.handlesPaste = true;
 cell.focused = false;
 cell.focus = () => { cell.focused = true; };
@@ -104,11 +106,37 @@ globalThis.document = {
   createElement: (tag) => new El(tag),
   querySelectorAll: (sel) => (sel === "[data-jh-action]" ? quickButtons : []),
 };
-frame.contentDocument = {
+
+// A stand-in notebook: one code cell plus whatever outputs a test adds.
+const outputs = [];
+const notebookCell = new El("div");
+notebookCell.classList.add("jp-CodeCell");
+notebookCell.querySelector = (sel) => (sel.includes("cm-content") ? cell : null);
+const addOutput = (text, mime = "") => {
+  const out = new El("div");
+  out.classList.add("jp-OutputArea-output");
+  out.textContent = text;
+  if (mime) out.setAttribute("data-mime-type", mime);
+  out.closest = (sel) => (sel.includes("jp-CodeCell") ? notebookCell : null);
+  outputs.push(out);
+  return out;
+};
+
+const observers = [];
+globalThis.MutationObserver = class {
+  constructor(cb) { this.cb = cb; observers.push(this); }
+  observe() { this.observing = true; }
+  trigger() { this.cb([], this); }
+};
+
+const notebookDoc = {
   activeElement: null,
+  body: new El("body"),
   querySelector: (sel) => (sel.includes("cm-content") ? cell : null),
+  querySelectorAll: (sel) => (sel.includes("jp-OutputArea-output") ? outputs : []),
   execCommand: (name, _show, text) => { insertTextCalls.push({ name, text }); return true; },
 };
+frame.contentDocument = notebookDoc;
 
 globalThis.requestAnimationFrame = (fn) => setTimeout(fn, 0);
 globalThis.matchMedia = () => ({ matches: false });
@@ -225,7 +253,10 @@ await t("sends a Cloudflare payload the real freellm Worker accepts", async () =
   assert.equal(validateCloudflare(sent), null, `freellm rejected payload: ${validateCloudflare(sent)}`);
   assert.equal(sent.provider, "cloudflare-workers-ai");
   assert.equal(sent.messages[0].role, "system");
-  assert.equal(sent.messages.at(-1).content, "How do I preview a DataFrame?");
+  const asked = sent.messages.at(-1).content;
+  assert.ok(asked.startsWith("How do I preview a DataFrame?"), "question comes first");
+  assert.match(asked, /Cell I am editing:/, "the active cell travels with the question");
+  assert.match(asked, /df = pd\.read_csv\('data\.csv'\)/);
   const last = bubbles().at(-1);
   assert.equal(last.dataset.role, "assistant");
   assert.match(last.textContent, /df\.head\(\)/);
@@ -365,6 +396,112 @@ await t("messages fade in and the quick-action buttons are gone", async () => {
     assert.ok(!markup.includes(label), `"${label.slice(0, -1)}" button removed`);
   }
   assert.ok(markup.includes('id="jh-selection"') && markup.includes('id="jh-clear"'), "Add selection / New chat kept");
+});
+
+await t("reads the active cell and finds an error in the notebook", async () => {
+  assert.equal(helper.activeCellCode(notebookDoc), "df = pd.read_csv('data.csv')");
+  assert.equal(helper.findError(notebookDoc), null, "no error while outputs are clean");
+
+  addOutput("42");
+  addOutput("Traceback (most recent call last)\n  File <cell>, line 1\nKeyError: 'price'");
+  const found = helper.findError(notebookDoc);
+  assert.ok(found, "traceback detected by its text");
+  assert.match(found.text, /KeyError: 'price'/);
+  assert.equal(found.code, "df = pd.read_csv('data.csv')", "the failing cell's code comes along");
+});
+
+await t("detects errors by output mime type too", async () => {
+  outputs.length = 0;
+  addOutput("some warning text", "application/vnd.jupyter.stderr");
+  assert.match(helper.findError(notebookDoc).text, /some warning text/);
+  outputs.length = 0;
+  addOutput("all good");
+  assert.equal(helper.findError(notebookDoc), null);
+});
+
+await t("builds context with both the cell and the error", async () => {
+  outputs.length = 0;
+  addOutput("ValueError: bad input");
+  const ctx = helper.notebookContext(notebookDoc);
+  assert.deepEqual(ctx.seen, ["active cell", "error on screen"]);
+  assert.match(ctx.block, /Cell I am editing:/);
+  assert.match(ctx.block, /Error shown in the notebook:/);
+  assert.match(ctx.block, /ValueError: bad input/);
+  assert.equal(helper.notebookContext(null).block, "", "no notebook, no context");
+});
+
+await t("sends the error to the AI without the learner pasting it", async () => {
+  outputs.length = 0;
+  addOutput("Traceback (most recent call last)\nZeroDivisionError: division by zero");
+  prompt.value = "what went wrong?";
+  await form.dispatch("submit");
+  await settle(); await settle();
+  const asked = calls.filter((c) => c.url === `${CF}/chat`).at(-1).body.messages.at(-1).content;
+  assert.match(asked, /ZeroDivisionError: division by zero/, "the traceback is attached automatically");
+  const note = bubbles().filter((b) => b.dataset.role === "user").at(-1)
+    .children.find((c) => c.classList.contains("jh-context-note"));
+  assert.match(note.textContent, /active cell · error on screen/, "the learner is told what was read");
+});
+
+await t("flags a new error on the toolbar and offers a one-click fix", async () => {
+  const alert = byId.get("jh-alert");
+  const toggle = byId.get("jh-toggle");
+  byId.get("jh-panel").hidden = true;
+  alert.hidden = true;
+  outputs.length = 0;
+
+  assert.equal(helper.watchNotebook(), true, "watcher attaches to the notebook document");
+  assert.ok(observers.length, "a MutationObserver is registered");
+
+  addOutput("Traceback (most recent call last)\nNameError: name 'foo' is not defined");
+  observers.at(-1).trigger();
+  await new Promise((r) => setTimeout(r, 450)); // debounce window
+  assert.equal(alert.hidden, false, "banner is shown");
+  assert.match(byId.get("jh-alert-text").textContent, /NameError: name 'foo' is not defined/);
+  assert.equal(toggle.dataset.alert, "true", "toolbar dot while the panel is closed");
+
+  const before = calls.filter((c) => c.url === `${CF}/chat`).length;
+  await byId.get("jh-alert-ask").dispatch("click");
+  await settle(); await settle();
+  assert.equal(calls.filter((c) => c.url === `${CF}/chat`).length, before + 1, "asking sends one request");
+  const asked = calls.filter((c) => c.url === `${CF}/chat`).at(-1).body.messages.at(-1).content;
+  assert.match(asked, /Fix the error in my notebook/);
+  assert.match(asked, /NameError: name 'foo' is not defined/);
+  assert.equal(alert.hidden, true, "banner clears once asked");
+  assert.equal(toggle.dataset.alert, undefined, "dot clears too");
+});
+
+await t("does not re-flag the same error twice", async () => {
+  const alert = byId.get("jh-alert");
+  alert.hidden = true;
+  observers.at(-1).trigger();
+  await new Promise((r) => setTimeout(r, 450));
+  assert.equal(alert.hidden, true, "the already-seen error stays quiet");
+});
+
+await t("keeps an oversized error inside the Workers' size limits", async () => {
+  outputs.length = 0;
+  addOutput(`Traceback (most recent call last)\n${"x".repeat(9000)}\nMemoryError: huge`);
+  prompt.value = "y".repeat(7000);
+  await form.dispatch("submit");
+  await settle(); await settle();
+  const sent = calls.filter((c) => c.url === `${CF}/chat`).at(-1).body;
+  const longest = Math.max(...sent.messages.map((m) => m.content.length));
+  assert.ok(longest <= 8000, `longest message ${longest} must stay within 8000`);
+  assert.equal(validateCloudflare(sent), null, "freellm still accepts it");
+  const asGemini = { provider: "gemini", model: "gemini-3.5-flash", system: "s", messages: sent.messages.filter((m) => m.role !== "system") };
+  assert.equal(validateGemini(asGemini), null, "genai still accepts it");
+  outputs.length = 0;
+});
+
+await t("withContext trims old turns and opens with the user", async () => {
+  const long = (n) => ({ role: "assistant", content: "a".repeat(n) });
+  const turns = [long(30000), { role: "user", content: "q1" }, long(30000), { role: "user", content: "q2" }];
+  const out = helper.withContext(turns, "");
+  const total = out.reduce((n, m) => n + m.content.length, 0);
+  assert.ok(total <= 55000, `total ${total} must stay within 55000`);
+  assert.equal(out[0].role, "user", "conversation opens with the user");
+  assert.equal(out.at(-1).content, "q2", "newest question is kept");
 });
 
 fs.rmSync(tmp, { recursive: true, force: true });

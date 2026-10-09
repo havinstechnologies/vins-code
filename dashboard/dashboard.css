@@ -1260,6 +1260,18 @@ body[data-auth="ready"].lab-page .app-shell { display: flex; flex-direction: col
 .jh-models select { min-width: 0; height: 30px; padding: 0 8px; border: 1px solid rgba(255,255,255,.11); border-radius: 7px; color: #e9dfd5; background: #17110d; font: 600 .68rem inherit; transition: border-color 150ms ease, opacity 150ms ease; }
 .jh-models select:hover:not(:disabled) { border-color: rgba(255,255,255,.26); }
 .jh-models select:disabled { opacity: .55; }
+/* Error picked up from the notebook. */
+.jh-alert { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border-bottom: 1px solid rgba(255,107,107,.2); background: rgba(255,107,107,.08); opacity: 0; transform: translateY(-4px); transition: opacity 180ms ease, transform 180ms ease; }
+.jh-alert.jh-in { opacity: 1; transform: none; }
+.jh-alert[hidden] { display: none; }
+.jh-alert span { flex: 1 1 auto; min-width: 0; color: #ffc6c6; font: 600 .66rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+.jh-alert button { flex: 0 0 auto; padding: 5px 9px; border: 1px solid rgba(255,107,107,.38); border-radius: 7px; color: #ffe3e3; background: rgba(255,107,107,.14); font: 700 .64rem inherit; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease; }
+.jh-alert button:hover { border-color: rgba(255,107,107,.6); background: rgba(255,107,107,.22); }
+/* Dot on the toolbar button while the panel is closed. */
+.jh-toggle[data-alert="true"] { border-color: rgba(255,107,107,.45); color: #ffc6c6; }
+.jh-toggle[data-alert="true"]::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #ff6b6b; box-shadow: 0 0 0 3px rgba(255,107,107,.18); animation: jh-pulse 1.4s ease-in-out infinite; }
+.jh-context-note { color: #6f655d; font-size: .6rem; font-style: italic; }
+.jh-message[data-role="user"] .jh-context-note { text-align: right; }
 .jh-log { display: flex; flex: 1 1 auto; min-height: 100px; flex-direction: column; gap: 12px; padding: 13px; overflow: auto; scroll-behavior: smooth; }
 .jh-empty { display: grid; gap: 5px; margin: auto 10px; color: #81756b; text-align: center; }
 .jh-empty strong { color: #cbbfb4; font-size: .78rem; }
@@ -1305,10 +1317,10 @@ body[data-auth="ready"].lab-page .app-shell { display: flex; flex-direction: col
   .jh-toggle span, #lab-fullscreen-label { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .jh-panel, .jh-message, .jh-log, .jh-form textarea { transition: none; }
-  .jh-message { opacity: 1; transform: none; }
+  .jh-panel, .jh-message, .jh-log, .jh-form textarea, .jh-alert { transition: none; }
+  .jh-message, .jh-alert { opacity: 1; transform: none; }
   .jh-log { scroll-behavior: auto; }
-  .jh-thinking .jh-bubble { animation: none; }
+  .jh-thinking .jh-bubble, .jh-toggle[data-alert="true"]::after { animation: none; }
 }
 
 
