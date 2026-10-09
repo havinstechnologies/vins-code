@@ -121,6 +121,17 @@ const executed = [];
 let kernelId = "kernel-1";
 let runningKernels = () => [{ id: kernelId, name: "python" }];
 const runningChanged = { handlers: [], connect(fn) { this.handlers.push(fn); }, fire() { this.handlers.forEach((f) => f()); } };
+const iopubSignals = new Map();
+const iopubFor = (id) => {
+  if (!iopubSignals.has(id)) {
+    iopubSignals.set(id, {
+      handlers: [],
+      connect(fn) { this.handlers.push(fn); },
+      fire(message) { this.handlers.forEach((fn) => fn(null, message)); },
+    });
+  }
+  return iopubSignals.get(id);
+};
 frame.contentWindow.jupyterapp = {
   serviceManager: {
     kernels: {
@@ -128,6 +139,7 @@ frame.contentWindow.jupyterapp = {
       runningChanged,
       connectTo: ({ model }) => ({
         id: model.id,
+        iopubMessage: iopubFor(model.id),
         requestExecute: (msg) => { executed.push({ kernel: model.id, ...msg }); return { done: Promise.resolve() }; },
       }),
     },
@@ -236,7 +248,8 @@ const bubbles = () => log.children.filter((c) => c.dataset.role);
 await t("discovers the Gemini models through the existing Worker", async () => {
   const urls = calls.map((c) => c.url);
   assert.ok(urls.includes(`${GEM}/models`), "calls Gemini /models");
-  assert.ok(calls.every((c) => c.auth === "Bearer firebase-id-token"), "every call carries the Firebase token");
+  const workerCalls = calls.filter((c) => String(c.url).startsWith(GEM));
+  assert.ok(workerCalls.every((c) => c.auth === "Bearer firebase-id-token"), "every Worker call carries the Firebase token");
 });
 
 await t("lists the Gemini models the Worker reports", async () => {
@@ -246,6 +259,72 @@ await t("lists the Gemini models the Worker reports", async () => {
   assert.equal(send.disabled, false);
   assert.match(status.textContent, /Gemini ready/);
   assert.match(status.textContent, /29\/30 requests left/);
+});
+
+await t("parses only an explicit first-line CodeInit tag", async () => {
+  assert.deepEqual(helper.parseCodeinitTag("# @codeinit ask: find the bug\nx = 1 / 0"), {
+    prompt: "find the bug",
+    code: "x = 1 / 0",
+  });
+  assert.equal(helper.parseCodeinitTag("\n  # @codeinit: improve this\nprint('hi')").prompt, "improve this");
+  assert.match(helper.parseCodeinitTag("# @codeinit\nprint('hi')").prompt, /Explain this code/);
+  assert.equal(helper.parseCodeinitTag("x = 1\n# @codeinit ask: do not run"), null,
+    "a tag later in normal code must not trigger");
+  assert.equal(helper.parseCodeinitTag("# @codeinitial ask: no"), null, "lookalike tags are rejected");
+  assert.equal(helper.parseCodeinitTag("print('# @codeinit ask: no')"), null, "a string is not a tag");
+});
+
+await t("a tagged execution automatically calls the help bot and displays its answer once", async () => {
+  const signal = iopubSignals.get("kernel-1");
+  assert.ok(signal?.handlers.length, "the running kernel has an IOPub tag listener");
+  const before = calls.filter((c) => c.url === `${GEM}/chat`).length;
+  const message = {
+    header: { msg_type: "execute_input", msg_id: "iopub-tag-1" },
+    parent_header: { msg_id: "execution-tag-1" },
+    content: {
+      code: '# @codeinit ask: explain why this fails\napi_key = "AIzaSyTAGSECRET123456"\nprint(missing_name)',
+    },
+  };
+
+  signal.fire(message);
+  await settle(); await settle(); await settle();
+  const chatCalls = calls.filter((c) => c.url === `${GEM}/chat`);
+  assert.equal(chatCalls.length, before + 1, "the tag sends one automatic chat request");
+  const asked = chatCalls.at(-1).body.messages.at(-1).content;
+  assert.match(asked, /^explain why this fails/);
+  assert.match(asked, /Tagged cell that just ran:/);
+  assert.match(asked, /print\(missing_name\)/);
+  assert.ok(!asked.includes("@codeinit"), "the control tag is removed from model context");
+  assert.ok(!asked.includes("AIzaSyTAGSECRET123456"), "tagged code credentials are masked");
+  assert.match(asked, /<hidden>/);
+  assert.equal(byId.get("jh-panel").hidden, false, "the help panel opens automatically");
+  assert.equal(byId.get("jh-toggle").getAttribute("aria-expanded"), "true");
+  assert.equal(bubbles().at(-1).dataset.role, "assistant", "the answer is rendered in the help bot");
+  assert.match(bubbles().at(-1).textContent, /Preview the first rows/);
+  const tagQuestion = bubbles().filter((b) => b.dataset.role === "user").at(-1);
+  assert.match(tagQuestion.children[0].textContent, /Code tag/);
+  assert.match(tagQuestion.children.at(-1).textContent, /tagged cell/);
+
+  signal.fire(message);
+  await settle(); await settle();
+  assert.equal(calls.filter((c) => c.url === `${GEM}/chat`).length, before + 1,
+    "a duplicate event for the same execution is ignored");
+
+  signal.fire({ ...message, header: { ...message.header, msg_id: "iopub-tag-2" }, parent_header: { msg_id: "execution-tag-2" } });
+  await settle(); await settle(); await settle();
+  assert.equal(calls.filter((c) => c.url === `${GEM}/chat`).length, before + 2,
+    "running the tagged cell again is a new request");
+});
+
+await t("ordinary executions do not call the help bot", async () => {
+  const before = calls.filter((c) => c.url === `${GEM}/chat`).length;
+  iopubSignals.get("kernel-1").fire({
+    header: { msg_type: "execute_input", msg_id: "plain-1" },
+    parent_header: { msg_id: "plain-execution-1" },
+    content: { code: "print('ordinary cell')" },
+  });
+  await settle(); await settle();
+  assert.equal(calls.filter((c) => c.url === `${GEM}/chat`).length, before);
 });
 
 await t("sends a payload the real Gen AI Worker accepts", async () => {
@@ -298,8 +377,9 @@ await t("surfaces Worker errors without losing the conversation", async () => {
 });
 
 await t("talks to the Gen AI Worker only", async () => {
-  assert.ok(calls.every((c) => c.url.startsWith(GEM)), "no other backend is contacted");
-  assert.ok(calls.every((c) => c.body === null || c.body.provider === "gemini" || c.url.endsWith("/models")),
+  assert.ok(calls.every((c) => String(c.url).startsWith(GEM) || String(c.url).endsWith("codeinit_ai.py")),
+    "only the Worker and same-origin shim are contacted");
+  assert.ok(calls.every((c) => c.body === null || c.body.provider === "gemini" || String(c.url).endsWith("/models")),
     "every chat request names the gemini provider");
 });
 
@@ -366,6 +446,10 @@ await t("Insert into notebook button reports back in the status line", async () 
 await t("panel animates open and is only hidden after the exit transition", async () => {
   const panel = byId.get("jh-panel");
   const toggle = byId.get("jh-toggle");
+  // Tagged execution opens the panel, so normalize it before testing the toggle transition itself.
+  panel.hidden = true;
+  panel.classList.remove("jh-open");
+  toggle.setAttribute("aria-expanded", "false");
   await toggle.dispatch("click");
   assert.equal(panel.hidden, false, "shown immediately so the transition can run");
   await settle();
@@ -388,6 +472,7 @@ await t("messages fade in and the quick-action buttons are gone", async () => {
     assert.ok(!markup.includes(label), `"${label.slice(0, -1)}" button removed`);
   }
   assert.ok(markup.includes('id="jh-selection"') && markup.includes('id="jh-clear"'), "Add selection / New chat kept");
+  assert.match(markup, /# @codeinit ask: explain this/, "the automatic tag is documented in the panel");
 });
 
 await t("reads the active cell and finds an error in the notebook", async () => {
@@ -570,3 +655,4 @@ await t("the notebook shim keeps the provider key out of the browser", async () 
 
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`\n${passed} checks passed`);
+process.exit(process.exitCode || 0);
