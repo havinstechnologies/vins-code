@@ -19,3 +19,7 @@ src/
 ai-resume/source/dist/
 ai-resume/source/.tanstack/
 ai-resume/source/.wrangler/
+
+# JupyterLite source maps (44MB, only used when browser devtools are open).
+# The vendored build under jupyterlite/ is committed without them.
+jupyterlite/**/*.map

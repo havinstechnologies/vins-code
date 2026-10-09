@@ -1,0 +1,95 @@
+name: CI
+
+# Validation runs on every push and pull request.
+# Deploys are manual (workflow_dispatch) so production is never updated by surprise.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Deploy the static site after tests pass"
+        type: choice
+        default: none
+        options: [none, cloudflare, firebase, both]
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # The Gen AI Worker is the only package the tests need dependencies for.
+      - name: Install Gen AI Worker dependencies
+        working-directory: workers/genai
+        run: npm ci
+
+      - name: Jupyter AI helper tests
+        run: node tests/jupyter-helper.test.mjs
+
+      - name: Gen AI Worker tests
+        working-directory: workers/genai
+        run: node test.mjs
+
+      - name: Free LLM Worker tests
+        working-directory: workers/freellm
+        run: node test.mjs
+
+      - name: Job Finder Worker tests
+        working-directory: workers/jobfinder
+        run: node jobs.test.mjs
+
+      - name: Check the JupyterLite build is present
+        run: |
+          test -f jupyterlite/lab/index.html
+          test -f jupyterlite/jupyter-lite.json
+          test -f dashboard/jupyter/jupyter-helper.js
+          echo "JupyterLite build and Jupyter helper are in place."
+
+  deploy-cloudflare:
+    name: Deploy to Cloudflare
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && contains(fromJSON('["cloudflare","both"]'), inputs.deploy)
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # Static assets only (wrangler.json). Workers are deployed from their own folders.
+      - name: Deploy static assets
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+
+  deploy-firebase:
+    name: Deploy to Firebase Hosting
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && contains(fromJSON('["firebase","both"]'), inputs.deploy)
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Deploy hosting
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: codeinit-bf520
+          channelId: live

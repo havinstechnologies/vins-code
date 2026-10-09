@@ -4,3 +4,24 @@
 /dashboard/python/*
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: require-corp
+
+# JupyterLite (served from /jupyterlite/, embedded by /dashboard/jupyter/).
+# No cross-origin isolation here: the Pyodide runtime is loaded from cdn.jsdelivr.net,
+# which COEP: require-corp would block.
+/jupyterlite/*
+  X-Content-Type-Options: nosniff
+
+# Hashed JupyterLite build output never changes under the same name.
+/jupyterlite/build/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/jupyterlite/extensions/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The service worker and config must be re-checked so a new build is picked up.
+/jupyterlite/service-worker.js
+  Cache-Control: no-cache
+  Service-Worker-Allowed: /jupyterlite/
+
+/jupyterlite/jupyter-lite.json
+  Cache-Control: no-cache
