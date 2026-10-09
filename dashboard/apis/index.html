@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Code Init authenticated AI engineering learning dashboard.">
+  <meta name="theme-color" content="#090705">
+  <link rel="icon" type="image/png" sizes="64x64" href="../../assets/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png">
+  <title>API's — Code Init</title>
+  <link rel="stylesheet" href="../../dashboard/base.css">
+  <link rel="stylesheet" href="../../dashboard/dashboard.css">
+  <link rel="stylesheet" href="../../assets/ui.css">
+</head>
+<body data-auth="checking" data-page="practice">
+  <div class="auth-gate" role="status" aria-live="polite">
+    <div class="gate-content">
+      <img class="gate-logo" src="../../assets/code-init-logo.png" alt="Code Init">
+      <span class="gate-spinner" aria-hidden="true"></span>
+      <strong>Securing your workspace</strong>
+      <p id="auth-gate-message">Checking your CodeInit session before opening the dashboard.</p>
+      <a class="gate-login" href="../../login/">Return to login</a>
+    </div>
+  </div>
+  <a class="skip-link" href="#main-content">Skip to page content</a>
+  <div class="app-shell">
+    <header id="app-header"></header>
+    <p class="site-banner" id="site-banner" role="status" hidden></p>
+    <main id="main-content" tabindex="-1">
+      <div class="container api">
+        <a class="lab-back" href="../practice/"><span aria-hidden="true">←</span> Practice</a>
+        <div class="page-head">
+          <span class="eyebrow">Practice · 05</span>
+          <h1 class="page-title">API's</h1>
+          <p>Free LLM APIs from <span id="api-count">30</span> providers. Pick one, send a real request, and see exactly what comes back — status code, raw JSON, time — plus the Python and curl code.</p>
+        </div>
+
+        <div class="api-window" id="api-window" role="status" aria-live="polite"></div>
+
+        <section class="api-play" aria-labelledby="api-play-title">
+          <h2 id="api-play-title" class="visually-hidden">Playground</h2>
+          <form class="api-form" id="api-form">
+            <div class="api-row">
+              <label>Provider <select id="api-provider"></select></label>
+              <label>Model <input id="api-model" list="api-models" maxlength="120" autocomplete="off" spellcheck="false"><datalist id="api-models"></datalist></label>
+            </div>
+            <div class="api-row">
+              <label>max_tokens <input id="api-max" type="number" min="1" max="1024" value="256"></label>
+              <label>temperature <input id="api-temp" type="number" min="0" max="2" step="0.1" value="0.7"></label>
+            </div>
+            <label for="api-system">System message <small>(optional)</small></label>
+            <input id="api-system" maxlength="2000" placeholder="You are a helpful assistant.">
+            <label for="api-prompt">User message</label>
+            <textarea id="api-prompt" rows="3" maxlength="8000">Explain what an API is in two sentences.</textarea>
+            <div class="api-row api-actions">
+              <button type="submit" class="lab-tool gx-primary" id="api-send">▶ Send request</button>
+              <span class="api-note" id="api-note"></span>
+            </div>
+          </form>
+
+          <div class="api-out">
+            <div class="api-tabs" role="tablist" aria-label="Output">
+              <button type="button" role="tab" aria-selected="true" data-out="answer">Answer</button>
+              <button type="button" role="tab" aria-selected="false" data-out="response">Response JSON</button>
+              <button type="button" role="tab" aria-selected="false" data-out="request">Request</button>
+              <button type="button" role="tab" aria-selected="false" data-out="python">Python</button>
+              <button type="button" role="tab" aria-selected="false" data-out="curl">curl</button>
+            </div>
+            <div class="api-meta" id="api-meta"></div>
+            <pre class="gx-code api-pre" id="api-pre" tabindex="0" aria-live="polite"><code>Send a request to see the answer.</code></pre>
+            <button type="button" class="lab-tool api-copy" id="api-copy">Copy</button>
+          </div>
+        </section>
+
+        <section aria-labelledby="api-dir-title">
+          <div class="api-dir-head">
+            <h2 id="api-dir-title">Provider directory</h2>
+            <label class="api-filter"><input type="checkbox" id="api-only-ready"> Ready to try only</label>
+            <input id="api-search" type="search" placeholder="Search providers or models…" aria-label="Search providers or models">
+          </div>
+          <div class="api-grid" id="api-grid"></div>
+          <p class="api-src">Data: <a href="https://github.com/open-free-llm-api/awesome-freellm-apis" target="_blank" rel="noopener noreferrer">awesome-freellm-apis</a> (MIT) · <span id="api-updated"></span></p>
+        </section>
+        <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
+      </div>
+    </main>
+    <footer><div class="container footer-inner"><span>Code Init — Learn. Build. Deploy. Innovate.</span><a href="../../">Return to main site</a></div></footer>
+  </div>
+  <script type="module" src="../../dashboard/dashboard.js"></script>
+  <script type="module" src="../../dashboard/avatar-nav.js"></script>
+  <script type="module" src="./apis.js"></script>
+</body>
+</html>

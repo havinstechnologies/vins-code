@@ -1,0 +1,1107 @@
+{
+ "source": "https://github.com/open-free-llm-api/awesome-freellm-apis",
+ "updated": "2026-10-09",
+ "providers": [
+  {
+   "id": "nvidia-nim",
+   "name": "NVIDIA NIM",
+   "tier": "permanent",
+   "freeModels": 132,
+   "card": "Phone verification",
+   "maxContext": "1M",
+   "modalities": [
+    "audio",
+    "embedding",
+    "image",
+    "pdf",
+    "reasoning",
+    "rerank",
+    "text",
+    "video",
+    "vision"
+   ],
+   "keyUrl": "https://build.nvidia.com/settings/api-keys",
+   "models": [
+    {
+     "id": "z-ai/glm-5.3-flash",
+     "name": "z-ai/glm-5.3-flash",
+     "context": "1M",
+     "rateLimit": "Up to 40 RPM"
+    },
+    {
+     "id": "z-ai/glm-5.2",
+     "name": "z-ai/glm-5.2",
+     "context": "1M",
+     "rateLimit": "Up to 40 RPM"
+    },
+    {
+     "id": "z-ai/glm-5.1",
+     "name": "z-ai/glm-5.1",
+     "context": "202K",
+     "rateLimit": "Up to 40 RPM"
+    }
+   ],
+   "baseUrl": "https://integrate.api.nvidia.com/v1",
+   "secret": "NVIDIA_NIM_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "modelscope",
+   "name": "ModelScope",
+   "tier": "permanent",
+   "freeModels": 61,
+   "card": "Registration",
+   "maxContext": "1M",
+   "modalities": [
+    "audio",
+    "image",
+    "reasoning",
+    "text",
+    "video",
+    "vision"
+   ],
+   "keyUrl": "https://modelscope.cn/my/myaccesstoken",
+   "models": [
+    {
+     "id": "MiniMax/MiniMax-M2.5",
+     "name": "MiniMax-M2.5-highspeed",
+     "context": "204K",
+     "rateLimit": "See provider"
+    },
+    {
+     "id": "qwen-qwen3-5-35b-a3b",
+     "name": "Qwen/Qwen3.5-35B-A3B",
+     "context": "256K",
+     "rateLimit": "2,000 RPD total; <=500 .."
+    },
+    {
+     "id": "qwen-qwen3-5-27b",
+     "name": "Qwen/Qwen3.5-27B",
+     "context": "256K",
+     "rateLimit": "2,000 RPD total; <=500 .."
+    }
+   ],
+   "baseUrl": "https://api-inference.modelscope.cn/v1",
+   "secret": "MODELSCOPE_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "cloudflare-workers-ai",
+   "name": "Cloudflare Workers AI",
+   "tier": "permanent",
+   "freeModels": 40,
+   "card": "No",
+   "maxContext": "262K",
+   "modalities": [
+    "code",
+    "image",
+    "reasoning",
+    "text",
+    "video"
+   ],
+   "keyUrl": "https://dash.cloudflare.com/profile/api-tokens",
+   "models": [
+    {
+     "id": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+     "name": "Llama 3.3 70B (fast)",
+     "context": "24K",
+     "rateLimit": "Free on Code Init"
+    },
+    {
+     "id": "@cf/openai/gpt-oss-120b",
+     "name": "GPT-OSS 120B",
+     "context": "128K",
+     "rateLimit": "Free on Code Init"
+    },
+    {
+     "id": "@cf/openai/gpt-oss-20b",
+     "name": "GPT-OSS 20B",
+     "context": "128K",
+     "rateLimit": "Free on Code Init"
+    },
+    {
+     "id": "@cf/meta/llama-4-scout-17b-16e-instruct",
+     "name": "Llama 4 Scout 17B",
+     "context": "131K",
+     "rateLimit": "Free on Code Init"
+    },
+    {
+     "id": "@cf/qwen/qwen3-30b-a3b-fp8",
+     "name": "Qwen3 30B",
+     "context": "32K",
+     "rateLimit": "Free on Code Init"
+    },
+    {
+     "id": "@cf/mistralai/mistral-small-3.1-24b-instruct",
+     "name": "Mistral Small 3.1 24B",
+     "context": "128K",
+     "rateLimit": "Free on Code Init"
+    },
+    {
+     "id": "@cf/deepseek-ai/deepseek-r1-distill-qwen-32b",
+     "name": "DeepSeek R1 Distill 32B",
+     "context": "80K",
+     "rateLimit": "Free on Code Init"
+    },
+    {
+     "id": "@cf/meta/llama-3.1-8b-instruct-fast",
+     "name": "Llama 3.1 8B (fast)",
+     "context": "128K",
+     "rateLimit": "Free on Code Init"
+    },
+    {
+     "id": "@cf/mistral/mistral-7b-instruct-v0.1",
+     "name": "Mistral 7B",
+     "context": "32K",
+     "rateLimit": "Free on Code Init"
+    }
+   ],
+   "baseUrl": "workers-ai://binding",
+   "secret": "CLOUDFLARE_WORKERS_AI_API_KEY",
+   "keyless": true,
+   "binding": true,
+   "note": "Runs on Code Init's Cloudflare account \u2014 no key needed."
+  },
+  {
+   "id": "opencode-zen",
+   "name": "OpenCode Zen",
+   "tier": "permanent",
+   "freeModels": 34,
+   "card": "Registration",
+   "maxContext": "1M",
+   "modalities": [
+    "audio",
+    "reasoning",
+    "vision"
+   ],
+   "keyUrl": "https://opencode.ai/auth",
+   "models": [
+    {
+     "id": "big-pickle",
+     "name": "big-pickle",
+     "context": "0",
+     "rateLimit": ""
+    },
+    {
+     "id": "deepseek-v4-flash-free",
+     "name": "DeepSeek V4 Flash",
+     "context": "1M",
+     "rateLimit": ""
+    },
+    {
+     "id": "mimo-v2.5-free",
+     "name": "MiMo-V2.5",
+     "context": "1M",
+     "rateLimit": ""
+    }
+   ],
+   "baseUrl": "https://opencode.ai/zen/v1",
+   "secret": "OPENCODE_ZEN_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "llm7-io",
+   "name": "LLM7.io",
+   "tier": "permanent",
+   "freeModels": 24,
+   "card": "No",
+   "maxContext": "1M",
+   "modalities": [
+    "audio",
+    "code",
+    "image",
+    "pdf",
+    "reasoning",
+    "text",
+    "video",
+    "vision"
+   ],
+   "keyUrl": "https://token.llm7.io",
+   "models": [
+    {
+     "id": "DeepSeek-V4-Flash-0731",
+     "name": "DeepSeek V4 Flash",
+     "context": "128K",
+     "rateLimit": "No key needed"
+    },
+    {
+     "id": "codestral-latest",
+     "name": "Codestral",
+     "context": "256K",
+     "rateLimit": "No key needed"
+    },
+    {
+     "id": "gemma4:31b",
+     "name": "Gemma 4 31B",
+     "context": "128K",
+     "rateLimit": "No key needed"
+    },
+    {
+     "id": "gpt-oss-20b",
+     "name": "gpt-oss:20b",
+     "context": "128K",
+     "rateLimit": "60 RPM, 250 req/hr (fre.."
+    },
+    {
+     "id": "mistral-Nemo-Instruct-2407",
+     "name": "mistral-Nemo-Instruct-2407",
+     "context": "128K",
+     "rateLimit": "60 RPM, 250 req/hr (fre.."
+    },
+    {
+     "id": "minimax-m2.7",
+     "name": "minimax-m2.7",
+     "context": "180K",
+     "rateLimit": "60 RPM, 250 req/hr (fre.."
+    }
+   ],
+   "baseUrl": "https://api.llm7.io/v1",
+   "secret": "LLM7_IO_API_KEY",
+   "keyless": false,
+   "note": "Free token at token.llm7.io \u2014 blocks keyless requests from cloud servers."
+  },
+  {
+   "id": "kilo-code",
+   "name": "Kilo Code",
+   "tier": "permanent",
+   "freeModels": 22,
+   "card": "No",
+   "maxContext": "1M",
+   "modalities": [
+    "audio",
+    "code",
+    "image",
+    "reasoning",
+    "text",
+    "video"
+   ],
+   "keyUrl": "https://app.kilo.ai/profile",
+   "models": [
+    {
+     "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+     "name": "nvidia/nemotron-3-ultra-550b-a55b:free",
+     "context": "1M",
+     "rateLimit": "200 req/hr"
+    },
+    {
+     "id": "stepfun/step-3.7-flash",
+     "name": "stepfun/step-3.7-flash:free",
+     "context": "262K",
+     "rateLimit": "200 req/hr"
+    },
+    {
+     "id": "nvidia/nemotron-3-super-120b-a12b:free",
+     "name": "nvidia/nemotron-3-super-120b-a12b:free",
+     "context": "262K",
+     "rateLimit": "200 req/hr"
+    }
+   ],
+   "baseUrl": "https://api.kilo.ai/api/gateway",
+   "secret": "KILO_CODE_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "google-gemini",
+   "name": "Google Gemini",
+   "tier": "permanent",
+   "freeModels": 19,
+   "card": "No",
+   "maxContext": "1M",
+   "modalities": [
+    "audio",
+    "image",
+    "pdf",
+    "reasoning",
+    "text",
+    "video",
+    "vision"
+   ],
+   "keyUrl": "https://aistudio.google.com/app/apikey",
+   "models": [
+    {
+     "id": "gemini-3.8-flash",
+     "name": "Gemini 3.8 Flash",
+     "context": "1M",
+     "rateLimit": "\u2014"
+    },
+    {
+     "id": "gemini-3.7-flash",
+     "name": "Gemini 3.7 Flash",
+     "context": "1M",
+     "rateLimit": "\u2014"
+    },
+    {
+     "id": "gemini-3.6-flash",
+     "name": "Gemini 3.6 Flash",
+     "context": "1M",
+     "rateLimit": "15 RPM, 1,500 RPD"
+    }
+   ],
+   "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
+   "secret": "GOOGLE_GEMINI_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "ollama-cloud",
+   "name": "Ollama Cloud",
+   "tier": "permanent",
+   "freeModels": 17,
+   "card": "Registration",
+   "maxContext": "1M",
+   "modalities": [
+    "code",
+    "image",
+    "reasoning",
+    "text",
+    "video",
+    "vision"
+   ],
+   "keyUrl": "https://ollama.com/settings/keys",
+   "models": [
+    {
+     "id": "deepseek-v4-pro",
+     "name": "deepseek-v4-pro",
+     "context": "1M",
+     "rateLimit": "Session/weekly limits (.."
+    },
+    {
+     "id": "deepseek-v4-flash",
+     "name": "deepseek-v4-flash",
+     "context": "1M",
+     "rateLimit": "Session/weekly limits (.."
+    },
+    {
+     "id": "minimax-m3",
+     "name": "minimax-m3",
+     "context": "512K",
+     "rateLimit": "Session/weekly limits (.."
+    }
+   ],
+   "baseUrl": "https://ollama.com/v1",
+   "secret": "OLLAMA_CLOUD_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "mistral-ai",
+   "name": "Mistral AI",
+   "tier": "permanent",
+   "freeModels": 15,
+   "card": "No",
+   "maxContext": "256K",
+   "modalities": [
+    "code",
+    "image",
+    "text"
+   ],
+   "keyUrl": "https://console.mistral.ai/api-keys",
+   "models": [
+    {
+     "id": "open-mistral-7b",
+     "name": "Mistral 7B",
+     "context": "32K",
+     "rateLimit": "See provider"
+    },
+    {
+     "id": "open-mixtral-8x7b",
+     "name": "Mixtral 8x7B",
+     "context": "32K",
+     "rateLimit": "See provider"
+    },
+    {
+     "id": "mistral-medium-3-5-128b",
+     "name": "Mistral Medium 3.5 (128B)",
+     "context": "256K",
+     "rateLimit": "~1 RPS, 500K TPM"
+    }
+   ],
+   "baseUrl": "https://api.mistral.ai/v1",
+   "secret": "MISTRAL_AI_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "ovhcloud-ai-endpoints",
+   "name": "OVHcloud AI Endpoints",
+   "tier": "permanent",
+   "freeModels": 15,
+   "card": "Registration",
+   "maxContext": "262K",
+   "modalities": [
+    "audio",
+    "code",
+    "image",
+    "reasoning",
+    "text",
+    "video"
+   ],
+   "keyUrl": "https://www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/",
+   "models": [
+    {
+     "id": "qwen3.5-397b-a17b",
+     "name": "Qwen3.5-397B-A17B",
+     "context": "262K",
+     "rateLimit": "2 RPM (anonymous)"
+    },
+    {
+     "id": "meta-llama-3_3-70b-instruct",
+     "name": "Meta-Llama-3_3-70B-Instruct",
+     "context": "131K",
+     "rateLimit": "2 RPM (anonymous)"
+    },
+    {
+     "id": "qwen3.8-27b",
+     "name": "Qwen3.8-27B",
+     "context": "262K",
+     "rateLimit": "2 RPM (anonymous)"
+    }
+   ],
+   "baseUrl": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
+   "secret": "OVHCLOUD_AI_ENDPOINTS_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "groq",
+   "name": "Groq",
+   "tier": "permanent",
+   "freeModels": 12,
+   "card": "No",
+   "maxContext": "262K",
+   "modalities": [
+    "image",
+    "reasoning",
+    "text"
+   ],
+   "keyUrl": "https://console.groq.com/keys",
+   "models": [
+    {
+     "id": "moonshotai/kimi-k2-instruct",
+     "name": "Moonshot Kimi K2",
+     "context": "131K",
+     "rateLimit": "See provider"
+    },
+    {
+     "id": "moonshotai/kimi-k2-instruct-0905",
+     "name": "Moonshot Kimi K2 0905",
+     "context": "131K",
+     "rateLimit": "See provider"
+    },
+    {
+     "id": "groq/compound",
+     "name": "groq/compound",
+     "context": "131K",
+     "rateLimit": "30 RPM, 250 RPD"
+    }
+   ],
+   "baseUrl": "https://api.groq.com/openai/v1",
+   "secret": "GROQ_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "cohere",
+   "name": "Cohere",
+   "tier": "permanent",
+   "freeModels": 12,
+   "card": "No",
+   "maxContext": "256K",
+   "modalities": [
+    "image",
+    "text"
+   ],
+   "keyUrl": "https://dashboard.cohere.com/api-keys",
+   "models": [
+    {
+     "id": "command-a-218b",
+     "name": "Command A+ (218B)",
+     "context": "128K",
+     "rateLimit": "20 RPM"
+    },
+    {
+     "id": "command-a-111b",
+     "name": "Command A (111B)",
+     "context": "256K",
+     "rateLimit": "20 RPM"
+    },
+    {
+     "id": "command-r",
+     "name": "Command R+",
+     "context": "128K",
+     "rateLimit": "20 RPM"
+    }
+   ],
+   "baseUrl": "https://api.cohere.com/compatibility/v1",
+   "secret": "COHERE_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "aion-labs",
+   "name": "Aion Labs",
+   "tier": "permanent",
+   "freeModels": 11,
+   "card": "Registration",
+   "maxContext": "131K",
+   "modalities": [
+    "text"
+   ],
+   "keyUrl": "https://www.aionlabs.ai/app/api-keys/",
+   "models": [
+    {
+     "id": "aion-labs-aion-2-0",
+     "name": "aion-labs/aion-2.0",
+     "context": "128K",
+     "rateLimit": "15 RPM, 20K TPD"
+    },
+    {
+     "id": "aion-labs-aion-rp-llama-3-1-8b",
+     "name": "aion-labs/aion-rp-llama-3.1-8b",
+     "context": "32K",
+     "rateLimit": "15 RPM, 20K TPD"
+    },
+    {
+     "id": "aion-labs-aion-3-0",
+     "name": "aion-labs/aion-3.0",
+     "context": "128K",
+     "rateLimit": "15 RPM, 20K TPD"
+    }
+   ],
+   "baseUrl": "https://api.aionlabs.ai/v1",
+   "secret": "AION_LABS_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "hugging-face",
+   "name": "Hugging Face",
+   "tier": "permanent",
+   "freeModels": 9,
+   "card": "No",
+   "maxContext": "131K",
+   "modalities": [
+    "code",
+    "image",
+    "text"
+   ],
+   "keyUrl": "https://huggingface.co/settings/tokens",
+   "models": [
+    {
+     "id": "meta-llama-3-1-8b-instruct",
+     "name": "Meta-Llama-3.1-8B-Instruct",
+     "context": "128K",
+     "rateLimit": "Credit-metered"
+    },
+    {
+     "id": "google/gemma-3-4b-it",
+     "name": "gemma-3-4b-it",
+     "context": "131K",
+     "rateLimit": "Credit-metered"
+    },
+    {
+     "id": "phi-4",
+     "name": "phi-4",
+     "context": "16K",
+     "rateLimit": "Credit-metered"
+    }
+   ],
+   "baseUrl": "https://router.huggingface.co/v1",
+   "secret": "HUGGING_FACE_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "z-ai-zhipu-ai",
+   "name": "Z AI (Zhipu AI)",
+   "tier": "permanent",
+   "freeModels": 8,
+   "card": "No",
+   "maxContext": "200K",
+   "modalities": [
+    "image",
+    "reasoning",
+    "text",
+    "video"
+   ],
+   "keyUrl": "https://open.bigmodel.cn/usercenter/apikeys",
+   "models": [
+    {
+     "id": "glm-4.7-flash",
+     "name": "GLM-4.7-Flash",
+     "context": "200K",
+     "rateLimit": "1 concurrent request"
+    },
+    {
+     "id": "glm-4-5-flash-retirement-announced",
+     "name": "GLM-4.5-Flash (retirement announced)",
+     "context": "128K",
+     "rateLimit": "1 concurrent request"
+    },
+    {
+     "id": "glm-4.6v-flash",
+     "name": "GLM-4.6V-Flash",
+     "context": "128K",
+     "rateLimit": "1 concurrent request"
+    }
+   ],
+   "baseUrl": "https://open.bigmodel.cn/api/paas/v4",
+   "secret": "Z_AI_ZHIPU_AI_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "cerebras",
+   "name": "Cerebras",
+   "tier": "permanent",
+   "freeModels": 6,
+   "card": "No",
+   "maxContext": "131K",
+   "modalities": [
+    "reasoning",
+    "text"
+   ],
+   "keyUrl": "https://cloud.cerebras.ai/",
+   "models": [
+    {
+     "id": "llama3.1-70b",
+     "name": "Llama 3.1 70B",
+     "context": "131K",
+     "rateLimit": "See provider"
+    },
+    {
+     "id": "zai-glm-4-7-deprecated-aug-2026",
+     "name": "zai-glm-4.7 (deprecated Aug 2026)",
+     "context": "131K",
+     "rateLimit": "5 RPM, 30K TPM, 1M TPD"
+    },
+    {
+     "id": "zai-glm-4.7",
+     "name": "zai-glm-4.7",
+     "context": "128K",
+     "rateLimit": "10 RPM, 100 RPD, 1M TPD"
+    }
+   ],
+   "baseUrl": "https://api.cerebras.ai/v1",
+   "secret": "CEREBRAS_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "agnes-ai",
+   "name": "Agnes AI",
+   "tier": "permanent",
+   "freeModels": 5,
+   "card": "Registration",
+   "maxContext": "256K",
+   "modalities": [
+    "image",
+    "reasoning",
+    "text",
+    "video",
+    "vision"
+   ],
+   "keyUrl": "https://platform.agnes-ai.com/settings/apiKeys",
+   "models": [
+    {
+     "id": "agnes-1.5-flash",
+     "name": "agnes-1.5-flash",
+     "context": "256K",
+     "rateLimit": "30 RPM"
+    },
+    {
+     "id": "agnes-2.0-flash",
+     "name": "agnes-2.0-flash",
+     "context": "256K",
+     "rateLimit": "30 RPM"
+    },
+    {
+     "id": "agnes-image-2.0-flash",
+     "name": "agnes-image-2.0-flash",
+     "context": "4K",
+     "rateLimit": "30 RPM (1K)"
+    }
+   ],
+   "baseUrl": "https://apihub.agnes-ai.com/v1",
+   "secret": "AGNES_AI_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "alibaba-cloud-model-studio",
+   "name": "Alibaba Cloud Model Studio",
+   "tier": "permanent",
+   "freeModels": 5,
+   "card": "Registration",
+   "maxContext": "1M",
+   "modalities": [
+    "code",
+    "image",
+    "text"
+   ],
+   "keyUrl": "https://bailian.console.alibabacloud.com/?apiKey=1",
+   "models": [
+    {
+     "id": "qwen3-max",
+     "name": "Qwen3-Max",
+     "context": "128K",
+     "rateLimit": "Tiered by region"
+    },
+    {
+     "id": "qwen3-plus",
+     "name": "Qwen3-Plus",
+     "context": "1M",
+     "rateLimit": "Tiered by region"
+    },
+    {
+     "id": "qwen3-vl-plus",
+     "name": "Qwen3-VL-Plus",
+     "context": "128K",
+     "rateLimit": "Tiered by region"
+    }
+   ],
+   "baseUrl": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+   "secret": "ALIBABA_CLOUD_MODEL_STUDIO_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "sambanova",
+   "name": "SambaNova",
+   "tier": "permanent",
+   "freeModels": 4,
+   "card": "Registration",
+   "maxContext": "128K",
+   "modalities": [
+    "image",
+    "reasoning",
+    "text"
+   ],
+   "keyUrl": "https://cloud.sambanova.ai/apis",
+   "models": [
+    {
+     "id": "deepseek-v3-1",
+     "name": "DeepSeek-V3.1",
+     "context": "128K",
+     "rateLimit": "20 RPM, 20 RPD, 200K TPD"
+    },
+    {
+     "id": "deepseek-v3-2-preview",
+     "name": "DeepSeek-V3.2 (Preview)",
+     "context": "128K",
+     "rateLimit": "20 RPM, 20 RPD, 200K TPD"
+    },
+    {
+     "id": "minimax-m2-7",
+     "name": "MiniMax-M2.7",
+     "context": "128K",
+     "rateLimit": "20 RPM, 20 RPD, 200K TPD"
+    }
+   ],
+   "baseUrl": "https://api.sambanova.ai/v1",
+   "secret": "SAMBANOVA_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "siliconflow",
+   "name": "SiliconFlow",
+   "tier": "permanent",
+   "freeModels": 3,
+   "card": "Registration",
+   "maxContext": "131K",
+   "modalities": [
+    "text"
+   ],
+   "keyUrl": "https://cloud.siliconflow.cn/account/ak",
+   "models": [
+    {
+     "id": "abbreviation",
+     "name": "Abbreviation",
+     "context": "131K",
+     "rateLimit": "See provider"
+    },
+    {
+     "id": "deepseek-ai-deepseek-r1-distill-qwen-7b",
+     "name": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+     "context": "131K",
+     "rateLimit": "30 RPM, 60K TPM"
+    },
+    {
+     "id": "deepseek-ai-deepseek-ocr",
+     "name": "deepseek-ai/DeepSeek-OCR",
+     "context": "131K",
+     "rateLimit": "30 RPM, 60K TPM"
+    }
+   ],
+   "baseUrl": "https://api.siliconflow.cn/v1",
+   "secret": "SILICONFLOW_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "xai",
+   "name": "xAI",
+   "tier": "permanent",
+   "freeModels": 3,
+   "card": "Registration",
+   "maxContext": "2M",
+   "modalities": [
+    "text"
+   ],
+   "keyUrl": "https://console.x.ai",
+   "models": [
+    {
+     "id": "grok-4-3",
+     "name": "grok-4.3",
+     "context": "1M",
+     "rateLimit": "Credit-based"
+    },
+    {
+     "id": "grok-4-1-fast",
+     "name": "grok-4.1-fast",
+     "context": "2M",
+     "rateLimit": "Credit-based"
+    },
+    {
+     "id": "grok-3-mini",
+     "name": "grok-3-mini",
+     "context": "131K",
+     "rateLimit": "Credit-based"
+    }
+   ],
+   "baseUrl": "https://api.x.ai/v1",
+   "secret": "XAI_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "chutes-ai",
+   "name": "Chutes.ai",
+   "tier": "permanent",
+   "freeModels": 2,
+   "card": "Registration",
+   "maxContext": "131K",
+   "modalities": [
+    "reasoning",
+    "text"
+   ],
+   "keyUrl": "https://chutes.ai/",
+   "models": [
+    {
+     "id": "deepseek-ai/DeepSeek-R1",
+     "name": "DeepSeek-R1",
+     "context": "131K",
+     "rateLimit": "Community-powered, no h.."
+    },
+    {
+     "id": "meta-llama/Meta-Llama-3.1-70B-Instruct",
+     "name": "Llama 3.1 70B",
+     "context": "131K",
+     "rateLimit": "Community-powered, no h.."
+    }
+   ],
+   "baseUrl": "https://api.chutes.ai/v1",
+   "secret": "CHUTES_AI_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "glhf-chat",
+   "name": "Glhf.chat",
+   "tier": "permanent",
+   "freeModels": 2,
+   "card": "Registration",
+   "maxContext": "131K",
+   "modalities": [
+    "text"
+   ],
+   "keyUrl": "https://glhf.chat/",
+   "models": [
+    {
+     "id": "meta-llama/Meta-Llama-3.1-70B-Instruct",
+     "name": "Llama 3.1 70B",
+     "context": "131K",
+     "rateLimit": "Unlimited for free models"
+    },
+    {
+     "id": "mistralai/Mixtral-8x7B-Instruct-v0.1",
+     "name": "Mixtral 8x7B",
+     "context": "32K",
+     "rateLimit": "Unlimited for free models"
+    }
+   ],
+   "baseUrl": "https://glhf.chat/api/openai/v1",
+   "secret": "GLHF_CHAT_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "grok-xai",
+   "name": "Grok (xAI)",
+   "tier": "permanent",
+   "freeModels": 2,
+   "card": "Registration",
+   "maxContext": "131K",
+   "modalities": [
+    "text"
+   ],
+   "keyUrl": "https://console.x.ai/",
+   "models": [
+    {
+     "id": "grok-2",
+     "name": "Grok-2",
+     "context": "131K",
+     "rateLimit": "$25/month free credits,.."
+    },
+    {
+     "id": "grok-2-mini",
+     "name": "Grok-2 Mini",
+     "context": "131K",
+     "rateLimit": "$25/month free credits,.."
+    }
+   ],
+   "baseUrl": "https://api.x.ai/v1",
+   "secret": "GROK_XAI_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "ai21-labs",
+   "name": "AI21 Labs",
+   "tier": "permanent",
+   "freeModels": 2,
+   "card": "Registration",
+   "maxContext": "256K",
+   "modalities": [
+    "text"
+   ],
+   "keyUrl": "https://studio.ai21.com/account/api-key",
+   "models": [
+    {
+     "id": "jamba-large-1-7",
+     "name": "Jamba Large 1.7",
+     "context": "256K",
+     "rateLimit": "200 RPM, 10 RPS"
+    },
+    {
+     "id": "jamba-mini-2",
+     "name": "Jamba Mini 2",
+     "context": "256K",
+     "rateLimit": "200 RPM, 10 RPS"
+    }
+   ],
+   "baseUrl": "https://api.ai21.com/studio/v1",
+   "secret": "AI21_LABS_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "deepseek",
+   "name": "DeepSeek",
+   "tier": "permanent",
+   "freeModels": 2,
+   "card": "Registration",
+   "maxContext": "128K",
+   "modalities": [
+    "text"
+   ],
+   "keyUrl": "https://platform.deepseek.com/api_keys",
+   "models": [
+    {
+     "id": "deepseek-chat-v3-2",
+     "name": "deepseek-chat (V3.2)",
+     "context": "128K",
+     "rateLimit": "Dynamic"
+    },
+    {
+     "id": "deepseek-reasoner-r1",
+     "name": "deepseek-reasoner (R1)",
+     "context": "128K",
+     "rateLimit": "Dynamic"
+    }
+   ],
+   "baseUrl": "https://api.deepseek.com/v1",
+   "secret": "DEEPSEEK_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "nscale",
+   "name": "Nscale",
+   "tier": "permanent",
+   "freeModels": 2,
+   "card": "Registration",
+   "maxContext": "128K",
+   "modalities": [
+    "text"
+   ],
+   "keyUrl": "https://console.nscale.com/",
+   "models": [
+    {
+     "id": "llama-3-3-70b-instruct",
+     "name": "Llama-3.3-70B-Instruct",
+     "context": "128K",
+     "rateLimit": "Fair-use"
+    },
+    {
+     "id": "deepseek-r1-distill-llama-70b",
+     "name": "DeepSeek-R1-Distill-Llama-70B",
+     "context": "128K",
+     "rateLimit": "Fair-use"
+    }
+   ],
+   "baseUrl": "https://inference.api.nscale.com/v1",
+   "secret": "NSCALE_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "nebius",
+   "name": "Nebius",
+   "tier": "permanent",
+   "freeModels": 1,
+   "card": "Registration",
+   "maxContext": "128K",
+   "modalities": [
+    "text"
+   ],
+   "keyUrl": "https://studio.nebius.com/settings/api-keys",
+   "models": [
+    {
+     "id": "qwen3-235b-a22b",
+     "name": "Qwen3-235B-A22B",
+     "context": "128K",
+     "rateLimit": "Tier-based"
+    }
+   ],
+   "baseUrl": "https://api.studio.nebius.com/v1",
+   "secret": "NEBIUS_API_KEY",
+   "keyless": false
+  },
+  {
+   "id": "openrouter",
+   "name": "OpenRouter",
+   "tier": "renewable",
+   "freeModels": 31,
+   "card": "Registration",
+   "credit": "Free tier + $10 topup \u2192 1K RPD",
+   "maxContext": "1M",
+   "modalities": [
+    "audio",
+    "code",
+    "decisions",
+    "embeddings",
+    "image",
+    "reasoning",
+    "rerank",
+    "speech",
+    "text",
+    "video"
+   ],
+   "keyUrl": "https://openrouter.ai/workspaces/default/keys",
+   "models": [
+    {
+     "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+     "name": "NVIDIA: Nemotron 3 Ultra (free)",
+     "context": "1M",
+     "rateLimit": "See provider"
+    },
+    {
+     "id": "poolside/laguna-s-2.1:free",
+     "name": "Poolside: Laguna S 2.1 (free)",
+     "context": "262K",
+     "rateLimit": "See provider"
+    },
+    {
+     "id": "nvidia/nemotron-3.5-lightning:free",
+     "name": "NVIDIA: Nemotron 3.5 Lightning (free)",
+     "context": "1M",
+     "rateLimit": "See provider"
+    }
+   ],
+   "baseUrl": "https://openrouter.ai/api/v1",
+   "secret": "OPENROUTER_API_KEY",
+   "keyless": false
+  }
+ ]
+}
