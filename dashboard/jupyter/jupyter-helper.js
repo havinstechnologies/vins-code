@@ -1,9 +1,8 @@
-// Jupyter notebook AI helper. Uses Code Init's authenticated Cloudflare Workers AI and Gemini
-// Workers; provider keys stay server-side and the browser only sends the user's Firebase ID token.
+// Jupyter notebook AI helper. Uses Code Init's authenticated Gemini Worker; the provider key
+// stays server-side and the browser only sends the user's Firebase ID token.
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 
-const CLOUDFLARE_API = "https://freellm-codeinti.cloudgcp08.workers.dev";
 const GEMINI_API = "https://codeinit-genai.cloudgcp08.workers.dev";
 const SYSTEM_BASE = "You are Code Init's Jupyter notebook helper. Help with Python, data science, notebook errors, outputs, and clear learning explanations. Be concise and practical. Never claim you ran code or saw notebook content that the user did not provide.";
 const STORE = "ci-jupyter-helper-model";
@@ -13,10 +12,6 @@ const MAX_HISTORY = 16;
 const MAX_MESSAGE_CHARS = 7800;
 const MAX_TOTAL_CHARS = 55000;
 const MODEL_LABELS = {
-  "@cf/meta/llama-3.3-70b-instruct-fp8-fast": "Llama 3.3 70B (Cloudflare)",
-  "@cf/openai/gpt-oss-120b": "GPT-OSS 120B (Cloudflare)",
-  "@cf/openai/gpt-oss-20b": "GPT-OSS 20B (Cloudflare)",
-  "@cf/qwen/qwen3-30b-a3b-fp8": "Qwen3 30B (Cloudflare)",
   "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
   "gemini-3.7-flash": "Gemini 3.7 Flash",
   "gemini-3.6-flash": "Gemini 3.6 Flash",
@@ -37,7 +32,7 @@ const WATCH_DEBOUNCE_MS = 400;
 const $ = (id) => document.getElementById(id);
 const els = {
   panel: $("jh-panel"), toggle: $("jh-toggle"), close: $("jh-close"), status: $("jh-status"),
-  provider: $("jh-provider"), model: $("jh-model"), log: $("jh-log"), empty: $("jh-empty"),
+  model: $("jh-model"), log: $("jh-log"), empty: $("jh-empty"),
   form: $("jh-form"), prompt: $("jh-prompt"), send: $("jh-send"), selection: $("jh-selection"),
   clear: $("jh-clear"), frame: $("lab-frame"),
   alert: $("jh-alert"), alertText: $("jh-alert-text"), alertAsk: $("jh-alert-ask"), connect: $("jh-connect"),
@@ -46,10 +41,7 @@ const els = {
 let user = null;
 let busy = false;
 let history = [];
-const backends = {
-  cloudflare: { available: false, models: [], left: null, limit: null },
-  gemini: { available: false, models: [], left: null, limit: null },
-};
+const gemini = { available: false, models: [], left: null, limit: null };
 
 function setStatus(text, state = "") {
   els.status.textContent = text;
@@ -225,10 +217,6 @@ function addSelection() {
   return true;
 }
 
-function availableBackend() {
-  return backends[els.provider.value];
-}
-
 // Attach the notebook context to the newest question only, inside the Worker's size limits.
 // Older turns stay context-free so a stale error can't confuse the next answer.
 export function withContext(turns, block) {
@@ -312,9 +300,8 @@ export function notebookContext(doc) {
 }
 
 function refreshModels(preferred = "") {
-  const backend = availableBackend();
   els.model.replaceChildren();
-  for (const id of backend?.models || []) {
+  for (const id of gemini.models) {
     const option = document.createElement("option");
     option.value = id;
     option.textContent = MODEL_LABELS[id] || id;
@@ -323,19 +310,18 @@ function refreshModels(preferred = "") {
   const saved = preferred || localStorage.getItem(STORE) || "";
   const options = [...els.model.options].map((option) => option.value);
   els.model.value = options.includes(saved) ? saved : options[0] || "";
-  els.model.disabled = !backend?.available || !options.length || busy;
-  els.send.disabled = !user || !backend?.available || !els.model.value || busy;
+  els.model.disabled = !gemini.available || !options.length || busy;
+  els.send.disabled = !user || !gemini.available || !els.model.value || busy;
   showQuota();
 }
 
 function showQuota() {
-  const backend = availableBackend();
-  if (!backend?.available) {
-    setStatus(`${els.provider.selectedOptions[0]?.textContent || "This backend"} is not available.`, "error");
+  if (!gemini.available) {
+    setStatus("Gemini is not available right now.", "error");
     return;
   }
-  const quota = typeof backend.left === "number" ? ` · ${backend.left}${backend.limit ? `/${backend.limit}` : ""} requests left` : "";
-  setStatus(`${els.provider.value === "gemini" ? "Gemini" : "Cloudflare AI"} ready${quota}`, "ready");
+  const quota = typeof gemini.left === "number" ? ` · ${gemini.left}${gemini.limit ? `/${gemini.limit}` : ""} requests left` : "";
+  setStatus(`Gemini ready${quota}`, "ready");
 }
 
 async function authedJson(url, options = {}) {
@@ -354,60 +340,18 @@ async function authedJson(url, options = {}) {
   return data;
 }
 
-async function loadBackends() {
+async function loadModels() {
   setStatus("Connecting to AI…");
-  const [cloudResult, geminiResult] = await Promise.allSettled([
-    authedJson(`${CLOUDFLARE_API}/providers`),
-    authedJson(`${GEMINI_API}/models`),
-  ]);
-
-  if (cloudResult.status === "fulfilled") {
-    const data = cloudResult.value;
-    const provider = data.providers?.find((item) => item.id === "cloudflare-workers-ai");
-    backends.cloudflare = {
-      available: Boolean(provider?.enabled),
-      models: (provider?.models || []).map((model) => model.id),
-      left: data.left,
-      limit: data.dailyLimit,
-    };
-  }
-  if (geminiResult.status === "fulfilled") {
-    const provider = geminiResult.value.providers?.gemini;
-    backends.gemini = {
-      available: Boolean(provider?.available),
-      models: provider?.models || [],
-      left: provider?.left,
-      limit: provider?.dailyLimit,
-    };
-  }
-
-  const available = Object.entries(backends).filter(([, value]) => value.available && value.models.length).map(([key]) => key);
-  for (const option of els.provider.options) option.disabled = !backends[option.value].available;
-  if (!available.includes(els.provider.value)) els.provider.value = available[0] || "cloudflare";
-  els.provider.disabled = available.length < 2;
+  const provider = (await authedJson(`${GEMINI_API}/models`)).providers?.gemini;
+  gemini.available = Boolean(provider?.available);
+  gemini.models = provider?.models || [];
+  gemini.left = provider?.left;
+  gemini.limit = provider?.dailyLimit;
   refreshModels();
-  if (!available.length) {
-    setStatus("No AI backend is available right now.", "error");
+  if (!gemini.available || !gemini.models.length) {
+    setStatus("Gemini is not set up yet.", "error");
     els.send.disabled = true;
   }
-}
-
-async function askCloudflare(model, messages) {
-  const data = await authedJson(`${CLOUDFLARE_API}/chat`, {
-    method: "POST",
-    body: JSON.stringify({
-      provider: "cloudflare-workers-ai", model,
-      messages: [{ role: "system", content: SYSTEM }, ...messages],
-      max_tokens: 1024, temperature: 0.2,
-    }),
-  });
-  if (!(data.status >= 200 && data.status < 300)) {
-    throw new Error(data.response?.error?.message || `Cloudflare model error ${data.status || ""}.`.trim());
-  }
-  backends.cloudflare.left = data.left;
-  const text = data.response?.choices?.[0]?.message?.content;
-  if (typeof text !== "string" || !text.trim()) throw new Error("Cloudflare AI returned an empty answer.");
-  return text.trim();
 }
 
 async function askGemini(model, messages) {
@@ -415,13 +359,13 @@ async function askGemini(model, messages) {
     method: "POST",
     body: JSON.stringify({ provider: "gemini", model, system: SYSTEM, messages, maxTokens: 1024, temperature: 0.2 }),
   });
-  backends.gemini.left = data.left;
+  gemini.left = data.left;
   if (typeof data.text !== "string" || !data.text.trim()) throw new Error("Gemini returned an empty answer.");
   return data.text.trim();
 }
 
 async function submitQuestion(text) {
-  if (busy || !text.trim() || !availableBackend()?.available) return;
+  if (busy || !text.trim() || !gemini.available) return;
   const question = redactSecrets(text.trim());
   // The helper reads the notebook itself, so an error never has to be pasted by hand.
   const context = notebookContext(els.frame.contentDocument);
@@ -433,7 +377,6 @@ async function submitQuestion(text) {
   els.prompt.value = "";
   els.prompt.style.height = "";
   busy = true;
-  els.provider.disabled = true;
   els.model.disabled = true;
   els.send.disabled = true;
   setStatus("AI is thinking…");
@@ -442,9 +385,7 @@ async function submitQuestion(text) {
 
   try {
     const model = els.model.value;
-    const answer = els.provider.value === "gemini"
-      ? await askGemini(model, outbound)
-      : await askCloudflare(model, outbound);
+    const answer = await askGemini(model, outbound);
     thinking.remove();
     history.push({ role: "assistant", content: answer });
     history = history.slice(-MAX_HISTORY);
@@ -455,7 +396,6 @@ async function submitQuestion(text) {
     addMessage("error", error.message || "The AI could not answer.");
   } finally {
     busy = false;
-    els.provider.disabled = Object.values(backends).filter((item) => item.available).length < 2;
     refreshModels(els.model.value);
     els.prompt.focus();
   }
@@ -536,7 +476,6 @@ els.alertAsk.addEventListener("click", () => {
 });
 els.toggle.addEventListener("click", () => setOpen(els.panel.hidden));
 els.close.addEventListener("click", () => setOpen(false));
-els.provider.addEventListener("change", () => refreshModels());
 els.model.addEventListener("change", () => { localStorage.setItem(STORE, els.model.value); showQuota(); });
 els.selection.addEventListener("click", addSelection);
 els.clear.addEventListener("click", () => {
@@ -587,6 +526,6 @@ function authInit() {
   onAuthStateChanged(getAuth(app), (nextUser) => {
     if (!nextUser || user?.uid === nextUser.uid) return;
     user = nextUser;
-    loadBackends().catch((error) => setStatus(error.message || "Could not load AI backends.", "error"));
+    loadModels().catch((error) => setStatus(error.message || "Could not load the AI models.", "error"));
   });
 }

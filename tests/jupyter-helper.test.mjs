@@ -1,6 +1,6 @@
 // Tests for dashboard/jupyter/jupyter-helper.js (the Jupyter notebook AI helper).
 // Runs the REAL helper module against mocked Worker endpoints, then validates every
-// outgoing chat payload with the REAL Worker validators (freellm + genai).
+// outgoing chat payload with the REAL Gen AI Worker validator.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -8,7 +8,6 @@ import os from "node:os";
 import { pathToFileURL } from "node:url";
 
 const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
-const { validateChat: validateCloudflare } = await import(path.join(REPO, "workers/freellm/src/index.js"));
 const { validateChat: validateGemini } = await import(path.join(REPO, "workers/genai/src/index.js"));
 
 let passed = 0;
@@ -69,15 +68,7 @@ const make = (id, tag = "div") => { const el = new El(tag); byId.set(id, el); re
 for (const id of ["jh-panel", "jh-toggle", "jh-close", "jh-status", "jh-log", "jh-empty", "jh-prompt", "jh-send", "jh-selection", "jh-clear", "lab-frame", "jh-alert", "jh-alert-text", "jh-alert-ask", "jh-connect"]) make(id);
 globalThis.location = { origin: "https://codeinit.site" };
 make("jh-form", "form");
-const provider = make("jh-provider", "select");
 const model = make("jh-model", "select");
-for (const value of ["cloudflare", "gemini"]) {
-  const option = new El("option");
-  option.value = value;
-  option.textContent = value === "gemini" ? "Google Gemini" : "Cloudflare Workers AI";
-  provider.append(option);
-}
-provider.value = "cloudflare";
 byId.get("jh-panel").hidden = true;
 byId.get("jh-alert").hidden = true;
 const frame = byId.get("lab-frame");
@@ -165,40 +156,28 @@ globalThis.localStorage = {
 globalThis.window = globalThis;
 
 // ---------- mocked Worker endpoints ----------
-const CF = "https://freellm-codeinti.cloudgcp08.workers.dev";
 const GEM = "https://codeinit-genai.cloudgcp08.workers.dev";
 const calls = [];
-let cfReply = null;
+let geminiReply = null;
 
 globalThis.fetch = async (url, init = {}) => {
   const body = init.body ? JSON.parse(init.body) : null;
   calls.push({ url, init, body, auth: init.headers?.Authorization });
   const json = (data, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => data });
 
-  if (url === `${CF}/providers`) {
-    return json({
-      updated: "2026-10-09", dailyLimit: 200, left: 197,
-      providers: [
-        { id: "cloudflare-workers-ai", name: "Cloudflare Workers AI", enabled: true, keyless: true, binding: true, models: [
-          { id: "@cf/meta/llama-3.3-70b-instruct-fp8-fast" }, { id: "@cf/openai/gpt-oss-120b" }] },
-        { id: "google-gemini", name: "Google Gemini", enabled: false, models: [{ id: "gemini-3.5-flash" }] },
-      ],
-      window: { active: false, hours: 4, resetsAt: Date.now() + 3600000 },
-    });
-  }
   if (url === `${GEM}/models`) {
     return json({ providers: {
       gemini: { models: ["gemini-3.5-flash-lite", "gemini-3.7-flash"], default: "gemini-3.5-flash-lite", available: true, dailyLimit: 30, left: 29 },
       groq: { models: [], available: false, dailyLimit: 30, left: 30 },
     } });
   }
-  if (url === `${CF}/chat`) {
-    if (cfReply) return json(cfReply);
-    return json({ provider: "cloudflare-workers-ai", status: 200, ms: 410, left: 196,
-      response: { choices: [{ message: { role: "assistant", content: "Preview the first rows:\n\n```python\nimport pandas as pd\ndf.head()\n```\n" } }] } });
-  }
   if (url === `${GEM}/chat`) {
-    return json({ text: "That KeyError means the column is missing.", left: 28, usage: { input: 20, output: 11 } });
+    if (geminiReply) return json(geminiReply.body, geminiReply.status);
+    const asked = body.messages.at(-1).content;
+    const text = /KeyError/.test(asked)
+      ? "That KeyError means the column is missing."
+      : "Preview the first rows:\n\n```python\nimport pandas as pd\ndf.head()\n```\n";
+    return json({ text, left: 28, usage: { input: 20, output: 11 } });
   }
   throw new Error(`unexpected fetch ${url}`);
 };
@@ -231,29 +210,31 @@ const form = byId.get("jh-form");
 const send = byId.get("jh-send");
 const bubbles = () => log.children.filter((c) => c.dataset.role);
 
-await t("discovers both backends through the existing Workers", async () => {
+await t("discovers the Gemini models through the existing Worker", async () => {
   const urls = calls.map((c) => c.url);
-  assert.ok(urls.includes(`${CF}/providers`), "calls Cloudflare /providers");
   assert.ok(urls.includes(`${GEM}/models`), "calls Gemini /models");
   assert.ok(calls.every((c) => c.auth === "Bearer firebase-id-token"), "every call carries the Firebase token");
 });
 
-await t("lists only Cloudflare Workers AI models for the cloudflare backend", async () => {
-  assert.deepEqual(model.options.map((o) => o.value), ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/openai/gpt-oss-120b"]);
+await t("lists the Gemini models the Worker reports", async () => {
+  assert.deepEqual(model.options.map((o) => o.value), ["gemini-3.5-flash-lite", "gemini-3.7-flash"]);
+  assert.equal(model.value, "gemini-3.5-flash-lite", "first model selected");
   assert.equal(model.disabled, false);
   assert.equal(send.disabled, false);
-  assert.match(status.textContent, /Cloudflare AI ready/);
-  assert.match(status.textContent, /197\/200 requests left/);
+  assert.match(status.textContent, /Gemini ready/);
+  assert.match(status.textContent, /29\/30 requests left/);
 });
 
-await t("sends a Cloudflare payload the real freellm Worker accepts", async () => {
+await t("sends a payload the real Gen AI Worker accepts", async () => {
   prompt.value = "How do I preview a DataFrame?";
   await form.dispatch("submit");
   await settle(); await settle();
-  const sent = calls.filter((c) => c.url === `${CF}/chat`).at(-1).body;
-  assert.equal(validateCloudflare(sent), null, `freellm rejected payload: ${validateCloudflare(sent)}`);
-  assert.equal(sent.provider, "cloudflare-workers-ai");
-  assert.equal(sent.messages[0].role, "system");
+  const sent = calls.filter((c) => c.url === `${GEM}/chat`).at(-1).body;
+  assert.equal(validateGemini(sent), null, `genai rejected payload: ${validateGemini(sent)}`);
+  assert.equal(sent.provider, "gemini");
+  assert.equal(typeof sent.system, "string");
+  assert.ok(!sent.messages.some((m) => m.role === "system"), "genai forbids system role inside messages");
+  assert.equal(sent.messages.at(-1).role, "user");
   const asked = sent.messages.at(-1).content;
   assert.ok(asked.startsWith("How do I preview a DataFrame?"), "question comes first");
   assert.match(asked, /Cell I am editing:/, "the active cell travels with the question");
@@ -263,53 +244,40 @@ await t("sends a Cloudflare payload the real freellm Worker accepts", async () =
   assert.match(last.textContent, /df\.head\(\)/);
 });
 
-await t("sends a Gemini payload the real genai Worker accepts", async () => {
-  provider.value = "gemini";
-  await provider.dispatch("change");
-  assert.deepEqual(model.options.map((o) => o.value), ["gemini-3.5-flash-lite", "gemini-3.7-flash"]);
+await t("answers a follow-up about an error", async () => {
   prompt.value = "Why do I get a KeyError?";
   await form.dispatch("submit");
   await settle(); await settle();
-  const sent = calls.filter((c) => c.url === `${GEM}/chat`).at(-1).body;
-  assert.equal(validateGemini(sent), null, `genai rejected payload: ${validateGemini(sent)}`);
-  assert.equal(sent.provider, "gemini");
-  assert.equal(typeof sent.system, "string");
-  assert.ok(!sent.messages.some((m) => m.role === "system"), "genai forbids system role inside messages");
-  assert.equal(sent.messages.at(-1).role, "user");
   assert.match(bubbles().at(-1).textContent, /KeyError/);
 });
 
-await t("keeps multi-turn history valid for both Workers", async () => {
+await t("keeps multi-turn history valid", async () => {
   prompt.value = "And how do I fix it?";
   await form.dispatch("submit");
   await settle(); await settle();
   const sent = calls.filter((c) => c.url === `${GEM}/chat`).at(-1).body;
   assert.ok(sent.messages.length >= 3, "history is carried across turns");
   assert.equal(validateGemini(sent), null);
-  assert.equal(validateCloudflare({ ...sent, provider: "cloudflare-workers-ai", model: "@cf/openai/gpt-oss-120b" }), null);
 });
 
-await t("surfaces provider errors without losing the conversation", async () => {
-  provider.value = "cloudflare";
-  await provider.dispatch("change");
-  cfReply = { status: 429, ms: 10, response: { error: { message: "Rate limited." } } };
+await t("surfaces Worker errors without losing the conversation", async () => {
+  geminiReply = { status: 429, body: { error: "Gemini's free quota is used up for now." } };
   const before = bubbles().length;
   prompt.value = "Explain broadcasting";
   await form.dispatch("submit");
   await settle(); await settle();
   const last = bubbles().at(-1);
   assert.equal(last.dataset.role, "error");
-  assert.match(last.textContent, /Rate limited/);
+  assert.match(last.textContent, /free quota is used up/);
   assert.equal(bubbles().length, before + 2, "user bubble kept, error bubble added");
   assert.equal(send.disabled, false, "helper recovers after an error");
-  cfReply = null;
+  geminiReply = null;
 });
 
-await t("disables unavailable backends instead of calling them", async () => {
-  const geminiOption = provider.options.find((o) => o.value === "gemini");
-  assert.equal(geminiOption.disabled, false, "Gemini stays enabled while /models reports available");
-  assert.ok(!calls.some((c) => c.url === `${CF}/chat` && c.body.provider === "google-gemini"),
-    "never routes Gemini through the Cloudflare provider id");
+await t("talks to the Gen AI Worker only", async () => {
+  assert.ok(calls.every((c) => c.url.startsWith(GEM)), "no other backend is contacted");
+  assert.ok(calls.every((c) => c.body === null || c.body.provider === "gemini" || c.url.endsWith("/models")),
+    "every chat request names the gemini provider");
 });
 
 await t("extracts fenced code from an answer", async () => {
@@ -437,7 +405,7 @@ await t("sends the error to the AI without the learner pasting it", async () => 
   prompt.value = "what went wrong?";
   await form.dispatch("submit");
   await settle(); await settle();
-  const asked = calls.filter((c) => c.url === `${CF}/chat`).at(-1).body.messages.at(-1).content;
+  const asked = calls.filter((c) => c.url === `${GEM}/chat`).at(-1).body.messages.at(-1).content;
   assert.match(asked, /ZeroDivisionError: division by zero/, "the traceback is attached automatically");
   const note = bubbles().filter((b) => b.dataset.role === "user").at(-1)
     .children.find((c) => c.classList.contains("jh-context-note"));
@@ -461,11 +429,11 @@ await t("flags a new error on the toolbar and offers a one-click fix", async () 
   assert.match(byId.get("jh-alert-text").textContent, /NameError: name 'foo' is not defined/);
   assert.equal(toggle.dataset.alert, "true", "toolbar dot while the panel is closed");
 
-  const before = calls.filter((c) => c.url === `${CF}/chat`).length;
+  const before = calls.filter((c) => c.url === `${GEM}/chat`).length;
   await byId.get("jh-alert-ask").dispatch("click");
   await settle(); await settle();
-  assert.equal(calls.filter((c) => c.url === `${CF}/chat`).length, before + 1, "asking sends one request");
-  const asked = calls.filter((c) => c.url === `${CF}/chat`).at(-1).body.messages.at(-1).content;
+  assert.equal(calls.filter((c) => c.url === `${GEM}/chat`).length, before + 1, "asking sends one request");
+  const asked = calls.filter((c) => c.url === `${GEM}/chat`).at(-1).body.messages.at(-1).content;
   assert.match(asked, /Fix the error in my notebook/);
   assert.match(asked, /NameError: name 'foo' is not defined/);
   assert.equal(alert.hidden, true, "banner clears once asked");
@@ -486,12 +454,10 @@ await t("keeps an oversized error inside the Workers' size limits", async () => 
   prompt.value = "y".repeat(7000);
   await form.dispatch("submit");
   await settle(); await settle();
-  const sent = calls.filter((c) => c.url === `${CF}/chat`).at(-1).body;
+  const sent = calls.filter((c) => c.url === `${GEM}/chat`).at(-1).body;
   const longest = Math.max(...sent.messages.map((m) => m.content.length));
   assert.ok(longest <= 8000, `longest message ${longest} must stay within 8000`);
-  assert.equal(validateCloudflare(sent), null, "freellm still accepts it");
-  const asGemini = { provider: "gemini", model: "gemini-3.5-flash", system: "s", messages: sent.messages.filter((m) => m.role !== "system") };
-  assert.equal(validateGemini(asGemini), null, "genai still accepts it");
+  assert.equal(validateGemini(sent), null, "genai still accepts it");
   outputs.length = 0;
 });
 
@@ -520,7 +486,7 @@ await t("a key in the notebook never reaches the model", async () => {
   prompt.value = 'why does api_key="AIzaSyTYPED99999999" fail?';
   await form.dispatch("submit");
   await settle(); await settle();
-  const asked = calls.filter((c) => c.url === `${CF}/chat`).at(-1).body.messages.at(-1).content;
+  const asked = calls.filter((c) => c.url === `${GEM}/chat`).at(-1).body.messages.at(-1).content;
   assert.ok(!asked.includes("AIzaSyLEAKED0000000"), "the cell's key is masked");
   assert.ok(!asked.includes("AIzaSyTYPED99999999"), "the typed key is masked");
   assert.match(asked, /<hidden>/);
