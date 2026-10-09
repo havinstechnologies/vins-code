@@ -71,7 +71,7 @@ function payload() {
   const messages = [];
   if ($("api-system").value.trim()) messages.push({ role: "system", content: $("api-system").value.trim() });
   messages.push({ role: "user", content: $("api-prompt").value.trim() });
-  return { model: $("api-model").value.trim(), messages, max_tokens: Number($("api-max").value) || 256, temperature: Number($("api-temp").value) };
+  return { model: $("api-model").value.trim(), messages, max_tokens: Number($("api-max").value) || 512, temperature: Number($("api-temp").value) };
 }
 function snippet(kind) {
   const p = current(); if (!p) return "";
