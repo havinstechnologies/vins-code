@@ -1,7 +1,7 @@
 // Shared bits for the Notes page (dashboard/notes/) and the Notes admin panel (dashboard/notes-admin/).
 // Data: Firestore notes/{noteId} (published notes readable by any signed-in user; only admins write).
 // Files: Firebase Storage notes/{noteId}/{file} (readable by signed-in users; only admins write).
-import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
+import { initializeApp, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 
 // Accounts allowed to publish notes. Keep in sync with isNotesAdmin() in firestore.rules and storage.rules —
 // the rules are what actually enforce this; this list only decides whether to show admin UI.
@@ -20,7 +20,13 @@ const firebaseConfig = {
   measurementId: "G-MQR44G1QYQ",
 };
 export function firebaseApp() {
-  try { return getApps().length ? getApp() : initializeApp(firebaseConfig); } catch { return getApp(); }
+  try { return getApp(); } catch { return initializeApp(firebaseConfig); }
+}
+// The admin panel uses its own named Firebase app, so its login session is stored separately
+// from the learner session: signing in or out of the admin panel never affects the learner account.
+const ADMIN_APP = "ci-notes-admin";
+export function adminFirebaseApp() {
+  try { return getApp(ADMIN_APP); } catch { return initializeApp(firebaseConfig, ADMIN_APP); }
 }
 export const DB_NAME = "default";
 

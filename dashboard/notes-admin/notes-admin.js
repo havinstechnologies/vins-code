@@ -1,25 +1,31 @@
 // Notes admin panel: create, edit, publish/unpublish, pin and delete notes, and upload any files.
 // Everything saved here appears live on every learner's Notes page (dashboard/notes/).
 // Security is enforced by firestore.rules / storage.rules (isNotesAdmin); this page only hides the UI.
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+import {
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail,
+} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import {
   getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { getStorage, ref, uploadBytesResumable, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-storage.js";
 import {
-  firebaseApp, DB_NAME, isAdminUser, LIMITS, h, fileKind, KIND_ICON, formatBytes, timeAgo, safeHttpUrl, noteFromDoc, sortNotes,
+  adminFirebaseApp, DB_NAME, isAdminUser, LIMITS, h, fileKind, KIND_ICON, formatBytes, timeAgo, safeHttpUrl, noteFromDoc, sortNotes,
 } from "../notes/notes-shared.js";
 
 const $ = (id) => document.getElementById(id);
 const els = {
-  denied: $("na-denied"), panel: $("na-panel"), list: $("na-list"), form: $("na-form"), formTitle: $("na-form-title"),
+  panel: $("na-panel"), list: $("na-list"), form: $("na-form"), formTitle: $("na-form-title"),
   title: $("na-title"), category: $("na-category"), categories: $("na-categories"), body: $("na-body"),
   links: $("na-links"), addLink: $("na-add-link"), drop: $("na-drop"), fileInput: $("na-file-input"), files: $("na-files"),
   pinned: $("na-pinned"), published: $("na-published"), save: $("na-save"), reset: $("na-new"), status: $("na-status"),
-  del: $("na-delete"), uid: $("na-uid"),
+  del: $("na-delete"),
+  login: $("na-login"), loginForm: $("na-login-form"), email: $("na-email"), password: $("na-password"),
+  passToggle: $("na-pass-toggle"), loginBtn: $("na-login-btn"), forgot: $("na-forgot"), loginStatus: $("na-login-status"),
+  app: $("na-app"), account: $("na-account"), accountEmail: $("na-account-email"), signout: $("na-signout"),
 };
 
-const app = firebaseApp();
+const app = adminFirebaseApp();
+const auth = getAuth(app);
 const db = getFirestore(app, DB_NAME);
 const storage = getStorage(app);
 let notes = [];
@@ -80,7 +86,7 @@ els.drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key ===
 ["dragenter", "dragover"].forEach((t) => els.drop.addEventListener(t, (e) => { e.preventDefault(); els.drop.dataset.over = "true"; }));
 ["dragleave", "drop"].forEach((t) => els.drop.addEventListener(t, (e) => { e.preventDefault(); delete els.drop.dataset.over; }));
 els.drop.addEventListener("drop", (e) => addFiles(e.dataTransfer.files));
-document.addEventListener("paste", (e) => { if (!els.panel.hidden && e.clipboardData?.files?.length) addFiles(e.clipboardData.files); });
+document.addEventListener("paste", (e) => { if (!els.app.hidden && e.clipboardData?.files?.length) addFiles(e.clipboardData.files); });
 
 // ---------- form ----------
 function resetForm(note = null) {
@@ -141,7 +147,7 @@ els.form.addEventListener("submit", async (e) => {
       files: [...keptFiles, ...uploaded],
       pinned: els.pinned.checked,
       published: els.published.checked,
-      author: getAuth(app).currentUser.email,
+      author: auth.currentUser.email,
       createdAt: existing?.createdAt || serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -192,14 +198,70 @@ function renderList() {
   }));
 }
 
+// ---------- admin login (separate session from the learner login) ----------
+const loginMsg = (text, kind = "") => { els.loginStatus.textContent = text; els.loginStatus.dataset.kind = kind; };
+const AUTH_ERRORS = {
+  "auth/invalid-credential": "Wrong email or password.",
+  "auth/wrong-password": "Wrong email or password.",
+  "auth/user-not-found": "Wrong email or password.",
+  "auth/invalid-email": "Enter a valid email address.",
+  "auth/too-many-requests": "Too many attempts. Wait a few minutes or reset your password.",
+  "auth/network-request-failed": "No connection. Check your internet and try again.",
+  "auth/user-disabled": "This account has been disabled.",
+};
+els.passToggle.addEventListener("click", () => {
+  const show = els.password.type === "password";
+  els.password.type = show ? "text" : "password";
+  els.passToggle.textContent = show ? "Hide" : "Show";
+  els.passToggle.setAttribute("aria-pressed", String(show));
+  els.passToggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
+});
+els.loginForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = els.email.value.trim();
+  if (!email || !els.password.value) { loginMsg("Enter your email and password.", "error"); return; }
+  els.loginBtn.disabled = true;
+  loginMsg("Signing in…");
+  try {
+    const { user } = await signInWithEmailAndPassword(auth, email, els.password.value);
+    els.password.value = "";
+    if (!isAdminUser(user)) {
+      await signOut(auth);
+      loginMsg("This account is not a notes admin.", "error");
+    } else loginMsg("");
+  } catch (error) {
+    loginMsg(AUTH_ERRORS[error?.code] || "Could not sign in. Try again.", "error");
+  } finally {
+    els.loginBtn.disabled = false;
+  }
+});
+els.forgot.addEventListener("click", async () => {
+  const email = els.email.value.trim();
+  if (!email) { loginMsg("Type your admin email above, then click Forgot password.", "error"); els.email.focus(); return; }
+  try {
+    await sendPasswordResetEmail(auth, email);
+    loginMsg(`If ${email} has an account, a reset link is on its way.`, "ok");
+  } catch (error) {
+    loginMsg(AUTH_ERRORS[error?.code] || "Could not send the reset email.", "error");
+  }
+});
+els.signout.addEventListener("click", () => signOut(auth));
+
 let unsub = null;
-onAuthStateChanged(getAuth(app), (user) => {
-  if (!user) return;
+onAuthStateChanged(auth, (user) => {
   const admin = isAdminUser(user);
-  els.denied.hidden = admin;
-  els.panel.hidden = !admin;
-  els.uid.textContent = user.email || user.uid;
-  if (!admin || unsub) return;
+  els.login.hidden = admin;
+  els.app.hidden = !admin;
+  els.account.hidden = !admin;
+  if (!admin) {
+    if (unsub) { unsub(); unsub = null; }
+    notes = [];
+    if (user) signOut(auth); // never keep a non-admin session in the admin panel
+    setTimeout(() => els.email.focus(), 0);
+    return;
+  }
+  els.accountEmail.textContent = user.email;
+  if (unsub) return;
   resetForm();
   unsub = onSnapshot(collection(db, "notes"), (snap) => {
     notes = snap.docs.map(noteFromDoc);

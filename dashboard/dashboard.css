@@ -2512,3 +2512,29 @@ html.ci-theme-anim, html.ci-theme-anim * { transition: background-color .35s eas
   .na-link-row { grid-template-columns: 1fr auto; }
   .na-link-row input:first-child { grid-column: 1 / -1; }
 }
+
+/* Notes admin: standalone header + separate login */
+.na-body main { padding-top: 34px; }
+.na-topbar { position: sticky; top: 0; z-index: 20; border-bottom: 1px solid rgba(255,255,255,.065); background: rgba(9,7,5,.8); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+.na-topbar-inner { display: flex; align-items: center; gap: 14px; min-height: 70px; }
+.na-badge { padding: 4px 10px; border: 1px solid rgba(255,176,0,.45); border-radius: 99px; color: #ffd27a; background: rgba(255,176,0,.08); font: 800 .6rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; }
+.na-account { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.na-account-email { max-width: 240px; overflow: hidden; color: #b8aca1; font-size: .74rem; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.na-login { display: grid; place-items: center; min-height: calc(100vh - 180px); padding: 20px; }
+.na-login-card { display: grid; justify-items: center; gap: 10px; width: min(420px, 100%); padding: 34px 30px 28px; border: 1px solid rgba(255,126,26,.2); border-radius: 24px; background: radial-gradient(120% 70% at 50% 0%, rgba(255,92,0,.13), transparent 60%), #0e0a08; box-shadow: 0 40px 90px -40px rgba(0,0,0,.9); text-align: center; animation: py-pop 380ms cubic-bezier(.34,1.56,.64,1) both; }
+.na-login-logo { width: 64px; height: 64px; border-radius: 50%; box-shadow: 0 0 34px rgba(255,92,0,.3); }
+.na-login-card h1 { margin: 2px 0 0; color: #fff6eb; font-size: 1.6rem; letter-spacing: -.03em; }
+.na-login-card > p { margin: 0 0 8px; color: #8f8378; font-size: .78rem; line-height: 1.6; }
+.na-login-form { display: grid; gap: 14px; width: 100%; text-align: left; }
+.na-login-form input[type="email"], .na-login-form input[type="password"], .na-login-form .na-pass input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 11px; color: #f1e8df; background: #130e0a; font: inherit; font-size: .84rem; transition: border-color .2s ease, box-shadow .2s ease; }
+.na-login-form input:focus { outline: none; border-color: rgba(255,176,0,.55); box-shadow: 0 0 0 3px rgba(255,176,0,.12); }
+.na-pass { position: relative; display: block; }
+.na-pass input { padding-right: 64px !important; }
+.na-pass-toggle { position: absolute; top: 50%; right: 6px; min-height: 32px; padding: 0 10px; border: 0; border-radius: 8px; color: #b8aca1; background: rgba(255,255,255,.05); font-size: .68rem; font-weight: 800; cursor: pointer; transform: translateY(-50%); }
+.na-pass-toggle:hover { color: #fff; }
+.na-login-btn { justify-content: center; width: 100%; min-height: 46px; }
+.na-login-btn:disabled { opacity: .6; cursor: wait; }
+.na-link-btn { justify-self: center; padding: 4px; border: 0; color: #ffb45e; background: none; font-size: .74rem; font-weight: 700; cursor: pointer; }
+.na-link-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+.na-login-status { min-height: 1.2em; margin: 0; text-align: center; }
+@media (max-width: 560px) { .na-account-email { display: none; } .na-badge { display: none; } }

@@ -3011,6 +3011,53 @@ html[data-theme="light"] .na-status[data-kind="ok"] {
 html[data-theme="light"] .na-status[data-kind="error"] {
   color: #cc0000;
 }
+html[data-theme="light"] .na-topbar {
+  border-bottom: 1px solid rgba(60,38,20,0.081);
+  background: rgba(255,251,246,0.8);
+}
+html[data-theme="light"] .na-badge {
+  border: 1px solid rgba(255,176,0,0.675);
+  color: #cc8700;
+  background: rgba(255,176,0,0.072);
+}
+html[data-theme="light"] .na-account-email {
+  color: #4d4741;
+}
+html[data-theme="light"] .na-login-card {
+  border: 1px solid rgba(255,126,26,0.3);
+  background: radial-gradient(120% 70% at 50% 0%, rgba(255,92,0,0.117), transparent 60%), #f8f7f6;
+  box-shadow: 0 40px 90px -40px rgba(70,45,25,0.198);
+}
+html[data-theme="light"] .na-login-logo {
+  box-shadow: 0 0 34px rgba(255,92,0,0.165);
+}
+html[data-theme="light"] .na-login-card h1 {
+  color: #32210c;
+}
+html[data-theme="light"] .na-login-card > p {
+  color: #635d58;
+}
+html[data-theme="light"] .na-login-form input[type="email"],
+html[data-theme="light"] .na-login-form input[type="password"],
+html[data-theme="light"] .na-login-form .na-pass input {
+  border: 1px solid rgba(60,38,20,0.125);
+  color: #2f261d;
+  background: #fcfbfb;
+}
+html[data-theme="light"] .na-login-form input:focus {
+  border-color: rgba(255,176,0,0.825);
+  box-shadow: 0 0 0 3px rgba(255,176,0,0.066);
+}
+html[data-theme="light"] .na-pass-toggle {
+  color: #4d4741;
+  background: rgba(60,38,20,0.045);
+}
+html[data-theme="light"] .na-pass-toggle:hover {
+  color: #1a1a1a;
+}
+html[data-theme="light"] .na-link-btn {
+  color: #cc6d00;
+}
 
 /* ---- assets/ui.css ---- */
 html[data-theme="light"] {
