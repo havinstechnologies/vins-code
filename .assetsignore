@@ -26,3 +26,5 @@ job-applier-extension/**
 jupyterlite/**/*.map
 voice-agent-extension
 voice-agent-extension/**
+scripts
+scripts/**

@@ -6,7 +6,8 @@
   "description": "Obfuscation build pipeline for the codeinti client-side JS.",
   "scripts": {
     "obfuscate": "node build.mjs",
-    "test": "node tests/jupyter-helper.test.mjs && node tests/jupyter-direct.test.mjs && node tests/voice-assistant.test.mjs"
+    "test": "node tests/jupyter-helper.test.mjs && node tests/jupyter-direct.test.mjs && node tests/voice-assistant.test.mjs",
+    "theme:light": "node scripts/light-theme.mjs"
   },
   "devDependencies": {
     "javascript-obfuscator": "4.1.1"
