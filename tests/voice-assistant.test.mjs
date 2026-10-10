@@ -44,12 +44,14 @@ const ids = [
   "va-start", "va-orb", "va-orb-label", "va-status", "va-caption", "va-quota", "va-new",
   "va-tag", "va-model", "va-voice", "va-rate", "va-live", "va-session-state", "va-session-actions",
   "va-mic-state", "va-screen-state", "va-allow-screen", "va-stop-share", "va-stop-session", "va-screen",
-  "va-action", "va-action-text", "va-action-confirm", "va-action-cancel",
+  "va-action", "va-action-text", "va-action-confirm", "va-action-cancel", "va-text-form", "va-text", "va-send",
 ];
 const selectIds = new Set(["va-tag", "va-model", "va-voice", "va-rate"]);
 const elements = new Map(ids.map((id) => [id, new El(selectIds.has(id) ? "select" : id === "va-screen" ? "video" : "div")]));
 elements.get("va-start").disabled = true;
 elements.get("va-model").disabled = true;
+elements.get("va-send").disabled = true;
+for (const id of ["va-session-state", "va-session-actions", "va-allow-screen", "va-action", "va-screen"]) elements.get(id).hidden = true;
 elements.get("va-tag").append(option("vardan"), option("veera"), option("abi")); elements.get("va-tag").value = "veera";
 elements.get("va-rate").append(option("0.9"), option("1"), option("1.1")); elements.get("va-rate").value = "1";
 const video = elements.get("va-screen"); video.videoWidth = 1920; video.videoHeight = 1080; video.play = async () => {};
@@ -162,21 +164,40 @@ const sayThroughRecognition = async (text) => {
 };
 await waitUntil(() => !elements.get("va-start").disabled, "models");
 
-await t("shows only an orb-first interface with no chat or text form", async () => {
+await t("keeps the orb-first interface with compact text input but no visible chat history", async () => {
   const html = fs.readFileSync(path.join(REPO, "dashboard/voice-assistant/index.html"), "utf8");
   assert.match(html, /id="va-start"[^>]+aria-label="Start voice assistant"/);
   assert.match(html, /id="va-orb"/);
-  assert.ok(!/id="va-log"|id="va-form"|id="va-text"|class="va-bubble"/.test(html));
+  assert.match(html, /id="va-text-form"/);
+  assert.match(html, /id="va-text"[^>]+placeholder="Type a question/);
+  assert.match(html, /id="va-send"[^>]+aria-label="Send typed question"/);
+  assert.ok(!/id="va-log"|id="va-form"|class="va-bubble"/.test(html));
   assert.match(html, /Start requests microphone and screen permission up front/);
 });
 
+await t("typed fallback uses the same Gemini flow and speaks without starting a voice session", async () => {
+  const before = calls.filter((call) => call.url === `${API}/chat`).length;
+  elements.get("va-text").value = "Help with a Cloudflare deployment";
+  await elements.get("va-text-form").dispatch("submit");
+  await waitUntil(() => calls.filter((call) => call.url === `${API}/chat`).length === before + 1, "typed request");
+  const call = calls.filter((item) => item.url === `${API}/chat`).at(-1);
+  assert.equal(call.body.codeInitTag, "veera");
+  assert.match(call.body.messages.at(-1).content, /Cloudflare deployment/);
+  assert.equal(elements.get("va-session-state").hidden, true, "typing does not start microphone or screen sharing");
+  assert.equal(elements.get("va-text").value, "");
+  await waitUntil(() => Boolean(activeUtterance), "typed spoken answer");
+  await finishSpeech();
+  assert.match(elements.get("va-status").textContent, /Ready/);
+});
+
 await t("one Start click requests microphone and screen, then greets the user", async () => {
+  const spokenBefore = spoken.length;
   assert.equal(await voiceApi.startSession(), true);
   assert.equal(microphoneRequests, 1);
   assert.equal(displayRequests, 1);
   assert.equal(elements.get("va-session-state").hidden, false);
   assert.equal(elements.get("va-screen-state").dataset.active, "true");
-  assert.match(spoken[0].text, /Hi, I am your Code Init assistant/);
+  assert.match(spoken[spokenBefore].text, /Hi, I am your Code Init assistant/);
   assert.equal(calls.filter((call) => call.url === `${API}/voice/vision`).length, 0, "permission alone sends no screenshot");
   await finishSpeech();
   await waitUntil(() => recognitions.length === 1 && recognitions[0].started, "continuous listening");
