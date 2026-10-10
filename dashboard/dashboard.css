@@ -2285,3 +2285,30 @@ a.tool-mini.tool-live > span.tool-icon { display: grid; place-items: center; }
 @media (prefers-reduced-motion: reduce) {
   .va-orb span { animation: none !important; }
 }
+
+/* Voice Assistant screen vision and confirmed actions */
+.va-share[aria-pressed="true"] { border-color: rgba(83,230,157,.55); color: #9ce8c2; background: rgba(83,230,157,.1); }
+.va-screen { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 14px; margin-top: 12px; padding: 12px; border: 1px solid rgba(83,230,157,.25); border-radius: 14px; background: rgba(83,230,157,.05); }
+.va-screen[hidden] { display: none; }
+.va-screen-head { display: grid; align-content: center; gap: 2px; }
+.va-screen-head span { color: #9ce8c2; font-size: .72rem; font-weight: 750; }
+.va-screen-head i { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #53e69d; box-shadow: 0 0 0 4px rgba(83,230,157,.14); animation: va-screen-pulse 1.6s ease-in-out infinite; }
+.va-screen-head small { color: #7f746b; font-size: .61rem; }
+@keyframes va-screen-pulse { 50% { box-shadow: 0 0 0 7px rgba(83,230,157,0); } }
+.va-screen video { grid-row: 1 / span 2; grid-column: 2; width: 170px; max-height: 96px; border: 1px solid rgba(255,255,255,.1); border-radius: 9px; background: #050403; object-fit: contain; }
+.va-screen-actions { display: flex; align-items: end; gap: 7px; }
+.va-action { display: flex; align-items: center; gap: 9px; margin: 0 0 9px; padding: 10px 12px; border: 1px solid rgba(255,180,94,.35); border-radius: 12px; background: rgba(255,180,94,.08); }
+.va-action[hidden] { display: none; }
+.va-action > div { display: grid; flex: 1; gap: 2px; }
+.va-action strong { color: #ffd19d; font-size: .7rem; }
+.va-action span { color: #a99b8e; font-size: .65rem; }
+.va-action-confirm { border-color: rgba(83,230,157,.45); color: #9ce8c2; }
+.va-orb[data-state="screen"] { border-color: rgba(83,230,157,.55); background: radial-gradient(circle, rgba(83,230,157,.25), rgba(83,230,157,.04) 65%); }
+.va-orb[data-state="screen"]::after { background: #53e69d; box-shadow: 0 0 18px rgba(83,230,157,.75); }
+@media (max-width: 620px) {
+  .va-screen { grid-template-columns: 1fr; }
+  .va-screen video { grid-row: auto; grid-column: auto; width: 100%; max-height: 180px; }
+  .va-action { align-items: stretch; flex-wrap: wrap; }
+  .va-action > div { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .va-screen-head i { animation: none; } }

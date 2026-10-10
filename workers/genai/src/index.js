@@ -46,6 +46,7 @@ const MAX_TOTAL_CHARS = 60000;   // whole conversation
 const MAX_OUTPUT_TOKENS = 1024;   // default
 const OUTPUT_TOKENS = [256, 512, 1024, 2048];
 const CONNECTION_TAGS = new Set(["vardan", "veera", "abi"]);
+const MAX_VISION_BASE64 = 1_600_000;
 
 // ---------- helpers ----------
 const json = (body, status = 200, headers = {}) =>
@@ -166,6 +167,61 @@ async function callGemini(env, { model, system, messages, temperature, maxTokens
   const text = (cand?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
   if (!text) return { error: cand?.finishReason === "SAFETY" ? "Gemini declined to answer that." : "Gemini returned an empty answer.", status: 502 };
   return { text, truncated: cand?.finishReason === "MAX_TOKENS", usage: data.usageMetadata ? { input: data.usageMetadata.promptTokenCount, output: data.usageMetadata.candidatesTokenCount } : undefined };
+}
+
+export function validateVoiceVision(body) {
+  const problem = validateChat(body);
+  if (problem) return problem;
+  if (body.provider !== "gemini") return "Screen vision requires Google Gemini.";
+  const image = body.image;
+  if (!image || typeof image !== "object") return "A screen snapshot is required.";
+  if (!["image/jpeg", "image/png"].includes(image.mimeType)) return "Use a JPEG or PNG screen snapshot.";
+  if (typeof image.data !== "string" || !image.data || image.data.length > MAX_VISION_BASE64
+      || !/^[A-Za-z0-9+/]+={0,2}$/.test(image.data)) return "Invalid or oversized screen snapshot.";
+  return null;
+}
+
+async function callGeminiVision(env, { model, system, messages, temperature, maxTokens }, image, fetcher) {
+  const contents = messages.map((message) => ({
+    role: message.role === "assistant" ? "model" : "user",
+    parts: [{ text: message.content }],
+  }));
+  contents.at(-1).parts.push({ inlineData: { mimeType: image.mimeType, data: image.data } });
+  const body = {
+    contents,
+    generationConfig: {
+      maxOutputTokens: maxTokens,
+      temperature,
+      thinkingConfig: { thinkingLevel: "low" },
+    },
+  };
+  if (system) body.systemInstruction = { parts: [{ text: system }] };
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const send = () => fetcher(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+    body: JSON.stringify(body),
+  });
+  let res = await send();
+  if (res.status === 503 || res.status === 500) {
+    res.body?.cancel?.().catch?.(() => {});
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    res = await send();
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 429) return { error: "Gemini screen vision quota is busy. Try again shortly.", status: 429 };
+    if (res.status === 503) return { error: "Gemini screen vision is busy right now.", status: 503 };
+    return { error: "Gemini could not analyze the screen.", status: 502 };
+  }
+  const candidate = data.candidates?.[0];
+  const text = (candidate?.content?.parts || []).filter((part) => !part.thought).map((part) => part.text || "").join("").trim();
+  if (!text) return { error: "Gemini returned an empty screen analysis.", status: 502 };
+  return {
+    text,
+    truncated: candidate?.finishReason === "MAX_TOKENS",
+    usage: data.usageMetadata ? { input: data.usageMetadata.promptTokenCount, output: data.usageMetadata.candidatesTokenCount } : undefined,
+  };
 }
 
 // Which of our Groq models this key can use (Groq's live list, cached for 10 minutes).
@@ -462,6 +518,29 @@ export async function handle(request, env, fetcher = fetch, opts = {}) {
         groq: { models: groq, default: groq.includes(MODELS.groq.default) ? MODELS.groq.default : groq[0] || null, available: groq.length > 0, dailyLimit: gq.limit, left: gq.left },
       },
     });
+  }
+
+  if (url.pathname === "/voice/vision") {
+    if (request.method !== "POST") return reply({ error: "Not found." }, 404);
+    if (Number(request.headers.get("Content-Length") || 0) > 2_000_000) return reply({ error: "Screen request too large." }, 413);
+    let body;
+    try { body = await request.json(); } catch { return reply({ error: "Invalid JSON." }, 400); }
+    const problem = validateVoiceVision(body);
+    if (problem) return reply({ error: problem }, 400);
+    if (!env.GEMINI_API_KEY) return reply({ error: "Gemini is not set up yet." }, 503);
+    const q = await quota(env, user.uid);
+    if (q.left <= 0) return reply({ error: `You have used all ${q.limit} Gemini messages for today.`, left: 0 }, 429);
+    const input = {
+      model: body.model ?? MODELS.gemini.default,
+      system: body.system,
+      messages: body.messages,
+      temperature: body.temperature ?? 0.4,
+      maxTokens: body.maxTokens ?? MAX_OUTPUT_TOKENS,
+    };
+    const out = await callGeminiVision(env, input, body.image, fetcher);
+    if (out.error) return reply({ error: out.error }, out.status);
+    await spend(env, q);
+    return reply({ provider: "gemini", model: input.model, text: out.text, truncated: out.truncated, usage: out.usage, left: q.left - 1 });
   }
 
   if (url.pathname.startsWith("/notebook/")) return handleNotebook(request, env, url, user, reply, fetcher);

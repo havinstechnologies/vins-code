@@ -3,7 +3,7 @@ import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebase
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 
 const API = "https://codeinit-genai.cloudgcp08.workers.dev";
-const SYSTEM = "You are Code Init's friendly AI voice assistant. Help users reason through coding, cloud, DevOps, learning, debugging, and solution design. Give accurate, practical answers in short spoken-friendly paragraphs. Ask one concise clarifying question when essential. Never claim you ran code or accessed systems you cannot access.";
+const SYSTEM = `You are Code Init's friendly AI voice assistant. Help users reason through coding, cloud, DevOps, learning, debugging, and solution design. Give accurate, practical answers in short spoken-friendly paragraphs. Ask one concise clarifying question when essential. Never claim you ran code or accessed systems you cannot access. When screen context includes a numbered safe-control map and a useful page action is requested, you may append exactly one marker on its own line: [[action:{"type":"scroll","direction":"down"}]], [[action:{"type":"click","target":"e1"}]], [[action:{"type":"focus","target":"e1"}]], or [[action:{"type":"type","target":"e1","text":"safe text"}]]. Never propose submitting, deleting, purchasing, changing security settings, entering secrets, or controlling anything outside the current CodeInit page.`;
 const TAGS = ["vardan", "veera", "abi"];
 const MODEL_LABELS = {
   "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
@@ -17,7 +17,11 @@ const STORE = {
   model: "ci-voice-model",
   voice: "ci-voice-output",
   autoSpeak: "ci-voice-auto-speak",
+  rate: "ci-voice-rate",
 };
+const MAX_SCREEN_WIDTH = 1280;
+const MAX_SCREEN_DATA_CHARS = 1_600_000;
+const ACTION_RE = /\[\[action:(\{[^\n]+\})\]\]/;
 const MAX_HISTORY = 16;
 const MAX_MESSAGE_CHARS = 7800;
 const MAX_TOTAL_CHARS = 55000;
@@ -35,7 +39,10 @@ const $ = (id) => document.getElementById(id);
 const els = {
   status: $("va-status"), support: $("va-support"), orb: $("va-orb"), quota: $("va-quota"),
   mic: $("va-mic"), stop: $("va-stop"), fresh: $("va-new"), tag: $("va-tag"),
-  model: $("va-model"), voice: $("va-voice"), autoSpeak: $("va-auto-speak"),
+  model: $("va-model"), voice: $("va-voice"), rate: $("va-rate"), autoSpeak: $("va-auto-speak"),
+  share: $("va-share"), screenPanel: $("va-screen-panel"), screen: $("va-screen"),
+  analyze: $("va-analyze"), stopShare: $("va-stop-share"), action: $("va-action"),
+  actionText: $("va-action-text"), actionConfirm: $("va-action-confirm"), actionCancel: $("va-action-cancel"),
   log: $("va-log"), empty: $("va-empty"), form: $("va-form"), text: $("va-text"), send: $("va-send"),
 };
 
@@ -44,8 +51,12 @@ let history = [];
 let busy = false;
 let recognition = null;
 let speaking = false;
+let speechToken = 0;
 let available = false;
 let voices = [];
+let screenStream = null;
+let pendingAction = null;
+const pageTargets = new Map();
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 export function redactSecrets(text) {
@@ -85,6 +96,9 @@ function syncControls() {
   els.mic.disabled = !ready || busy || !SpeechRecognition;
   els.model.disabled = !ready || busy;
   els.tag.disabled = !user || busy;
+  els.share.disabled = !user || busy || !navigator.mediaDevices?.getDisplayMedia;
+  els.analyze.disabled = !ready || busy || !screenStream;
+  els.stopShare.disabled = !screenStream;
   els.stop.disabled = !speaking;
 }
 
@@ -148,7 +162,9 @@ async function loadModels() {
 }
 
 function selectedVoice() {
-  return voices.find((voice) => (voice.voiceURI || voice.name) === els.voice.value) || null;
+  return voices.find((voice) => (voice.voiceURI || voice.name) === els.voice.value)
+    || voices.find((voice) => /google|natural/i.test(voice.name) && /^en/i.test(voice.lang))
+    || null;
 }
 
 function fillVoices() {
@@ -169,7 +185,24 @@ function fillVoices() {
   if ([...els.voice.options].some((option) => option.value === saved)) els.voice.value = saved;
 }
 
+export function speechChunks(text, limit = 240) {
+  const sentences = String(text).replace(ACTION_RE, "").trim().match(/[^.!?\n]+[.!?]+|[^.!?\n]+$/g) || [];
+  const chunks = [];
+  for (const sentence of sentences.map((part) => part.trim()).filter(Boolean)) {
+    if (sentence.length <= limit) { chunks.push(sentence); continue; }
+    const words = sentence.split(/\s+/);
+    let chunk = "";
+    for (const word of words) {
+      if (chunk && `${chunk} ${word}`.length > limit) { chunks.push(chunk); chunk = word; }
+      else chunk = chunk ? `${chunk} ${word}` : word;
+    }
+    if (chunk) chunks.push(chunk);
+  }
+  return chunks;
+}
+
 export function stopSpeaking(updateStatus = true) {
+  speechToken += 1;
   window.speechSynthesis?.cancel();
   speaking = false;
   els.stop.disabled = true;
@@ -179,28 +212,177 @@ export function stopSpeaking(updateStatus = true) {
 export function speakText(text) {
   if (!els.autoSpeak.checked || !("speechSynthesis" in window) || !text.trim()) return false;
   stopSpeaking(false);
-  const utterance = new SpeechSynthesisUtterance(text.slice(0, 5000));
-  utterance.lang = selectedVoice()?.lang || document.documentElement.lang || navigator.language || "en-US";
-  const voice = selectedVoice();
-  if (voice) utterance.voice = voice;
-  utterance.onstart = () => { speaking = true; syncControls(); readyStatus(); };
-  const finish = () => { speaking = false; syncControls(); readyStatus(); };
-  utterance.onend = finish;
-  utterance.onerror = finish;
+  const queue = speechChunks(text);
+  if (!queue.length) return false;
+  const token = ++speechToken;
   speaking = true;
   syncControls();
   readyStatus();
-  window.speechSynthesis.speak(utterance);
+  const playNext = () => {
+    if (token !== speechToken) return;
+    const chunk = queue.shift();
+    if (!chunk) {
+      speaking = false;
+      syncControls();
+      readyStatus();
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(chunk);
+    const voice = selectedVoice();
+    utterance.lang = voice?.lang || document.documentElement.lang || navigator.language || "en-US";
+    utterance.rate = Number(els.rate.value) || 1;
+    utterance.pitch = 1;
+    if (voice) utterance.voice = voice;
+    utterance.onstart = () => { speaking = true; syncControls(); readyStatus(); };
+    utterance.onend = playNext;
+    utterance.onerror = () => {
+      if (token !== speechToken) return;
+      speaking = false;
+      syncControls();
+      readyStatus();
+    };
+    window.speechSynthesis.speak(utterance);
+  };
+  playNext();
   return true;
+}
+
+export async function startScreenShare() {
+  if (!navigator.mediaDevices?.getDisplayMedia || screenStream) return false;
+  try {
+    const stream = await navigator.mediaDevices.getDisplayMedia({
+      video: { frameRate: { ideal: 5, max: 10 }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false,
+    });
+    screenStream = stream;
+    els.screen.srcObject = stream;
+    await els.screen.play?.();
+    els.screenPanel.hidden = false;
+    els.share.textContent = "Screen shared";
+    els.share.setAttribute("aria-pressed", "true");
+    const track = stream.getVideoTracks?.()[0];
+    track?.addEventListener?.("ended", () => stopScreenShare());
+    syncControls();
+    setStatus("Screen sharing active", "screen");
+    return true;
+  } catch (error) {
+    if (error?.name !== "NotAllowedError") setStatus("Screen sharing could not start", "error");
+    return false;
+  }
+}
+
+export function stopScreenShare() {
+  const stream = screenStream;
+  screenStream = null;
+  for (const track of stream?.getTracks?.() || []) track.stop();
+  els.screen.srcObject = null;
+  els.screenPanel.hidden = true;
+  els.share.textContent = "Share screen";
+  els.share.setAttribute("aria-pressed", "false");
+  syncControls();
+  readyStatus();
+}
+
+export function captureScreen() {
+  if (!screenStream || !els.screen.videoWidth || !els.screen.videoHeight) return null;
+  const scale = Math.min(1, MAX_SCREEN_WIDTH / els.screen.videoWidth);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(els.screen.videoWidth * scale));
+  canvas.height = Math.max(1, Math.round(els.screen.videoHeight * scale));
+  canvas.getContext("2d", { alpha: false }).drawImage(els.screen, 0, 0, canvas.width, canvas.height);
+  const url = canvas.toDataURL("image/jpeg", 0.68);
+  const data = url.split(",")[1] || "";
+  if (!data || data.length > MAX_SCREEN_DATA_CHARS) throw new Error("The screen snapshot is too large. Share a smaller window.");
+  return { mimeType: "image/jpeg", data };
+}
+
+function visibleControlMap() {
+  pageTargets.clear();
+  const lines = [];
+  const nodes = [...(document.querySelectorAll?.("a[href], button, input, textarea, select") || [])];
+  for (const element of nodes) {
+    if (lines.length >= 40 || element.disabled || element.type === "password" || element.id?.startsWith("va-action")) continue;
+    const rect = element.getBoundingClientRect?.();
+    if (rect && (!rect.width || !rect.height)) continue;
+    const token = `e${lines.length + 1}`;
+    const label = (element.getAttribute?.("aria-label") || element.textContent || element.placeholder || element.id || element.tagName)
+      .replace(/\s+/g, " ").trim().slice(0, 100);
+    if (!label) continue;
+    pageTargets.set(token, element);
+    lines.push(`${token}: ${element.tagName.toLowerCase()} — ${label}`);
+  }
+  return lines.length ? `\n\nSafe controls on the current CodeInit page:\n${lines.join("\n")}` : "";
+}
+
+export function parseAction(text) {
+  const match = String(text).match(ACTION_RE);
+  if (!match) return { text: String(text).trim(), action: null };
+  let action = null;
+  try { action = JSON.parse(match[1]); } catch { action = null; }
+  const valid = action && ["scroll", "click", "focus", "type"].includes(action.type)
+    && (action.type === "scroll" ? ["up", "down"].includes(action.direction) : /^e\d+$/.test(action.target || ""))
+    && (action.type !== "type" || (typeof action.text === "string" && action.text.length <= 500));
+  return { text: String(text).replace(match[0], "").trim(), action: valid ? action : null };
+}
+
+function actionDescription(action) {
+  if (action.type === "scroll") return `Scroll ${action.direction} on this CodeInit page.`;
+  const target = pageTargets.get(action.target);
+  const label = target?.getAttribute?.("aria-label") || target?.textContent || target?.placeholder || action.target;
+  if (action.type === "type") return `Type “${action.text}” into ${String(label).trim()}.`;
+  return `${action.type === "click" ? "Click" : "Focus"} ${String(label).trim()}.`;
+}
+
+function offerAction(action) {
+  if (!action || (action.type !== "scroll" && !pageTargets.has(action.target))) return;
+  pendingAction = action;
+  els.actionText.textContent = actionDescription(action);
+  els.action.hidden = false;
+}
+
+export function executePendingAction() {
+  const action = pendingAction;
+  pendingAction = null;
+  els.action.hidden = true;
+  if (!action) return false;
+  if (action.type === "scroll") {
+    window.scrollBy({ top: (action.direction === "down" ? 1 : -1) * Math.max(300, window.innerHeight * 0.7), behavior: "smooth" });
+    return true;
+  }
+  const target = pageTargets.get(action.target);
+  if (!target?.isConnected) return false;
+  if (action.type === "click") target.click();
+  else if (action.type === "focus") target.focus();
+  else if (action.type === "type" && ["INPUT", "TEXTAREA"].includes(target.tagName) && target.type !== "password") {
+    target.focus();
+    target.value = action.text;
+    target.dispatchEvent(new Event("input", { bubbles: true }));
+  } else return false;
+  return true;
+}
+
+function cancelAction() {
+  pendingAction = null;
+  els.action.hidden = true;
 }
 
 export async function sendMessage(rawText) {
   if (busy || !available || !user) return false;
   const text = redactSecrets(String(rawText).trim());
   if (!text) return false;
+  let image = null;
+  try { image = screenStream ? captureScreen() : null; }
+  catch (error) {
+    addMessage("error", error.message || "Could not capture the shared screen.");
+    return false;
+  }
+  const screenContext = image ? visibleControlMap() : "";
+  const requestText = image
+    ? `${text.slice(0, Math.max(0, MAX_MESSAGE_CHARS - screenContext.length))}${screenContext}`
+    : text;
   stopSpeaking(false);
   addMessage("user", text);
-  history.push({ role: "user", content: text });
+  history.push({ role: "user", content: requestText });
   history = boundedMessages(history);
   els.text.value = "";
   els.text.style.height = "";
@@ -208,7 +390,7 @@ export async function sendMessage(rawText) {
   syncControls();
   readyStatus();
   try {
-    const data = await authedJson("/chat", {
+    const data = await authedJson(image ? "/voice/vision" : "/chat", {
       method: "POST",
       body: JSON.stringify({
         provider: "gemini",
@@ -218,14 +400,17 @@ export async function sendMessage(rawText) {
         messages: boundedMessages(history),
         temperature: 0.4,
         maxTokens: 1024,
+        ...(image ? { image } : {}),
       }),
     });
     if (typeof data.text !== "string" || !data.text.trim()) throw new Error("Gemini returned an empty answer.");
-    const answer = data.text.trim();
+    const parsed = parseAction(data.text.trim());
+    const answer = parsed.text || "I found a possible action for this page.";
     history.push({ role: "assistant", content: answer });
     history = boundedMessages(history);
     addMessage("assistant", answer);
     if (typeof data.left === "number") els.quota.textContent = `${data.left} left`;
+    offerAction(parsed.action);
     speakText(answer);
   } catch (error) {
     if (history.at(-1)?.role === "user") history.pop();
@@ -293,6 +478,7 @@ function newConversation() {
   stopListening();
   stopSpeaking(false);
   history = [];
+  cancelAction();
   els.log.replaceChildren();
   const empty = document.createElement("div");
   empty.className = "va-empty";
@@ -311,6 +497,8 @@ function newConversation() {
 const savedTag = localStorage.getItem(STORE.tag);
 if (TAGS.includes(savedTag)) els.tag.value = savedTag;
 els.autoSpeak.checked = localStorage.getItem(STORE.autoSpeak) !== "false";
+const savedRate = localStorage.getItem(STORE.rate);
+if ([...els.rate.options].some((option) => option.value === savedRate)) els.rate.value = savedRate;
 fillVoices();
 if ("speechSynthesis" in window) {
   window.speechSynthesis.addEventListener?.("voiceschanged", fillVoices);
@@ -333,6 +521,11 @@ els.text.addEventListener("input", () => {
   els.text.style.height = `${Math.min(els.text.scrollHeight || 0, 160)}px`;
 });
 els.mic.addEventListener("click", startListening);
+els.share.addEventListener("click", () => screenStream ? stopScreenShare() : startScreenShare());
+els.analyze.addEventListener("click", () => sendMessage("Analyze what is visible on my shared screen and help me with the next step."));
+els.stopShare.addEventListener("click", stopScreenShare);
+els.actionConfirm.addEventListener("click", executePendingAction);
+els.actionCancel.addEventListener("click", cancelAction);
 els.stop.addEventListener("click", () => stopSpeaking());
 els.fresh.addEventListener("click", newConversation);
 els.tag.addEventListener("change", () => {
@@ -341,6 +534,7 @@ els.tag.addEventListener("change", () => {
 });
 els.model.addEventListener("change", () => localStorage.setItem(STORE.model, els.model.value));
 els.voice.addEventListener("change", () => localStorage.setItem(STORE.voice, els.voice.value));
+els.rate.addEventListener("change", () => localStorage.setItem(STORE.rate, els.rate.value));
 els.autoSpeak.addEventListener("change", () => {
   localStorage.setItem(STORE.autoSpeak, String(els.autoSpeak.checked));
   if (!els.autoSpeak.checked) stopSpeaking();
@@ -364,4 +558,8 @@ onAuthStateChanged(getAuth(app), (nextUser) => {
   });
 });
 
-if (window.__vaMock) window.__vaMock({ sendMessage, startListening, speakText, stopSpeaking, boundedMessages, redactSecrets });
+window.addEventListener?.("beforeunload", () => stopScreenShare());
+if (window.__vaMock) window.__vaMock({
+  sendMessage, startListening, speakText, stopSpeaking, speechChunks, boundedMessages, redactSecrets,
+  startScreenShare, stopScreenShare, captureScreen, parseAction, executePendingAction,
+});

@@ -1,7 +1,7 @@
 // Local tests for the Gen AI Worker. Run: node workers/genai/test.mjs
 // Uses a locally generated RSA key to sign test Firebase tokens and fake Google / Gemini / xAI servers.
 import assert from "node:assert/strict";
-import { handle, verifyFirebaseToken, validateChat, cleanNotebookBody, _resetJwks, _resetGroq } from "./src/index.js";
+import { handle, verifyFirebaseToken, validateChat, validateVoiceVision, cleanNotebookBody, _resetJwks, _resetGroq } from "./src/index.js";
 
 const ORIGIN = "https://codeinit.cloudgcp08.workers.dev";
 const kp = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
@@ -235,6 +235,54 @@ await t("resume: Gemini error is not counted", async () => {
   const tok = await token({ sub: "res4" });
   assert.equal((await run(req(RES, { body: resumeBody("boom"), tok }))).status, 502);
   assert.equal((await run(req("/resume/quota", { method: "GET", tok }))).data.left, 30);
+});
+
+// ---------- voice assistant screen vision ----------
+const visionBody = (over = {}) => ({
+  provider: "gemini",
+  codeInitTag: "veera",
+  model: "gemini-3.5-flash-lite",
+  system: "Help with the visible screen.",
+  messages: [{ role: "user", content: "What should I do next?" }],
+  temperature: 0.4,
+  maxTokens: 1024,
+  image: { mimeType: "image/jpeg", data: "AAAA" },
+  ...over,
+});
+
+await t("voice vision: validates bounded JPEG or PNG snapshots", async () => {
+  assert.equal(validateVoiceVision(visionBody()), null);
+  assert.equal(validateVoiceVision(visionBody({ image: { mimeType: "image/png", data: "AAAA" } })), null);
+  assert.match(validateVoiceVision(visionBody({ image: null })), /required/);
+  assert.match(validateVoiceVision(visionBody({ image: { mimeType: "image/gif", data: "AAAA" } })), /JPEG or PNG/);
+  assert.match(validateVoiceVision(visionBody({ image: { mimeType: "image/jpeg", data: "not base64!" } })), /Invalid/);
+  assert.match(validateVoiceVision(visionBody({ image: { mimeType: "image/jpeg", data: "A".repeat(1600004) } })), /oversized/);
+});
+
+await t("voice vision: requires login and allowed origin", async () => {
+  assert.equal((await run(req("/voice/vision", { body: visionBody() }))).status, 401);
+  assert.equal((await run(req("/voice/vision", { body: visionBody(), tok: await token(), origin: "https://evil.example" }))).status, 403);
+});
+
+await t("voice vision: sends snapshot to Gemini in memory and never echoes it", async () => {
+  const before = calls.length;
+  const r = await run(req("/voice/vision", { body: visionBody(), tok: await token({ sub: "vision-1" }) }));
+  assert.equal(r.status, 200);
+  assert.equal(r.data.text, "gemini says hi (1 turns)");
+  assert.equal(r.data.left, 1);
+  assert.ok(!JSON.stringify(r.data).includes("AAAA"), "snapshot is not returned to the browser");
+  const call = calls.slice(before).findLast((item) => item.url.includes("generativelanguage"));
+  const sent = JSON.parse(call.init.body);
+  assert.equal(call.init.headers["x-goog-api-key"], "test-gemini-key");
+  assert.deepEqual(sent.contents[0].parts[1], { inlineData: { mimeType: "image/jpeg", data: "AAAA" } });
+  assert.equal(sent.codeInitTag, undefined);
+});
+
+await t("voice vision: malformed request is rejected before Google", async () => {
+  const before = calls.filter((item) => item.url.includes("generativelanguage")).length;
+  const r = await run(req("/voice/vision", { body: visionBody({ image: { mimeType: "image/gif", data: "AAAA" } }), tok: await token({ sub: "vision-bad" }) }));
+  assert.equal(r.status, 400);
+  assert.equal(calls.filter((item) => item.url.includes("generativelanguage")).length, before);
 });
 
 // ---------- notebook proxy (keyless AI for notebook code) ----------

@@ -18,6 +18,7 @@ class El {
     this.tagName = tag.toUpperCase(); this.children = []; this.listeners = {}; this.attributes = {};
     this.dataset = {}; this.style = {}; this.value = ""; this.disabled = false; this.hidden = false;
     this.checked = false; this.parent = null; this._text = ""; this.scrollTop = 0;
+    this.isConnected = true; this.type = ""; this.placeholder = ""; this.clicked = 0;
   }
   set className(value) { this._className = value; }
   get className() { return this._className || ""; }
@@ -37,27 +38,51 @@ class El {
   requestSubmit() { return this.dispatch("submit"); }
   setAttribute(name, value) { this.attributes[name] = String(value); }
   getAttribute(name) { return this.attributes[name]; }
-  focus() {}
+  focus() { this.focused = true; }
+  click() { this.clicked += 1; }
+  dispatchEvent() { return true; }
+  getBoundingClientRect() { return { width: 100, height: 30 }; }
 }
 
 const ids = [
   "va-status", "va-support", "va-orb", "va-quota", "va-mic", "va-stop", "va-new",
-  "va-tag", "va-model", "va-voice", "va-auto-speak", "va-log", "va-empty", "va-form",
-  "va-text", "va-send",
+  "va-tag", "va-model", "va-voice", "va-rate", "va-auto-speak", "va-share", "va-screen-panel",
+  "va-screen", "va-analyze", "va-stop-share", "va-action", "va-action-text", "va-action-confirm",
+  "va-action-cancel", "va-log", "va-empty", "va-form", "va-text", "va-send",
 ];
 const elements = new Map(ids.map((id) => [id, new El(id === "va-form" ? "form" : id.includes("model") || id.includes("voice") || id === "va-tag" ? "select" : "div")]));
 const option = (value, text = value) => { const el = new El("option"); el.value = value; el.textContent = text; return el; };
 const tag = elements.get("va-tag"); tag.append(option("vardan"), option("veera"), option("abi")); tag.value = "veera";
+const rate = elements.get("va-rate"); rate.append(option("0.9"), option("1"), option("1.1")); rate.value = "1";
 const autoSpeak = elements.get("va-auto-speak"); autoSpeak.checked = true;
+const screen = elements.get("va-screen"); screen.videoWidth = 1920; screen.videoHeight = 1080; screen.play = async () => {};
 const empty = elements.get("va-empty"); elements.get("va-log").append(empty);
 
+let safeControls = [];
 globalThis.document = {
   documentElement: { lang: "en" },
   getElementById: (id) => elements.get(id) || null,
-  createElement: (name) => new El(name),
+  querySelectorAll: () => safeControls,
+  createElement: (name) => {
+    if (name === "canvas") {
+      const canvas = new El("canvas");
+      canvas.getContext = () => ({ drawImage() {} });
+      canvas.toDataURL = () => "data:image/jpeg;base64,QUJD";
+      return canvas;
+    }
+    return new El(name);
+  },
 };
 globalThis.window = globalThis;
-Object.defineProperty(globalThis, "navigator", { configurable: true, value: { language: "en-US" } });
+let screenTrackEnded = null;
+const screenTrack = { stopCalls: 0, stop() { this.stopCalls += 1; }, addEventListener(type, fn) { if (type === "ended") screenTrackEnded = fn; } };
+const displayStream = { getVideoTracks: () => [screenTrack], getTracks: () => [screenTrack] };
+Object.defineProperty(globalThis, "navigator", { configurable: true, value: {
+  language: "en-US",
+  mediaDevices: { getDisplayMedia: async () => displayStream },
+} });
+globalThis.innerHeight = 900;
+globalThis.scrollBy = (options) => { globalThis.__lastScroll = options; };
 const storage = new Map();
 globalThis.localStorage = {
   getItem: (key) => storage.get(key) ?? null,
@@ -86,6 +111,7 @@ globalThis.speechSynthesis = {
 
 const calls = [];
 let failChat = false;
+let nextAnswer = null;
 const API = "https://codeinit-genai.cloudgcp08.workers.dev";
 globalThis.fetch = async (url, init = {}) => {
   const body = init.body ? JSON.parse(init.body) : null;
@@ -95,10 +121,12 @@ globalThis.fetch = async (url, init = {}) => {
     available: true, models: ["gemini-3.5-flash-lite", "gemini-3.7-flash"],
     default: "gemini-3.5-flash-lite", left: 29, dailyLimit: 30,
   } } });
-  if (String(url) === `${API}/chat`) {
+  if (String(url) === `${API}/chat` || String(url) === `${API}/voice/vision`) {
     if (failChat) return response({ error: "Gemini is busy right now." }, 503);
     assert.equal(validateChat(body), null, validateChat(body));
-    return response({ text: `Voice answer: ${body.messages.at(-1).content}`, left: 28 });
+    const text = nextAnswer || `Voice answer: ${body.messages.at(-1).content}`;
+    nextAnswer = null;
+    return response({ text, left: 28 });
   }
   throw new Error(`unexpected fetch ${url}`);
 };
@@ -167,12 +195,62 @@ await t("recognizes speech and automatically sends the final transcript", async 
   assert.match(messages().at(-1).textContent, /Explain Kubernetes autoscaling/);
 });
 
+await t("shares the screen only after permission and sends a compressed snapshot", async () => {
+  assert.equal(await exposed.startScreenShare(), true);
+  assert.equal(elements.get("va-share").getAttribute("aria-pressed"), "true");
+  assert.equal(elements.get("va-screen-panel").hidden, false);
+  assert.deepEqual(exposed.captureScreen(), { mimeType: "image/jpeg", data: "QUJD" });
+  await exposed.sendMessage("Help me with what is on screen");
+  const call = calls.filter((item) => item.url === `${API}/voice/vision`).at(-1);
+  assert.ok(call, "screen request uses the dedicated vision endpoint");
+  assert.deepEqual(call.body.image, { mimeType: "image/jpeg", data: "QUJD" });
+  assert.equal(call.body.provider, "gemini");
+  assert.equal(call.body.codeInitTag, "veera");
+  assert.ok(call.body.messages.at(-1).content.length <= 7800, "screen context stays within Worker limit");
+  assert.ok(!JSON.stringify(call.body.messages).includes("QUJD"), "image is separate from text history");
+});
+
+await t("queues speech by sentence for smoother output", async () => {
+  exposed.stopSpeaking();
+  spoken.length = 0;
+  const chunks = exposed.speechChunks("First sentence. Second sentence! A final sentence?");
+  assert.deepEqual(chunks, ["First sentence.", "Second sentence!", "A final sentence?"]);
+  assert.equal(exposed.speakText("First sentence. Second sentence!"), true);
+  assert.equal(spoken.length, 1, "first sentence starts immediately");
+  assert.equal(spoken[0].rate, 1);
+  spoken[0].onend();
+  assert.equal(spoken.length, 2, "second sentence follows after the first ends");
+  spoken[1].onend();
+  assert.equal(elements.get("va-stop").disabled, true, "speaking state ends after the queue");
+});
+
+await t("requires confirmation before executing a screen-driven action", async () => {
+  const target = new El("button");
+  target.textContent = "Open solution";
+  safeControls = [target];
+  nextAnswer = 'I can open the solution control.\n[[action:{"type":"click","target":"e1"}]]';
+  await exposed.sendMessage("Open the solution shown on my screen");
+  assert.equal(target.clicked, 0, "the model cannot click before confirmation");
+  assert.equal(elements.get("va-action").hidden, false);
+  assert.match(elements.get("va-action-text").textContent, /Click Open solution/);
+  await elements.get("va-action-confirm").dispatch("click");
+  assert.equal(target.clicked, 1, "confirmed safe action executes once");
+  assert.equal(elements.get("va-action").hidden, true);
+  safeControls = [];
+});
+
+await t("rejects unsafe or malformed action markers", async () => {
+  assert.equal(exposed.parseAction('No action [[action:{"type":"delete","target":"e1"}]]').action, null);
+  assert.equal(exposed.parseAction('No action [[action:{"type":"click","target":"#raw-css"}]]').action, null);
+  assert.equal(exposed.parseAction('No action [[action:{"type":"type","target":"e1","text":"x"}]]').action.type, "type");
+});
+
 await t("changes and remembers the API tag", async () => {
   elements.get("va-tag").value = "abi";
   await elements.get("va-tag").dispatch("change");
   assert.equal(storage.get("ci-voice-tag"), "abi");
   await exposed.sendMessage("Give me a debugging plan");
-  const call = calls.filter((item) => item.url === `${API}/chat`).at(-1);
+  const call = calls.filter((item) => item.url === `${API}/chat` || item.url === `${API}/voice/vision`).at(-1);
   assert.equal(call.body.codeInitTag, "abi");
 });
 
@@ -201,7 +279,10 @@ await t("provides accessible page controls and a live Tools card", async () => {
   assert.match(html, /id="va-status" role="status" aria-live="polite"/);
   assert.match(html, /id="va-log" role="log" aria-live="polite"/);
   assert.match(html, /id="va-mic"[^>]+aria-pressed="false"/);
-  assert.match(html, /Voice recognition is provided by your browser/);
+  assert.match(html, /Screen sharing starts only after browser permission/);
+  assert.match(html, /id="va-screen-panel"[^>]+hidden/);
+  assert.match(html, /id="va-action"[^>]+hidden/);
+  assert.match(html, /id="va-action-confirm"/);
   assert.match(tools, /href="\.\.\/voice-assistant\/"[^>]*>[\s\S]*?<strong>AI Voice Assistant<\/strong>/);
   assert.ok(!/AI Voice Assistant<\/strong>[\s\S]{0,200}<span class="path-status">Soon/.test(tools));
 });
