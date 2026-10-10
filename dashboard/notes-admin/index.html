@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Code Init authenticated AI engineering learning dashboard.">
+  <meta name="theme-color" content="#090705">
+  <link rel="icon" type="image/png" sizes="64x64" href="../../assets/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png">
+  <title>Notes admin — Code Init</title>
+  <script src="../../dashboard/theme-init.js"></script>
+  <link rel="stylesheet" href="../../dashboard/base.css">
+  <link rel="stylesheet" href="../../dashboard/dashboard.css">
+  <link rel="stylesheet" href="../../assets/ui.css">
+  <link rel="stylesheet" href="../../dashboard/theme-light.css">
+</head>
+<body data-auth="checking" data-page="notes">
+  <div class="auth-gate" role="status" aria-live="polite">
+    <div class="gate-content">
+      <img class="gate-logo" src="../../assets/code-init-logo.png" alt="Code Init">
+      <span class="gate-spinner" aria-hidden="true"></span>
+      <strong>Securing your workspace</strong>
+      <p id="auth-gate-message">Checking your CodeInit session before opening the dashboard.</p>
+      <a class="gate-login" href="../../login/">Return to login</a>
+    </div>
+  </div>
+
+  <a class="skip-link" href="#main-content">Skip to page content</a>
+
+  <div class="app-shell">
+    <header id="app-header"></header>
+
+    <p class="site-banner" id="site-banner" role="status" hidden></p>
+
+    <main id="main-content" tabindex="-1">
+      <div class="container">
+        <div class="page-head">
+          <div class="section-kicker"><span class="eyebrow">Admin</span><span class="section-count">Notes panel</span></div>
+          <h1 class="page-title">Manage notes</h1>
+          <p>Upload notes, PDFs, images, slides, code or any file. Published notes show up live in every learner's Notes section. <a class="nt-inline-link" href="../notes/">View as learner →</a></p>
+        </div>
+        <section class="nt-empty na-denied" id="na-denied" hidden>
+          <span aria-hidden="true">🔒</span><strong>Admins only</strong>
+          <p>You're signed in as <b id="na-uid"></b>, which is not a notes admin.</p>
+          <a class="primary-action" href="../notes/">Go to Notes <span aria-hidden="true">→</span></a>
+        </section>
+        <div class="na-panel" id="na-panel" hidden>
+          <aside class="na-side">
+            <button class="primary-action na-new" id="na-new" type="button">＋ New note</button>
+            <ul class="na-list" id="na-list" aria-label="All notes"></ul>
+          </aside>
+          <form class="na-form" id="na-form" novalidate>
+            <h2 id="na-form-title">New note</h2>
+            <label class="na-field"><span>Title</span><input id="na-title" type="text" maxlength="140" required placeholder="e.g. Week 3 — Docker networking"></label>
+            <label class="na-field"><span>Category</span><input id="na-category" type="text" maxlength="40" list="na-categories" placeholder="e.g. DevOps, Python, Interview prep"><datalist id="na-categories"></datalist></label>
+            <label class="na-field"><span>Content</span><textarea id="na-body" rows="9" maxlength="20000" placeholder="Write the note. Links like https://… become clickable."></textarea></label>
+            <div class="na-field">
+              <span>Files</span>
+              <div class="na-drop" id="na-drop" role="button" tabindex="0" aria-label="Add files: click, drop, or paste">
+                <strong>Drop files here, click to browse, or paste</strong>
+                <small>Any type — PDF, images, video, slides, code, zip · up to 10 files, 50 MB each</small>
+              </div>
+              <input id="na-file-input" type="file" multiple hidden>
+              <ul class="na-files" id="na-files"></ul>
+            </div>
+            <div class="na-field">
+              <span>Links</span>
+              <div class="na-links" id="na-links"></div>
+              <button class="na-ghost" id="na-add-link" type="button">＋ Add link</button>
+            </div>
+            <div class="na-toggles">
+              <label><input id="na-published" type="checkbox" checked> Published (visible to learners)</label>
+              <label><input id="na-pinned" type="checkbox"> 📌 Pin to top</label>
+            </div>
+            <div class="na-actions">
+              <button class="primary-action" id="na-save" type="submit">Publish note</button>
+              <button class="na-danger" id="na-delete" type="button" hidden>Delete</button>
+              <span class="na-status" id="na-status" role="status" aria-live="polite"></span>
+            </div>
+          </form>
+        </div>
+        <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
+      </div>
+    </main>
+
+    <footer><div class="container footer-inner"><span>Code Init — Learn. Build. Deploy. Innovate.</span><a href="../../">Return to main site</a></div></footer>
+  </div>
+
+  <script type="module" src="../../dashboard/dashboard.js"></script>
+  <script type="module" src="../../dashboard/avatar-nav.js"></script>
+  <script type="module" src="../../dashboard/notes-admin/notes-admin.js"></script>
+</body>
+</html>

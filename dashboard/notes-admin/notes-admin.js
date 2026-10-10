@@ -1,0 +1,211 @@
+// Notes admin panel: create, edit, publish/unpublish, pin and delete notes, and upload any files.
+// Everything saved here appears live on every learner's Notes page (dashboard/notes/).
+// Security is enforced by firestore.rules / storage.rules (isNotesAdmin); this page only hides the UI.
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+import {
+  getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, serverTimestamp,
+} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import { getStorage, ref, uploadBytesResumable, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-storage.js";
+import {
+  firebaseApp, DB_NAME, isAdminUser, LIMITS, h, fileKind, KIND_ICON, formatBytes, timeAgo, safeHttpUrl, noteFromDoc, sortNotes,
+} from "../notes/notes-shared.js";
+
+const $ = (id) => document.getElementById(id);
+const els = {
+  denied: $("na-denied"), panel: $("na-panel"), list: $("na-list"), form: $("na-form"), formTitle: $("na-form-title"),
+  title: $("na-title"), category: $("na-category"), categories: $("na-categories"), body: $("na-body"),
+  links: $("na-links"), addLink: $("na-add-link"), drop: $("na-drop"), fileInput: $("na-file-input"), files: $("na-files"),
+  pinned: $("na-pinned"), published: $("na-published"), save: $("na-save"), reset: $("na-new"), status: $("na-status"),
+  del: $("na-delete"), uid: $("na-uid"),
+};
+
+const app = firebaseApp();
+const db = getFirestore(app, DB_NAME);
+const storage = getStorage(app);
+let notes = [];
+let editing = null;        // note id being edited, or null for a new note
+let keptFiles = [];        // already-uploaded files kept on the note
+let removedFiles = [];     // uploaded files to delete from Storage on save
+let pending = [];          // { file, progress } new files to upload on save
+let busy = false;
+
+const setStatus = (text, kind = "") => { els.status.textContent = text; els.status.dataset.kind = kind; };
+const safeName = (name) => name.normalize("NFKD").replace(/[^\w.\-]+/g, "_").replace(/_+/g, "_").slice(-90) || "file";
+
+// ---------- links ----------
+function linkRow(link = { label: "", url: "" }) {
+  const row = h("div", "na-link-row");
+  const label = h("input"); label.type = "text"; label.placeholder = "Label (optional)"; label.maxLength = 80; label.value = link.label || "";
+  const url = h("input"); url.type = "url"; url.placeholder = "https://…"; url.maxLength = 1000; url.value = link.url || "";
+  label.setAttribute("aria-label", "Link label"); url.setAttribute("aria-label", "Link URL");
+  const rm = h("button", "na-icon-btn", "×"); rm.type = "button"; rm.setAttribute("aria-label", "Remove link");
+  rm.addEventListener("click", () => row.remove());
+  row.append(label, url, rm);
+  return row;
+}
+els.addLink.addEventListener("click", () => {
+  if (els.links.children.length >= LIMITS.links) return setStatus(`Up to ${LIMITS.links} links per note.`, "error");
+  const row = linkRow(); els.links.append(row); row.querySelector('input[type="url"]').focus();
+});
+
+// ---------- files ----------
+function renderFiles() {
+  const items = [
+    ...keptFiles.map((f, i) => ({ name: f.name, size: f.size, kind: fileKind(f.type, f.name), remove: () => { removedFiles.push(f); keptFiles.splice(i, 1); renderFiles(); }, state: "Uploaded" })),
+    ...pending.map((p, i) => ({ name: p.file.name, size: p.file.size, kind: fileKind(p.file.type, p.file.name), remove: () => { pending.splice(i, 1); renderFiles(); }, progress: p.progress, state: p.progress == null ? "Ready to upload" : `${Math.round(p.progress)}%` })),
+  ];
+  els.files.replaceChildren(...items.map((it) => {
+    const li = h("li", "na-file");
+    li.append(h("span", "na-file-icon", KIND_ICON[it.kind]));
+    const info = h("span", "na-file-info");
+    info.append(h("strong", "", it.name), h("small", "", `${formatBytes(it.size)} · ${it.state}`));
+    if (it.progress != null) { const bar = h("span", "na-progress"); const fill = h("span"); fill.style.width = `${it.progress}%`; bar.append(fill); info.append(bar); }
+    const rm = h("button", "na-icon-btn", "×"); rm.type = "button"; rm.disabled = busy; rm.setAttribute("aria-label", `Remove ${it.name}`);
+    rm.addEventListener("click", it.remove);
+    li.append(info, rm);
+    return li;
+  }));
+}
+function addFiles(list) {
+  for (const file of list) {
+    if (keptFiles.length + pending.length >= LIMITS.files) { setStatus(`Up to ${LIMITS.files} files per note.`, "error"); break; }
+    if (file.size > LIMITS.fileBytes) { setStatus(`${file.name} is larger than ${formatBytes(LIMITS.fileBytes)}.`, "error"); continue; }
+    pending.push({ file, progress: null });
+  }
+  renderFiles();
+}
+els.fileInput.addEventListener("change", () => { addFiles(els.fileInput.files); els.fileInput.value = ""; });
+els.drop.addEventListener("click", () => els.fileInput.click());
+els.drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); els.fileInput.click(); } });
+["dragenter", "dragover"].forEach((t) => els.drop.addEventListener(t, (e) => { e.preventDefault(); els.drop.dataset.over = "true"; }));
+["dragleave", "drop"].forEach((t) => els.drop.addEventListener(t, (e) => { e.preventDefault(); delete els.drop.dataset.over; }));
+els.drop.addEventListener("drop", (e) => addFiles(e.dataTransfer.files));
+document.addEventListener("paste", (e) => { if (!els.panel.hidden && e.clipboardData?.files?.length) addFiles(e.clipboardData.files); });
+
+// ---------- form ----------
+function resetForm(note = null) {
+  editing = note?.id || null;
+  els.formTitle.textContent = note ? "Edit note" : "New note";
+  els.title.value = note?.title || "";
+  els.category.value = note?.category || "";
+  els.body.value = note?.body || "";
+  els.links.replaceChildren(...(note?.links || []).map(linkRow));
+  keptFiles = [...(note?.files || [])];
+  removedFiles = [];
+  pending = [];
+  els.pinned.checked = note?.pinned || false;
+  els.published.checked = note ? note.published : true;
+  els.del.hidden = !note;
+  els.save.textContent = note ? "Save changes" : "Publish note";
+  renderFiles();
+  renderList();
+  setStatus("");
+}
+els.reset.addEventListener("click", () => { resetForm(); els.title.focus(); });
+
+function uploadOne(noteId, item) {
+  const path = `notes/${noteId}/${Date.now()}-${safeName(item.file.name)}`;
+  const task = uploadBytesResumable(ref(storage, path), item.file, { contentType: item.file.type || "application/octet-stream" });
+  return new Promise((resolve, reject) => {
+    task.on("state_changed", (s) => { item.progress = (s.bytesTransferred / Math.max(1, s.totalBytes)) * 100; renderFiles(); }, reject, async () => {
+      resolve({ name: item.file.name.slice(0, 200), path, url: await getDownloadURL(task.snapshot.ref), type: (item.file.type || "").slice(0, 120), size: item.file.size });
+    });
+  });
+}
+
+els.form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (busy) return;
+  const title = els.title.value.trim();
+  if (!title) { setStatus("Add a title.", "error"); els.title.focus(); return; }
+  const links = [];
+  for (const row of els.links.children) {
+    const [label, url] = row.querySelectorAll("input");
+    if (!url.value.trim()) continue;
+    const safe = safeHttpUrl(url.value);
+    if (!safe) { setStatus(`"${url.value}" is not a valid web link.`, "error"); url.focus(); return; }
+    links.push({ label: label.value.trim().slice(0, 80), url: safe.slice(0, 1000) });
+  }
+  busy = true; els.save.disabled = true; renderFiles();
+  const id = editing || doc(collection(db, "notes")).id;
+  const existing = notes.find((n) => n.id === id);
+  try {
+    setStatus(pending.length ? "Uploading files…" : "Saving…");
+    const uploaded = [];
+    for (const item of pending) uploaded.push(await uploadOne(id, item));
+    await setDoc(doc(db, "notes", id), {
+      title: title.slice(0, LIMITS.title),
+      body: els.body.value.slice(0, LIMITS.body),
+      category: els.category.value.trim().slice(0, LIMITS.category),
+      links,
+      files: [...keptFiles, ...uploaded],
+      pinned: els.pinned.checked,
+      published: els.published.checked,
+      author: getAuth(app).currentUser.email,
+      createdAt: existing?.createdAt || serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    await Promise.allSettled(removedFiles.map((f) => deleteObject(ref(storage, f.path))));
+    const wasNew = !editing;
+    busy = false; els.save.disabled = false;
+    resetForm();
+    setStatus(wasNew ? "Published — learners can see it now." : "Saved.", "ok");
+  } catch (error) {
+    console.error(error);
+    busy = false; els.save.disabled = false; renderFiles();
+    setStatus(error?.code === "permission-denied" || error?.code === "storage/unauthorized"
+      ? "Permission denied: this account is not a notes admin in the security rules."
+      : "Could not save. Check your connection and try again.", "error");
+  }
+});
+
+els.del.addEventListener("click", async () => {
+  const note = notes.find((n) => n.id === editing);
+  if (!note || !confirm(`Delete "${note.title}" and its files for everyone? This cannot be undone.`)) return;
+  try {
+    await deleteDoc(doc(db, "notes", note.id));
+    await Promise.allSettled(note.files.map((f) => deleteObject(ref(storage, f.path))));
+    resetForm();
+    setStatus("Note deleted.", "ok");
+  } catch (error) {
+    console.error(error);
+    setStatus("Could not delete the note.", "error");
+  }
+});
+
+// ---------- list ----------
+function renderList() {
+  els.categories.replaceChildren(...[...new Set(notes.map((n) => n.category).filter(Boolean))].map((c) => { const o = h("option"); o.value = c; return o; }));
+  if (!notes.length) { els.list.replaceChildren(h("li", "na-empty", "No notes yet. Create the first one.")); return; }
+  els.list.replaceChildren(...sortNotes(notes).map((n) => {
+    const li = h("li", "na-item");
+    if (n.id === editing) li.dataset.active = "true";
+    const b = h("button", "na-item-btn"); b.type = "button";
+    const top = h("span", "na-item-top");
+    top.append(h("span", n.published ? "na-tag na-tag-live" : "na-tag", n.published ? "Live" : "Draft"));
+    if (n.pinned) top.append(h("span", "na-tag", "📌"));
+    if (n.category) top.append(h("span", "na-tag", n.category));
+    b.append(top, h("strong", "", n.title), h("small", "", `${n.files.length} file${n.files.length === 1 ? "" : "s"} · ${timeAgo(n.updatedAt) || "saving…"}`));
+    b.addEventListener("click", () => { if (!busy) { resetForm(n); els.title.focus(); } });
+    li.append(b);
+    return li;
+  }));
+}
+
+let unsub = null;
+onAuthStateChanged(getAuth(app), (user) => {
+  if (!user) return;
+  const admin = isAdminUser(user);
+  els.denied.hidden = admin;
+  els.panel.hidden = !admin;
+  els.uid.textContent = user.email || user.uid;
+  if (!admin || unsub) return;
+  resetForm();
+  unsub = onSnapshot(collection(db, "notes"), (snap) => {
+    notes = snap.docs.map(noteFromDoc);
+    renderList();
+  }, (error) => {
+    console.error(error);
+    els.list.replaceChildren(h("li", "na-empty", "Could not load notes. Make sure the latest security rules are deployed."));
+  });
+});

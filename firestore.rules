@@ -341,6 +341,30 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Notes from the admin: notes/{noteId}. Signed-in learners read published notes;
+    // only notes admins (dashboard/notes-admin/) can read drafts and write. Files live in Storage notes/{noteId}/.
+    function isNotesAdmin() {
+      return request.auth != null && request.auth.token.email in ['cloudgcp08@gmail.com'];
+    }
+    function validNote() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['title', 'body', 'category', 'links', 'files', 'pinned', 'published', 'author', 'createdAt', 'updatedAt'])
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 140
+        && d.body is string && d.body.size() <= 20000
+        && d.category is string && d.category.size() <= 40
+        && d.links is list && d.links.size() <= 10
+        && d.files is list && d.files.size() <= 10
+        && d.pinned is bool && d.published is bool
+        && d.author == request.auth.token.email
+        && d.createdAt is timestamp
+        && d.updatedAt == request.time;
+    }
+    match /notes/{noteId} {
+      allow read: if request.auth != null && (resource.data.published == true || isNotesAdmin());
+      allow create, update: if isNotesAdmin() && validNote();
+      allow delete: if isNotesAdmin();
+    }
+
     // Batch leaderboard: leaderboard/{uid}. Any signed-in user can read it;
     // only the owner can write their own entry. It holds a name and progress numbers only.
     match /leaderboard/{uid} {
