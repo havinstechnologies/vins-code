@@ -81,6 +81,11 @@ function render({ person, board, isMe, meRow, user, priv, avatar = null, db = nu
     onSave: async (cfg) => { current = db ? await saveAvatar(db, person.id, cfg) : cfg; paintAvatar(current); },
   });
   paintAvatar(current);
+  // Arriving from the "Change your profile" hint (?edit=1) opens the picture editor straight away.
+  if (isMe && new URLSearchParams(location.search).get("edit") === "1") {
+    history.replaceState(null, "", location.pathname);
+    setTimeout(openEditor, 450);
+  }
   if (person.lastSeen && Date.now() - person.lastSeen.getTime() < ONLINE_MS) $("pf-avatar").dataset.online = "true";
   $("pf-name").textContent = person.name;
   $("pf-status").textContent = ago(person.lastSeen);

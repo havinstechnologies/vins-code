@@ -47,9 +47,48 @@ const whenHeader = (fn) => {
   mo.observe(document.body, { childList: true, subtree: true });
 };
 
+// After login: a small animated arrow + bubble pointing at the profile picture. Click it to edit your profile.
+// Shown once per browser session (and never on the profile page itself); dismissed on click, × or after 12s.
+const HINT_KEY = "ci-profile-hint-seen";
+const showProfileHint = () => {
+  if (sessionStorage.getItem(HINT_KEY) || location.pathname.includes("/profile/")) return;
+  const trigger = document.querySelector(".profile-trigger") || document.getElementById("user-avatar");
+  if (!trigger || document.querySelector(".ci-profile-hint")) return;
+  sessionStorage.setItem(HINT_KEY, "1");
+  const hint = document.createElement("div");
+  hint.className = "ci-profile-hint";
+  hint.innerHTML = `
+    <svg class="ci-profile-hint-arrow" viewBox="0 0 40 40" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 34C12 20 20 12 32 8"/><path d="M22 7l10 1-3 9"/></svg>
+    <a class="ci-profile-hint-bubble" href="${profileUrl}?edit=1"><span aria-hidden="true">✨</span> Change your profile picture</a>
+    <button class="ci-profile-hint-close" type="button" aria-label="Dismiss">×</button>`;
+  document.body.append(hint);
+  trigger.classList.add("ci-profile-pulse");
+  const place = () => {
+    const r = trigger.getBoundingClientRect();
+    hint.style.top = `${r.bottom + 10}px`;
+    hint.style.right = `${Math.max(8, window.innerWidth - r.right + r.width / 2 - 6)}px`;
+  };
+  place();
+  window.addEventListener("resize", place);
+  window.addEventListener("scroll", place, { passive: true });
+  let timer = 0;
+  const close = () => {
+    clearTimeout(timer);
+    trigger.classList.remove("ci-profile-pulse");
+    window.removeEventListener("resize", place);
+    window.removeEventListener("scroll", place);
+    hint.classList.add("ci-profile-hint-out");
+    setTimeout(() => hint.remove(), 260);
+  };
+  hint.querySelector(".ci-profile-hint-close").addEventListener("click", close);
+  trigger.addEventListener("click", close, { once: true });
+  timer = setTimeout(close, 12000);
+};
+
 onAuthStateChanged(getAuth(app), async (user) => {
   if (!user) return;
   whenHeader(() => paint(user, cachedAvatar(user.uid)));        // instant, from this browser's cache
+  whenHeader(() => setTimeout(showProfileHint, 700));            // after the page settles
   const saved = await loadAvatar(getFirestore(app, "default"), user.uid);
   whenHeader(() => paint(user, saved));
   window.addEventListener("avatar:changed", (e) => { if (e.detail.uid === user.uid) paint(user, e.detail.config); });
