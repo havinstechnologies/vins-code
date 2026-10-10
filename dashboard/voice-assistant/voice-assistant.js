@@ -3,7 +3,7 @@ import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebase
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 
 const API = "https://codeinit-genai.cloudgcp08.workers.dev";
-const SYSTEM = `You are Code Init's friendly voice-first assistant. Help with coding, cloud, DevOps, learning, debugging, and solution design. Reply in short, natural spoken paragraphs. Ask one concise clarification only when essential. Never claim you accessed anything not supplied. When screen context includes a safe-control map and a useful action is requested, you may append exactly one marker: [[action:{"type":"scroll","direction":"down"}]], [[action:{"type":"click","target":"e1"}]], [[action:{"type":"focus","target":"e1"}]], or [[action:{"type":"type","target":"e1","text":"safe text"}]]. Never propose submitting, deleting, purchasing, changing security settings, entering secrets, or controlling anything outside the current CodeInit page.`;
+const SYSTEM = `You are Code Init's friendly voice-first assistant. Help with coding, cloud, DevOps, learning, debugging, and solution design. Reply in short, natural spoken paragraphs. Ask one concise clarification only when essential. Never claim you accessed anything not supplied. When the request includes a safe-control map and the user asks to open, go to, select, press, focus, type, or scroll, use the matching safe control and append exactly one marker: [[action:{"type":"scroll","direction":"down"}]], [[action:{"type":"click","target":"e1"}]], [[action:{"type":"focus","target":"e1"}]], or [[action:{"type":"type","target":"e1","text":"safe text"}]]. Never propose submitting, deleting, purchasing, changing security settings, entering secrets, or controlling anything outside the current CodeInit page.`;
 const TAGS = ["vardan", "veera", "abi"];
 const MODEL_LABELS = {
   "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
@@ -21,7 +21,7 @@ const MAX_SCREEN_DATA_CHARS = 1_600_000;
 const ACTION_RE = /\[\[action:(\{[^\n]+\})\]\]/;
 const SCREEN_COMMAND = /\b(see|show|look at|analy[sz]e|check|read)\b[\s\S]{0,30}\b(my |the )?screen\b/i;
 const STOP_COMMAND = /^(stop|stop listening|end|end session|goodbye|bye)$/i;
-const YES_COMMAND = /^(yes|yeah|yep|confirm|do it|go ahead|okay|ok)$/i;
+const YES_COMMAND = /^(yes|yeah|yep|confirm|do it|do that|open it|go ahead|proceed|okay|ok)$/i;
 const NO_COMMAND = /^(no|nope|cancel|don't|do not)$/i;
 const firebaseConfig = {
   apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
@@ -409,8 +409,12 @@ async function sendQuestion(text, useScreen = false) {
       return false;
     }
   }
-  const controls = image ? safeControlMap() : "";
-  const requestText = image ? `${spoken.slice(0, Math.max(0, MAX_MESSAGE_CHARS - controls.length))}${controls}` : spoken;
+  // Ordinary voice commands need the same safe map as screen questions so requests such as
+  // "open Tools" can resolve to a real, current CodeInit control without arbitrary selectors.
+  const controls = safeControlMap();
+  const requestText = controls
+    ? `${spoken.slice(0, Math.max(0, MAX_MESSAGE_CHARS - controls.length))}${controls}`
+    : spoken;
   history.push({ role: "user", content: requestText });
   history = boundedMessages(history);
   activity("user", spoken);

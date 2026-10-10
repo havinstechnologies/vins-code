@@ -232,7 +232,26 @@ await t("smooth speech is sentence-queued and uses the selected rate", async () 
   spoken[1].onend(); await settle();
 });
 
+await t("open requests use safe controls and do that confirms the action", async () => {
+  voiceApi.stopScreenShare();
+  const target = new El("a"); target.textContent = "Tools"; safeControls = [target];
+  nextAnswer = 'I can open Tools. [[action:{"type":"click","target":"e1"}]]';
+  const before = calls.filter((call) => call.url === `${API}/chat`).length;
+  voiceApi.handleSpoken("open Tools");
+  await waitUntil(() => calls.filter((call) => call.url === `${API}/chat`).length === before + 1, "open chat request");
+  const request = calls.filter((call) => call.url === `${API}/chat`).at(-1);
+  assert.match(request.body.messages.at(-1).content, /Safe controls on the current CodeInit page/);
+  assert.match(request.body.messages.at(-1).content, /e1: a — Tools/);
+  await waitUntil(() => elements.get("va-action").hidden === false, "open action offer");
+  assert.equal(target.clicked, 0, "open is proposed but not executed yet");
+  await finishSpeech();
+  voiceApi.handleSpoken("do that");
+  assert.equal(target.clicked, 1, "do that confirms and performs the open action");
+  await finishSpeech(); safeControls = [];
+});
+
 await t("screen-driven page actions wait for spoken yes confirmation", async () => {
+  await voiceApi.startScreenShare();
   if (!recognitions.at(-1)?.started) voiceApi.startListening();
   const target = new El("button"); target.textContent = "Open solution"; safeControls = [target];
   nextAnswer = 'I found the solution control. [[action:{"type":"click","target":"e1"}]]';
