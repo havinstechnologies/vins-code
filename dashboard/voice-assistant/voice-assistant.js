@@ -42,7 +42,7 @@ const els = {
   micState: $("va-mic-state"), screenState: $("va-screen-state"), allowScreen: $("va-allow-screen"),
   stopShare: $("va-stop-share"), stopSession: $("va-stop-session"), screen: $("va-screen"),
   action: $("va-action"), actionText: $("va-action-text"), actionConfirm: $("va-action-confirm"),
-  actionCancel: $("va-action-cancel"), textForm: $("va-text-form"), text: $("va-text"), send: $("va-send"),
+  actionCancel: $("va-action-cancel"),
 };
 
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -121,11 +121,8 @@ function setVisual(state, status, caption = "") {
 }
 
 function syncControls() {
-  const apiReady = Boolean(user && available && els.model.value);
-  const voiceReady = Boolean(apiReady && SpeechRecognition);
+  const voiceReady = Boolean(user && available && els.model.value && SpeechRecognition);
   els.start.disabled = !voiceReady || starting;
-  els.send.disabled = !apiReady || busy;
-  els.text.disabled = !apiReady || busy;
   els.model.disabled = !user || !available || busy || sessionActive;
   els.tag.disabled = !user || busy || sessionActive;
   els.allowScreen.disabled = !sessionActive || busy || !navigator.mediaDevices?.getDisplayMedia;
@@ -239,7 +236,7 @@ async function loadModels() {
   els.model.value = ids.includes(saved) ? saved : (provider?.default && ids.includes(provider.default) ? provider.default : ids[0] || "");
   if (typeof provider?.left === "number") els.quota.textContent = `${provider.left}${provider.dailyLimit ? `/${provider.dailyLimit}` : ""} left`;
   syncControls();
-  setVisual(available ? "ready" : "error", available ? "Ready when you are" : "Gemini is unavailable", available ? "Tap Start or type a question below." : "Try again later.");
+  setVisual(available ? "ready" : "error", available ? "Ready when you are" : "Gemini is unavailable", available ? "Tap Start for a hands-free conversation." : "Try again later.");
 }
 
 async function requestMicrophonePermission() {
@@ -350,7 +347,7 @@ function cancelPendingAction() {
 function listenSoon(delay = 250) {
   clearTimeout(restartTimer);
   if (!sessionActive) {
-    if (!busy && !speaking && available) setVisual("ready", "Ready when you are", "Tap Start or type a question below.");
+    if (!busy && !speaking && available) setVisual("ready", "Ready when you are", "Tap Start for a hands-free conversation.");
     return;
   }
   if (busy || speaking || recognition) return;
@@ -399,7 +396,7 @@ export function startListening() {
 }
 
 async function sendQuestion(text, useScreen = false) {
-  if (busy || !user || !available) return false;
+  if (busy || !sessionActive || !user || !available) return false;
   const spoken = redactSecrets(text.trim());
   if (!spoken) { listenSoon(); return false; }
   stopRecognition();
@@ -559,13 +556,6 @@ window.speechSynthesis?.addEventListener?.("voiceschanged", fillVoices);
 if (!SpeechRecognition) setVisual("error", "Voice input is not supported", "Use Chrome or Edge with microphone permission.");
 
 els.start.addEventListener("click", () => sessionActive ? (recognition ? stopRecognition() : listenSoon(0)) : startSession());
-els.textForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const text = els.text.value.trim();
-  if (!text) return;
-  els.text.value = "";
-  sendQuestion(text, false);
-});
 els.allowScreen.addEventListener("click", startScreenShare);
 els.stopShare.addEventListener("click", stopScreenShare);
 els.stopSession.addEventListener("click", () => endSession(false));

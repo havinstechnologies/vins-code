@@ -2355,11 +2355,3 @@ a.tool-mini.tool-live > span.tool-icon { display: grid; place-items: center; }
 @media (prefers-reduced-motion: reduce) {
   .va-orb-button .va-orb, .va-orb-button .va-orb i, .va-orb-button .va-orb b { animation: none !important; transition: none; }
 }
-
-/* Compact typed fallback under the orb; conversation history remains hidden. */
-.va-text-input { display: flex; width: min(560px, 100%); align-items: center; gap: 7px; padding: 6px; border: 1px solid rgba(255,255,255,.11); border-radius: 14px; background: rgba(14,10,8,.88); }
-.va-text-input:focus-within { border-color: rgba(103,232,249,.48); box-shadow: 0 0 0 3px rgba(103,232,249,.09); }
-.va-text-input input { flex: 1; min-width: 0; height: 38px; padding: 0 10px; border: 0; outline: 0; color: #f1e8df; background: transparent; font: .83rem ui-sans-serif, system-ui, sans-serif; }
-.va-text-input input::placeholder { color: #6f655d; }
-.va-text-input button { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border: 0; border-radius: 10px; color: #04120a; background: #67e8f9; cursor: pointer; }
-.va-text-input button:disabled, .va-text-input input:disabled { opacity: .45; cursor: wait; }
