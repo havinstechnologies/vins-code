@@ -40,75 +40,51 @@
           </div>
         </div>
 
-        <div class="va-body">
-          <section class="va-hero" aria-labelledby="va-status">
-            <div class="va-orb" id="va-orb" data-state="idle" aria-hidden="true">
-              <span></span><span></span><span></span>
-            </div>
-            <div>
-              <h2 id="va-status" role="status" aria-live="polite">Connecting to Gemini…</h2>
-              <p id="va-support">Speak naturally or type below. Replies can be read aloud.</p>
-            </div>
-            <div class="va-main-actions">
-              <button class="lab-tool va-share" id="va-share" type="button" aria-pressed="false" disabled>Share screen</button>
-              <button class="va-mic" id="va-mic" type="button" aria-label="Start listening" aria-pressed="false" disabled>
-                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-                <span>Talk</span>
-              </button>
-              <button class="lab-tool va-stop" id="va-stop" type="button" disabled>Stop voice</button>
-            </div>
-          </section>
-
-          <section class="va-settings" aria-label="Assistant settings">
-            <label>API tag
-              <select id="va-tag">
-                <option value="vardan">vardan</option>
-                <option value="veera" selected>veera</option>
-                <option value="abi">abi</option>
-              </select>
-            </label>
-            <label>Google model
-              <select id="va-model" disabled><option>Loading…</option></select>
-            </label>
-            <label>Voice
-              <select id="va-voice"><option value="">System default</option></select>
-            </label>
-            <label>Speech speed
-              <select id="va-rate"><option value="0.9">Relaxed</option><option value="1" selected>Natural</option><option value="1.1">Quick</option></select>
-            </label>
-            <label class="va-check"><input id="va-auto-speak" type="checkbox" checked> Speak replies</label>
-          </section>
-
-          <section class="va-screen" id="va-screen-panel" aria-label="Shared screen preview" hidden>
-            <div class="va-screen-head"><span><i aria-hidden="true"></i> Screen sharing active</span><small>Snapshots are sent only when you ask the assistant.</small></div>
-            <video id="va-screen" autoplay muted playsinline></video>
-            <div class="va-screen-actions">
-              <button class="lab-tool" id="va-analyze" type="button">Analyze screen</button>
-              <button class="lab-tool" id="va-stop-share" type="button">Stop sharing</button>
-            </div>
-          </section>
-
-          <section class="va-log" id="va-log" role="log" aria-live="polite" aria-label="Voice assistant conversation">
-            <div class="va-empty" id="va-empty">
-              <strong>How can I help?</strong>
-              <span>Ask about code, cloud, DevOps, learning, debugging, or a solution you are building.</span>
-            </div>
-          </section>
-
-          <section class="va-action" id="va-action" role="status" aria-live="polite" hidden>
-            <div><strong>Action requires confirmation</strong><span id="va-action-text"></span></div>
-            <button class="lab-tool" id="va-action-cancel" type="button">Cancel</button>
-            <button class="lab-tool va-action-confirm" id="va-action-confirm" type="button">Confirm</button>
-          </section>
-
-          <form class="va-input" id="va-form">
-            <label class="visually-hidden" for="va-text">Message for the AI Voice Assistant</label>
-            <textarea id="va-text" rows="1" maxlength="8000" placeholder="Type a message or tap Talk…" autocomplete="off" required></textarea>
-            <button class="va-send" id="va-send" type="submit" aria-label="Send message" disabled>
-              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        <div class="va-voice-shell">
+          <section class="va-orb-stage" aria-labelledby="va-status">
+            <button class="va-orb-button" id="va-start" type="button" aria-label="Start voice assistant" disabled>
+              <span class="va-orb" id="va-orb" data-state="idle" aria-hidden="true">
+                <i></i><i></i><i></i><b></b>
+              </span>
+              <strong id="va-orb-label">Start</strong>
             </button>
-          </form>
-          <p class="va-privacy">Voice recognition is provided by your browser. Screen sharing starts only after browser permission; a compressed snapshot is sent only with your request through the authenticated Cloudflare Worker to Google Gemini and is not stored. AI responses can be inaccurate; do not share passwords or private data.</p>
+            <h2 id="va-status" role="status" aria-live="polite">Connecting to Gemini…</h2>
+            <p class="va-caption" id="va-caption" aria-live="polite">One tap starts a private voice session.</p>
+
+            <div class="va-session-state" id="va-session-state" hidden>
+              <span id="va-mic-state"><i aria-hidden="true"></i> Microphone ready</span>
+              <span id="va-screen-state"><i aria-hidden="true"></i> Screen not shared</span>
+            </div>
+
+            <button class="lab-tool va-allow-screen" id="va-allow-screen" type="button" hidden>Allow screen sharing</button>
+
+            <section class="va-action" id="va-action" role="status" aria-live="polite" hidden>
+              <div><strong>Say “yes” to confirm</strong><span id="va-action-text"></span></div>
+              <button class="lab-tool" id="va-action-cancel" type="button">No</button>
+              <button class="lab-tool va-action-confirm" id="va-action-confirm" type="button">Yes</button>
+            </section>
+
+            <div class="va-session-actions" id="va-session-actions" hidden>
+              <button class="lab-tool" id="va-stop-share" type="button" disabled>Stop screen</button>
+              <button class="lab-tool va-stop-session" id="va-stop-session" type="button">End session</button>
+            </div>
+
+            <details class="va-settings-drawer">
+              <summary>Voice settings</summary>
+              <div class="va-settings">
+                <label>API tag
+                  <select id="va-tag"><option value="vardan">vardan</option><option value="veera" selected>veera</option><option value="abi">abi</option></select>
+                </label>
+                <label>Google model <select id="va-model" disabled><option>Loading…</option></select></label>
+                <label>Voice <select id="va-voice"><option value="">System default</option></select></label>
+                <label>Speech speed <select id="va-rate"><option value="0.9">Relaxed</option><option value="1" selected>Natural</option><option value="1.1">Quick</option></select></label>
+              </div>
+            </details>
+
+            <video id="va-screen" autoplay muted playsinline hidden></video>
+            <div class="visually-hidden" id="va-live" role="log" aria-live="polite" aria-label="Voice assistant activity"></div>
+          </section>
+          <p class="va-privacy">Start requests microphone and screen permission up front. The assistant sends a compressed screenshot only after you say “see my screen.” Screenshots are processed through the authenticated Cloudflare Worker by Google Gemini and are not stored. Page actions affect only the current CodeInit page and require your spoken or button confirmation.</p>
         </div>
       </div>
       <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>

@@ -2312,3 +2312,46 @@ a.tool-mini.tool-live > span.tool-icon { display: grid; place-items: center; }
   .va-action > div { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .va-screen-head i { animation: none; } }
+
+/* Voice Assistant: orb-only automated conversation */
+.va-voice-shell { display: grid; flex: 1 1 auto; min-height: 0; place-items: center; overflow: auto; padding: 24px; }
+.va-orb-stage { display: grid; width: min(680px, 100%); justify-items: center; gap: 16px; text-align: center; }
+.va-orb-button { display: grid; justify-items: center; gap: 14px; padding: 0; border: 0; color: #fff6eb; background: transparent; font: inherit; cursor: pointer; }
+.va-orb-button:disabled { cursor: wait; opacity: .58; }
+.va-orb-button:focus-visible { outline: 2px solid #67e8f9; outline-offset: 10px; border-radius: 28px; }
+.va-orb-button .va-orb { width: clamp(150px, 24vw, 220px); height: clamp(150px, 24vw, 220px); border: 1px solid rgba(103,232,249,.35); background: radial-gradient(circle at 38% 32%, rgba(255,255,255,.22), transparent 13%), radial-gradient(circle, rgba(34,211,238,.3), rgba(17,24,39,.76) 66%); box-shadow: 0 0 70px rgba(34,211,238,.14), inset 0 0 45px rgba(103,232,249,.1); transition: border-color .3s ease, background .3s ease, transform .3s ease, box-shadow .3s ease; }
+.va-orb-button .va-orb::after { width: 38px; height: 38px; background: #67e8f9; box-shadow: 0 0 35px rgba(103,232,249,.9); }
+.va-orb-button .va-orb i { position: absolute; inset: 8%; border: 1px solid rgba(103,232,249,.3); border-radius: 50%; opacity: 0; }
+.va-orb-button .va-orb b { position: absolute; width: 58%; height: 22%; border-radius: 50%; background: linear-gradient(90deg, transparent, rgba(103,232,249,.5), transparent); filter: blur(11px); animation: va-drift 4s ease-in-out infinite; }
+.va-orb-button .va-orb[data-state="listening"] { transform: scale(1.035); border-color: rgba(248,113,113,.72); background: radial-gradient(circle at 38% 32%, rgba(255,255,255,.2), transparent 13%), radial-gradient(circle, rgba(248,113,113,.3), rgba(35,16,19,.78) 66%); box-shadow: 0 0 80px rgba(248,113,113,.2), inset 0 0 45px rgba(248,113,113,.12); }
+.va-orb-button .va-orb[data-state="thinking"], .va-orb-button .va-orb[data-state="screen"] { animation: va-breathe 1.6s ease-in-out infinite; }
+.va-orb-button .va-orb[data-state="speaking"] i, .va-orb-button .va-orb[data-state="listening"] i, .va-orb-button .va-orb[data-state="thinking"] i, .va-orb-button .va-orb[data-state="screen"] i { animation: va-wave 1.8s ease-out infinite; }
+.va-orb-button .va-orb i:nth-child(2) { animation-delay: .35s !important; }
+.va-orb-button .va-orb i:nth-child(3) { animation-delay: .7s !important; }
+.va-orb-button strong { color: #fff6eb; font-size: .84rem; letter-spacing: .12em; text-transform: uppercase; }
+.va-orb-stage > h2 { margin: 4px 0 0; color: #fff6eb; font-size: clamp(1.15rem, 3vw, 1.55rem); }
+.va-orb-stage > h2[data-state="listening"] { color: #ffc2c2; }
+.va-orb-stage > h2[data-state="speaking"] { color: #9ce8c2; }
+.va-caption { min-height: 2.8em; max-width: 620px; margin: -5px 0 0; color: #92867b; font-size: .78rem; line-height: 1.5; }
+.va-session-state { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.va-session-state[hidden], .va-session-actions[hidden] { display: none; }
+.va-session-state span { padding: 6px 9px; border: 1px solid rgba(255,255,255,.09); border-radius: 999px; color: #958a80; background: rgba(255,255,255,.025); font-size: .62rem; font-weight: 700; }
+.va-session-state span[data-active="true"], #va-mic-state { border-color: rgba(83,230,157,.3); color: #8fdcb6; }
+.va-allow-screen { border-color: rgba(255,180,94,.4); color: #ffd19d; }
+.va-session-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.va-stop-session { border-color: rgba(248,113,113,.35); color: #ffc2c2; }
+.va-settings-drawer { width: min(620px, 100%); margin-top: 5px; color: #7f746b; }
+.va-settings-drawer summary { width: max-content; margin: auto; padding: 5px 9px; border-radius: 8px; font-size: .64rem; font-weight: 700; cursor: pointer; }
+.va-settings-drawer[open] summary { color: #b8aca1; }
+.va-settings-drawer .va-settings { justify-content: center; margin-top: 8px; border: 1px solid rgba(255,255,255,.07); border-radius: 12px; background: rgba(10,7,5,.65); }
+.va-orb-stage .va-action { width: min(620px, 100%); text-align: left; }
+@keyframes va-breathe { 50% { transform: scale(1.045); box-shadow: 0 0 95px rgba(34,211,238,.24), inset 0 0 55px rgba(103,232,249,.14); } }
+@keyframes va-drift { 50% { transform: translateY(28px) rotate(8deg); opacity: .5; } }
+@media (max-width: 620px) {
+  .va-voice-shell { padding: 16px 12px; }
+  .va-settings-drawer .va-settings label { flex-basis: 44%; }
+  .voice-page .lab-toolbar .lab-tools { width: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .va-orb-button .va-orb, .va-orb-button .va-orb i, .va-orb-button .va-orb b { animation: none !important; transition: none; }
+}
