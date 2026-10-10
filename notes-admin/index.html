@@ -82,7 +82,7 @@
             </div>
             <div class="na-actions">
               <button class="primary-action" id="na-save" type="submit">Publish note</button>
-              <button class="na-danger" id="na-delete" type="button" hidden>Delete</button>
+              <button class="na-danger" id="na-delete" type="button" hidden>🗑 Delete note</button>
               <span class="na-status" id="na-status" role="status" aria-live="polite"></span>
             </div>
           </form>
@@ -103,6 +103,20 @@
       </div>
       <p class="na-status" id="na-pass-status" role="status" aria-live="polite"></p>
     </form>
+  </dialog>
+
+  <dialog class="nt-dialog na-del-dialog" id="na-del-dialog" aria-labelledby="na-del-heading" aria-describedby="na-del-info">
+    <div class="nt-d-card">
+      <span class="na-del-icon" aria-hidden="true">🗑</span>
+      <h2 class="nt-d-title" id="na-del-heading">Delete this note?</h2>
+      <p class="na-del-note" id="na-del-title-note"></p>
+      <p class="na-del-text" id="na-del-info"></p>
+      <div class="na-actions">
+        <button class="na-danger na-danger-solid" id="na-del-confirm" type="button">Delete permanently</button>
+        <button class="na-ghost" id="na-del-cancel" type="button">Cancel</button>
+      </div>
+      <p class="na-status" id="na-del-status" role="status" aria-live="polite"></p>
+    </div>
   </dialog>
 
   <script type="module" src="./notes-admin.js"></script>

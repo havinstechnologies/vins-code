@@ -18,7 +18,8 @@ const els = {
   title: $("na-title"), category: $("na-category"), categories: $("na-categories"), body: $("na-body"),
   links: $("na-links"), addLink: $("na-add-link"), drop: $("na-drop"), fileInput: $("na-file-input"), files: $("na-files"),
   pinned: $("na-pinned"), published: $("na-published"), save: $("na-save"), reset: $("na-new"), status: $("na-status"),
-  del: $("na-delete"),
+  del: $("na-delete"), delDialog: $("na-del-dialog"), delTitle: $("na-del-title-note"), delInfo: $("na-del-info"),
+  delConfirm: $("na-del-confirm"), delCancel: $("na-del-cancel"), delStatus: $("na-del-status"),
   login: $("na-login"), loginForm: $("na-login-form"), email: $("na-email"), password: $("na-password"),
   passToggle: $("na-pass-toggle"), loginBtn: $("na-login-btn"), loginStatus: $("na-login-status"),
   passDialog: $("na-pass-dialog"), passForm: $("na-pass-form"), passCurrent: $("na-pass-current"), passNew: $("na-pass-new"),
@@ -167,17 +168,37 @@ els.form.addEventListener("submit", async (e) => {
   }
 });
 
-els.del.addEventListener("click", async () => {
-  const note = notes.find((n) => n.id === editing);
-  if (!note || !confirm(`Delete "${note.title}" and its files for everyone? This cannot be undone.`)) return;
+// ---------- delete (from the list or the edit form, with a confirmation dialog) ----------
+let deleting = null;
+function askDelete(note) {
+  if (busy || !note) return;
+  deleting = note;
+  els.delTitle.textContent = note.title;
+  const parts = [note.files.length && `${note.files.length} file${note.files.length > 1 ? "s" : ""}`, note.links.length && `${note.links.length} link${note.links.length > 1 ? "s" : ""}`].filter(Boolean);
+  els.delInfo.textContent = `${parts.length ? `This also removes ${parts.join(" and ")}. ` : ""}Learners will no longer see it. This cannot be undone.`;
+  els.delStatus.textContent = "";
+  els.delDialog.showModal();
+  els.delCancel.focus();
+}
+els.del.addEventListener("click", () => askDelete(notes.find((n) => n.id === editing)));
+els.delCancel.addEventListener("click", () => els.delDialog.close());
+els.delDialog.addEventListener("close", () => { deleting = null; });
+els.delConfirm.addEventListener("click", async () => {
+  const note = deleting;
+  if (!note) return;
+  els.delConfirm.disabled = true;
+  els.delStatus.textContent = "Deleting…";
   try {
     await deleteDoc(doc(db, "notes", note.id));
     await Promise.allSettled(note.files.map((f) => deleteObject(ref(storage, f.path))));
-    resetForm();
-    setStatus("Note deleted.", "ok");
+    els.delDialog.close();
+    if (editing === note.id) resetForm();
+    setStatus(`Deleted "${note.title}".`, "ok");
   } catch (error) {
     console.error(error);
-    setStatus("Could not delete the note.", "error");
+    els.delStatus.textContent = "Could not delete the note. Try again.";
+  } finally {
+    els.delConfirm.disabled = false;
   }
 });
 
@@ -195,7 +216,13 @@ function renderList() {
     if (n.category) top.append(h("span", "na-tag", n.category));
     b.append(top, h("strong", "", n.title), h("small", "", `${n.files.length} file${n.files.length === 1 ? "" : "s"} · ${timeAgo(n.updatedAt) || "saving…"}`));
     b.addEventListener("click", () => { if (!busy) { resetForm(n); els.title.focus(); } });
-    li.append(b);
+    const trash = h("button", "na-item-del");
+    trash.type = "button";
+    trash.title = "Delete note";
+    trash.setAttribute("aria-label", `Delete ${n.title}`);
+    trash.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+    trash.addEventListener("click", () => askDelete(n));
+    li.append(b, trash);
     return li;
   }));
 }

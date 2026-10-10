@@ -3058,6 +3058,30 @@ html[data-theme="light"] .na-pass-toggle:hover {
 html[data-theme="light"] .na-link-btn {
   color: #cc6d00;
 }
+html[data-theme="light"] .na-item-del {
+  color: #635d58;
+}
+html[data-theme="light"] .na-item-del:hover,
+html[data-theme="light"] .na-item-del:focus-visible {
+  border-color: rgba(255,120,120,0.6);
+  color: #cc0000;
+  background: rgba(255,90,90,0.09);
+}
+html[data-theme="light"] .na-del-icon {
+  background: rgba(255,90,90,0.108);
+}
+html[data-theme="light"] .na-del-note {
+  color: #2f261d;
+}
+html[data-theme="light"] .na-del-text {
+  color: #635d58;
+}
+html[data-theme="light"] .na-danger-solid {
+  background: #e5484d;
+}
+html[data-theme="light"] .na-danger-solid:hover {
+  background: #f05a5f;
+}
 
 /* ---- assets/ui.css ---- */
 html[data-theme="light"] {

@@ -2538,3 +2538,20 @@ html.ci-theme-anim, html.ci-theme-anim * { transition: background-color .35s eas
 .na-link-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
 .na-login-status { min-height: 1.2em; margin: 0; text-align: center; }
 @media (max-width: 560px) { .na-account-email { display: none; } .na-badge { display: none; } }
+
+/* Notes admin: delete */
+.na-item { position: relative; }
+.na-item-btn { padding-right: 46px; }
+.na-item-del { position: absolute; top: 50%; right: 10px; display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid transparent; border-radius: 9px; color: #8f8378; background: transparent; cursor: pointer; opacity: .55; transform: translateY(-50%); transition: opacity .2s ease, color .2s ease, border-color .2s ease, background .2s ease; }
+.na-item:hover .na-item-del, .na-item-del:focus-visible { opacity: 1; }
+.na-item-del:hover, .na-item-del:focus-visible { outline: none; border-color: rgba(255,120,120,.4); color: #ff9b9b; background: rgba(255,90,90,.1); }
+.na-del-dialog { width: min(440px, calc(100vw - 28px)); }
+.na-del-dialog .nt-d-card { justify-items: center; text-align: center; }
+.na-del-icon { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: rgba(255,90,90,.12); font-size: 1.5rem; }
+.na-del-dialog .nt-d-title { padding: 0; font-size: 1.3rem; }
+.na-del-note { max-width: 100%; margin: 0; overflow: hidden; color: #f1e8df; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.na-del-text { margin: 0; color: #8f8378; font-size: .78rem; line-height: 1.6; }
+.na-del-dialog .na-actions { justify-content: center; margin-top: 6px; }
+.na-danger-solid { border-color: transparent; color: #fff; background: #e5484d; }
+.na-danger-solid:hover { background: #f05a5f; }
+.na-danger-solid:disabled { opacity: .6; cursor: wait; }
