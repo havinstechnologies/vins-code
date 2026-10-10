@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Code Init ATS score and job finder workspace.">
+  <meta name="theme-color" content="#090705">
+  <link rel="icon" type="image/png" sizes="64x64" href="../../assets/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png">
+  <title>ATS Score &amp; Job Finder — Code Init</title>
+  <link rel="stylesheet" href="../../dashboard/base.css">
+  <link rel="stylesheet" href="../../dashboard/dashboard.css">
+  <link rel="stylesheet" href="../../assets/ui.css">
+</head>
+<body class="lab-page" data-auth="checking" data-page="tools">
+  <div class="auth-gate" role="status" aria-live="polite">
+    <div class="gate-content">
+      <img class="gate-logo" src="../../assets/code-init-logo.png" alt="Code Init">
+      <span class="gate-spinner" aria-hidden="true"></span>
+      <strong>Securing your workspace</strong>
+      <p id="auth-gate-message">Checking your CodeInit session before opening the dashboard.</p>
+      <a class="gate-login" href="../../login/">Return to login</a>
+    </div>
+  </div>
+
+  <a class="skip-link" href="#main-content">Skip to page content</a>
+
+  <div class="app-shell">
+    <header id="app-header"></header>
+    <p class="site-banner" id="site-banner" role="status" hidden></p>
+
+    <main id="main-content" tabindex="-1">
+      <div class="lab-stage" id="ats-stage">
+        <div class="lab-toolbar">
+          <a class="lab-back" href="../tools/"><span aria-hidden="true">←</span> Tools</a>
+          <h1 class="lab-title">ATS Score &amp; Job Finder</h1>
+          <div class="lab-tools">
+            <button class="lab-tool" type="button" id="ats-fullscreen" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+              <span id="ats-fullscreen-label">Full screen</span>
+            </button>
+          </div>
+        </div>
+        <iframe
+          class="lab-frame"
+          id="ats-frame"
+          title="Resume ATS Check and Job Finder"
+          src="https://ats-job-match.awscloud1211.workers.dev/"
+          referrerpolicy="strict-origin-when-cross-origin"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
+          allow="clipboard-read; clipboard-write; fullscreen"
+          allowfullscreen
+        ></iframe>
+      </div>
+      <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
+    </main>
+  </div>
+
+  <script type="module" src="../../dashboard/dashboard.js"></script>
+  <script type="module" src="../../dashboard/avatar-nav.js"></script>
+  <script>
+    (() => {
+      const stage = document.getElementById("ats-stage");
+      const button = document.getElementById("ats-fullscreen");
+      const label = document.getElementById("ats-fullscreen-label");
+      if (!stage || !button) return;
+      if (!document.fullscreenEnabled) { button.hidden = true; return; }
+      button.addEventListener("click", () => {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else stage.requestFullscreen().catch(() => {});
+      });
+      document.addEventListener("fullscreenchange", () => {
+        const active = document.fullscreenElement === stage;
+        button.setAttribute("aria-pressed", String(active));
+        label.textContent = active ? "Exit full screen" : "Full screen";
+      });
+    })();
+  </script>
+</body>
+</html>
