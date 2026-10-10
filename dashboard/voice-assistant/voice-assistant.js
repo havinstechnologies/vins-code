@@ -3,7 +3,21 @@ import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebase
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 
 const API = "https://codeinit-genai.cloudgcp08.workers.dev";
-const SYSTEM = `You are Code Init's friendly voice-first assistant. Help with coding, cloud, DevOps, learning, debugging, and solution design. Reply in short, natural spoken paragraphs. Ask one concise clarification only when essential. Never claim you accessed anything not supplied. When the request includes a safe-control map and the user asks to open, go to, select, press, focus, type, or scroll, use the matching safe control and append exactly one marker: [[action:{"type":"scroll","direction":"down"}]], [[action:{"type":"click","target":"e1"}]], [[action:{"type":"focus","target":"e1"}]], or [[action:{"type":"type","target":"e1","text":"safe text"}]]. Never propose submitting, deleting, purchasing, changing security settings, entering secrets, or controlling anything outside the current CodeInit page.`;
+const SYSTEM = `You are Code Init's friendly voice-first assistant. Help with coding, cloud, DevOps, learning, debugging, and solution design. Reply in short, natural spoken paragraphs. Ask one concise clarification only when essential. Never claim you accessed anything not supplied. When the user asks to open a website, append [[action:{"type":"open","url":"https://..."}]]. When the request includes a safe-control map and the user asks to go to, select, press, focus, type, or scroll, use the matching safe control and append exactly one marker: [[action:{"type":"scroll","direction":"down"}]], [[action:{"type":"click","target":"e1"}]], [[action:{"type":"focus","target":"e1"}]], or [[action:{"type":"type","target":"e1","text":"safe text"}]]. Actions run immediately, so never propose submitting, deleting, purchasing, changing security settings, or entering secrets.`;
+// Common sites resolved locally so "open YouTube" opens instantly without a Gemini round trip.
+const SITES = {
+  youtube: "https://www.youtube.com", google: "https://www.google.com", gmail: "https://mail.google.com",
+  github: "https://github.com", linkedin: "https://www.linkedin.com", facebook: "https://www.facebook.com",
+  instagram: "https://www.instagram.com", twitter: "https://x.com", x: "https://x.com", reddit: "https://www.reddit.com",
+  wikipedia: "https://www.wikipedia.org", amazon: "https://www.amazon.in", flipkart: "https://www.flipkart.com",
+  netflix: "https://www.netflix.com", spotify: "https://open.spotify.com", whatsapp: "https://web.whatsapp.com",
+  chatgpt: "https://chatgpt.com", gemini: "https://gemini.google.com", maps: "https://maps.google.com",
+  googlemaps: "https://maps.google.com", drive: "https://drive.google.com", googledrive: "https://drive.google.com",
+  stackoverflow: "https://stackoverflow.com", leetcode: "https://leetcode.com", hackerrank: "https://www.hackerrank.com",
+  naukri: "https://www.naukri.com", indeed: "https://www.indeed.com", aws: "https://console.aws.amazon.com",
+  awsconsole: "https://console.aws.amazon.com", gcp: "https://console.cloud.google.com", azure: "https://portal.azure.com",
+};
+const FILLER = /\b(please|can you|could you|for me|now|the|a|website|web site|site|page|app|tab|new tab|in a new tab)\b/gi;
 const TAGS = ["vardan", "veera", "abi"];
 const MODEL_LABELS = {
   "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
@@ -91,13 +105,123 @@ export function speechChunks(text, limit = 240) {
   return chunks;
 }
 
+export function safeUrl(value) {
+  try {
+    const url = new URL(String(value));
+    return url.protocol === "https:" && !url.username && !url.password ? url.href : null;
+  } catch { return null; }
+}
+
+// Turns a spoken site name ("you tube", "github.com", "google maps") into an HTTPS URL, or null.
+export function resolveSite(name) {
+  const cleaned = String(name).toLowerCase().replace(FILLER, " ").replace(/[^a-z0-9.\-\s/]/g, " ").trim();
+  if (!cleaned) return null;
+  const key = cleaned.replace(/\s+/g, "").replace(/\.com$/, "");
+  if (SITES[key]) return SITES[key];
+  const domain = cleaned.replace(/\s+dot\s+/g, ".").replace(/\s+/g, "");
+  if (/^([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/.test(domain)) return safeUrl(`https://${domain}`);
+  return null;
+}
+
+// Fast local intents: open/search websites, scroll, and click page controls with no AI call and no confirmation.
+export function quickCommand(rawText) {
+  const text = String(rawText).trim().replace(/[.!?]+$/, "");
+  const lower = text.toLowerCase();
+
+  const ytSearch = lower.match(/^(?:play|search|find|watch)\s+(.+?)\s+(?:on|in)\s+you\s?tube$/) || lower.match(/^you\s?tube\s+(?:search\s+)?(?:for\s+)?(.+)$/);
+  if (ytSearch) return { type: "open", url: `https://www.youtube.com/results?search_query=${encodeURIComponent(ytSearch[1])}`, say: `Searching YouTube for ${ytSearch[1]}` };
+  const webSearch = lower.match(/^(?:google|search(?: google)?(?: for)?)\s+(.+?)(?:\s+on google)?$/);
+  if (webSearch) return { type: "open", url: `https://www.google.com/search?q=${encodeURIComponent(webSearch[1])}`, say: `Searching for ${webSearch[1]}` };
+
+  if (/\b(scroll|go|page|move)\s+(to\s+)?(the\s+)?top\b/.test(lower)) return { type: "scroll", direction: "top", say: "Top" };
+  if (/\b(scroll|go|page|move)\s+(to\s+)?(the\s+)?bottom\b/.test(lower)) return { type: "scroll", direction: "bottom", say: "Bottom" };
+  const scroll = lower.match(/\b(?:scroll|page|move|go)\s+(up|down)\b/) || lower.match(/^(up|down)( more)?$/);
+  if (scroll) return { type: "scroll", direction: scroll[1], say: `Scrolling ${scroll[1]}` };
+
+  const open = text.match(/^(?:open|launch|go to|goto|visit|navigate to|take me to|show me)\s+(.+)$/i);
+  if (open) {
+    const control = findControl(open[1]);
+    if (control) return { type: "click", element: control, say: `Opening ${open[1]}` };
+    const url = resolveSite(open[1]);
+    if (url) return { type: "open", url, say: `Opening ${open[1].replace(FILLER, " ").trim()}` };
+  }
+  const click = text.match(/^(?:click on|click|press|tap on|tap|select|choose|hit)\s+(.+)$/i);
+  if (click) {
+    const control = findControl(click[1]);
+    if (control) return { type: "click", element: control, say: `Clicked ${click[1]}` };
+  }
+  return null;
+}
+
+function controlLabel(element) {
+  return String(element.getAttribute?.("aria-label") || element.textContent || element.placeholder || element.value || "")
+    .replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+// Finds the best visible, enabled control whose label matches the spoken name. Assistant controls are excluded.
+function findControl(name) {
+  const wanted = String(name).toLowerCase().replace(/\b(the|button|link|tab|option|please)\b/g, " ").replace(/\s+/g, " ").trim();
+  if (!wanted) return null;
+  let best = null;
+  let bestScore = 0;
+  for (const element of [...(document.querySelectorAll?.("a[href], button, [role=button], [role=link], [role=tab], summary, input[type=submit], input[type=button]") || [])]) {
+    if (element.disabled || element.id?.startsWith("va-")) continue;
+    const rect = element.getBoundingClientRect?.();
+    if (rect && (!rect.width || !rect.height)) continue;
+    const label = controlLabel(element);
+    if (!label) continue;
+    const score = label === wanted ? 3 : label.startsWith(wanted) ? 2 : label.includes(wanted) ? 1 : 0;
+    if (score > bestScore) { best = element; bestScore = score; if (score === 3) break; }
+  }
+  return best;
+}
+
+export function openSite(url) {
+  const href = safeUrl(url);
+  if (!href) return false;
+  // "noopener" in the features string makes window.open return null, so detach the opener manually instead.
+  const win = window.open?.(href, "_blank");
+  if (!win) return "blocked";
+  try { win.opener = null; } catch { /* cross-origin already */ }
+  return true;
+}
+
+export function scrollPage(direction) {
+  const top = direction === "top" ? 0 : direction === "bottom" ? (document.documentElement?.scrollHeight || 1e7) : null;
+  if (top !== null) window.scrollTo?.({ top, behavior: "smooth" });
+  else window.scrollBy({ top: (direction === "down" ? 1 : -1) * Math.max(300, window.innerHeight * 0.7), behavior: "smooth" });
+  return true;
+}
+
+function runQuick(command) {
+  let result = true;
+  if (command.type === "open") result = openSite(command.url);
+  else if (command.type === "scroll") result = scrollPage(command.direction);
+  else if (command.type === "click") command.element.click();
+  if (result === "blocked") {
+    // Pop-ups blocked (no click gesture): go to the site in this tab so the command still works.
+    activity("assistant", `${command.say} (same tab — allow pop-ups to keep the assistant open)`);
+    endSession(false);
+    window.location?.assign?.(safeUrl(command.url));
+    return true;
+  }
+  activity("assistant", command.say);
+  els.caption.textContent = `✓ ${command.say}`;
+  // No spoken reply and no pause: the mic restarts right away for the next command.
+  setVisual("listening", "Listening…", `✓ ${command.say}`);
+  listenSoon(0);
+  return true;
+}
+
 export function parseAction(text) {
   const match = String(text).match(ACTION_RE);
   if (!match) return { text: String(text).trim(), action: null };
   let action = null;
   try { action = JSON.parse(match[1]); } catch { action = null; }
-  const valid = action && ["scroll", "click", "focus", "type"].includes(action.type)
-    && (action.type === "scroll" ? ["up", "down"].includes(action.direction) : /^e\d+$/.test(action.target || ""))
+  const valid = action && ["scroll", "click", "focus", "type", "open"].includes(action.type)
+    && (action.type === "scroll" ? ["up", "down"].includes(action.direction)
+      : action.type === "open" ? Boolean(safeUrl(action.url))
+      : /^e\d+$/.test(action.target || ""))
     && (action.type !== "type" || (typeof action.text === "string" && action.text.length <= 500));
   return { text: String(text).replace(match[0], "").trim(), action: valid ? action : null };
 }
@@ -305,6 +429,7 @@ function safeControlMap() {
 }
 
 function actionDescription(action) {
+  if (action.type === "open") return `open ${new URL(action.url).hostname}`;
   if (action.type === "scroll") return `scroll ${action.direction}`;
   const target = pageTargets.get(action.target);
   const label = target?.getAttribute?.("aria-label") || target?.textContent || target?.placeholder || action.target;
@@ -313,7 +438,7 @@ function actionDescription(action) {
 }
 
 function offerAction(action) {
-  if (!action || (action.type !== "scroll" && !pageTargets.has(action.target))) return false;
+  if (!action || (!["scroll", "open"].includes(action.type) && !pageTargets.has(action.target))) return false;
   pendingAction = action;
   els.actionText.textContent = `The assistant wants to ${actionDescription(action)}.`;
   els.action.hidden = false;
@@ -325,10 +450,8 @@ export function executePendingAction() {
   pendingAction = null;
   els.action.hidden = true;
   if (!action) return false;
-  if (action.type === "scroll") {
-    window.scrollBy({ top: (action.direction === "down" ? 1 : -1) * Math.max(300, window.innerHeight * 0.7), behavior: "smooth" });
-    return true;
-  }
+  if (action.type === "open") return openSite(action.url) === true;
+  if (action.type === "scroll") return scrollPage(action.direction);
   const target = pageTargets.get(action.target);
   if (!target?.isConnected) return false;
   if (action.type === "click") target.click();
@@ -344,7 +467,7 @@ function cancelPendingAction() {
   els.action.hidden = true;
 }
 
-function listenSoon(delay = 250) {
+function listenSoon(delay = 0) {
   clearTimeout(restartTimer);
   if (!sessionActive) {
     if (!busy && !speaking && available) setVisual("ready", "Ready when you are", "Tap Start for a hands-free conversation.");
@@ -389,7 +512,7 @@ export function startListening() {
     if (!sessionActive) return;
     if (!failed && finalText.trim()) handleSpoken(finalText.trim());
     else if (!failed) listenSoon();
-    else if (sessionActive) listenSoon(500);
+    else if (sessionActive) listenSoon(150);
   };
   instance.start();
   return true;
@@ -446,8 +569,9 @@ async function sendQuestion(text, useScreen = false) {
     history = boundedMessages(history);
     activity("assistant", answer);
     if (typeof data.left === "number") els.quota.textContent = `${data.left} left`;
-    const hasAction = offerAction(parsed.action);
-    const spokenAnswer = hasAction ? `${answer} I can ${actionDescription(parsed.action)}. Say yes to confirm or no to cancel.` : answer;
+    // Actions run immediately — no "say yes" confirmation round trip.
+    const hasAction = offerAction(parsed.action) && executePendingAction();
+    const spokenAnswer = hasAction || !parsed.action ? answer : `${answer} That action is not available right now.`;
     busy = false;
     syncControls();
     speakText(spokenAnswer, () => listenSoon());
@@ -489,6 +613,8 @@ export function handleSpoken(rawText) {
     sendQuestion("Analyze what is visible on my shared screen and help me with the next useful step.", true);
     return true;
   }
+  const quick = quickCommand(text);
+  if (quick) return runQuick(quick);
   sendQuestion(text, false);
   return true;
 }
@@ -595,5 +721,5 @@ onAuthStateChanged(getAuth(app), (nextUser) => {
 if (window.__vaMock) window.__vaMock({
   startSession, endSession, startListening, handleSpoken, sendQuestion, speakText, stopSpeaking,
   speechChunks, boundedMessages, redactSecrets, startScreenShare, stopScreenShare, captureScreen,
-  parseAction, executePendingAction,
+  parseAction, executePendingAction, quickCommand, resolveSite,
 });

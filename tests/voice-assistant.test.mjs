@@ -234,35 +234,56 @@ await t("smooth speech is sentence-queued and uses the selected rate", async () 
   spoken[1].onend(); await settle();
 });
 
-await t("open requests use safe controls and do that confirms the action", async () => {
+await t("open Tools clicks the matching page control instantly with no AI call or confirmation", async () => {
   voiceApi.stopScreenShare();
   const target = new El("a"); target.textContent = "Tools"; safeControls = [target];
-  nextAnswer = 'I can open Tools. [[action:{"type":"click","target":"e1"}]]';
   const before = calls.filter((call) => call.url === `${API}/chat`).length;
   voiceApi.handleSpoken("open Tools");
-  await waitUntil(() => calls.filter((call) => call.url === `${API}/chat`).length === before + 1, "open chat request");
-  const request = calls.filter((call) => call.url === `${API}/chat`).at(-1);
-  assert.match(request.body.messages.at(-1).content, /Safe controls on the current CodeInit page/);
-  assert.match(request.body.messages.at(-1).content, /e1: a — Tools/);
-  await waitUntil(() => elements.get("va-action").hidden === false, "open action offer");
-  assert.equal(target.clicked, 0, "open is proposed but not executed yet");
-  await finishSpeech();
-  voiceApi.handleSpoken("do that");
-  assert.equal(target.clicked, 1, "do that confirms and performs the open action");
-  await finishSpeech(); safeControls = [];
+  assert.equal(target.clicked, 1, "clicked immediately");
+  assert.equal(calls.filter((call) => call.url === `${API}/chat`).length, before, "no Gemini round trip");
+  voiceApi.handleSpoken("click on tools button");
+  assert.equal(target.clicked, 2);
+  safeControls = [];
 });
 
-await t("screen-driven page actions wait for spoken yes confirmation", async () => {
+await t("open YouTube and other websites open a new tab instantly", async () => {
+  const opened = [];
+  globalThis.open = (url) => { opened.push(url); return {}; };
+  voiceApi.handleSpoken("open YouTube");
+  voiceApi.handleSpoken("open you tube");
+  voiceApi.handleSpoken("go to github.com");
+  voiceApi.handleSpoken("open LinkedIn website");
+  voiceApi.handleSpoken("play lofi music on YouTube");
+  voiceApi.handleSpoken("search for kubernetes tutorial");
+  assert.deepEqual(opened, [
+    "https://www.youtube.com/", "https://www.youtube.com/", "https://github.com/", "https://www.linkedin.com/",
+    "https://www.youtube.com/results?search_query=lofi%20music", "https://www.google.com/search?q=kubernetes%20tutorial",
+  ]);
+  assert.equal(voiceApi.resolveSite("javascript:alert(1)"), null);
+  assert.equal(voiceApi.quickCommand("open settings"), null, "unknown names fall back to Gemini");
+  const assigned = [];
+  globalThis.open = () => null;
+  globalThis.location = { assign: (url) => assigned.push(url) };
+  voiceApi.handleSpoken("open YouTube");
+  assert.deepEqual(assigned, ["https://www.youtube.com/"], "pop-up blocked falls back to same-tab navigation");
+  await voiceApi.startSession(); await finishSpeech();
+});
+
+await t("scroll commands run instantly", async () => {
+  globalThis.__lastScroll = null;
+  voiceApi.handleSpoken("scroll down");
+  assert.ok(globalThis.__lastScroll.top > 0);
+  voiceApi.handleSpoken("scroll up");
+  assert.ok(globalThis.__lastScroll.top < 0);
+});
+
+await t("Gemini page actions execute immediately without yes confirmation", async () => {
   await voiceApi.startScreenShare();
   if (!recognitions.at(-1)?.started) voiceApi.startListening();
   const target = new El("button"); target.textContent = "Open solution"; safeControls = [target];
   nextAnswer = 'I found the solution control. [[action:{"type":"click","target":"e1"}]]';
   voiceApi.handleSpoken("see my screen");
-  await waitUntil(() => elements.get("va-action").hidden === false, "action offer");
-  assert.equal(target.clicked, 0);
-  await finishSpeech();
-  voiceApi.handleSpoken("yes");
-  assert.equal(target.clicked, 1);
+  await waitUntil(() => target.clicked === 1, "auto action");
   assert.equal(elements.get("va-action").hidden, true);
   await finishSpeech(); safeControls = [];
 });

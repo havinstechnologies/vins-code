@@ -24,3 +24,5 @@ ai-resume/source/**
 job-applier-extension
 job-applier-extension/**
 jupyterlite/**/*.map
+voice-agent-extension
+voice-agent-extension/**
