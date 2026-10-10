@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Talk with the Code Init AI Voice Assistant powered by Cloudflare and Google Gemini.">
+  <meta name="theme-color" content="#090705">
+  <link rel="icon" type="image/png" sizes="64x64" href="../../assets/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png">
+  <title>AI Voice Assistant — Code Init</title>
+  <link rel="stylesheet" href="../../dashboard/base.css">
+  <link rel="stylesheet" href="../../dashboard/dashboard.css">
+  <link rel="stylesheet" href="../../assets/ui.css">
+</head>
+<body class="lab-page voice-page" data-auth="checking" data-page="tools">
+  <div class="auth-gate" role="status" aria-live="polite">
+    <div class="gate-content">
+      <img class="gate-logo" src="../../assets/code-init-logo.png" alt="Code Init">
+      <span class="gate-spinner" aria-hidden="true"></span>
+      <strong>Securing your workspace</strong>
+      <p id="auth-gate-message">Checking your CodeInit session before opening the assistant.</p>
+      <a class="gate-login" href="../../login/">Return to login</a>
+    </div>
+  </div>
+
+  <a class="skip-link" href="#main-content">Skip to voice assistant</a>
+
+  <div class="app-shell">
+    <header id="app-header"></header>
+    <p class="site-banner" id="site-banner" role="status" hidden></p>
+
+    <main id="main-content" tabindex="-1">
+      <div class="lab-stage va-stage">
+        <div class="lab-toolbar">
+          <a class="lab-back" href="../tools/"><span aria-hidden="true">←</span> Tools</a>
+          <h1 class="lab-title">AI Voice Assistant</h1>
+          <div class="lab-tools">
+            <span class="va-quota" id="va-quota" aria-label="Gemini requests remaining"></span>
+            <button class="lab-tool" id="va-new" type="button">New conversation</button>
+          </div>
+        </div>
+
+        <div class="va-body">
+          <section class="va-hero" aria-labelledby="va-status">
+            <div class="va-orb" id="va-orb" data-state="idle" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <div>
+              <h2 id="va-status" role="status" aria-live="polite">Connecting to Gemini…</h2>
+              <p id="va-support">Speak naturally or type below. Replies can be read aloud.</p>
+            </div>
+            <div class="va-main-actions">
+              <button class="va-mic" id="va-mic" type="button" aria-label="Start listening" aria-pressed="false" disabled>
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+                <span>Talk</span>
+              </button>
+              <button class="lab-tool va-stop" id="va-stop" type="button" disabled>Stop voice</button>
+            </div>
+          </section>
+
+          <section class="va-settings" aria-label="Assistant settings">
+            <label>API tag
+              <select id="va-tag">
+                <option value="vardan">vardan</option>
+                <option value="veera" selected>veera</option>
+                <option value="abi">abi</option>
+              </select>
+            </label>
+            <label>Google model
+              <select id="va-model" disabled><option>Loading…</option></select>
+            </label>
+            <label>Voice
+              <select id="va-voice"><option value="">System default</option></select>
+            </label>
+            <label class="va-check"><input id="va-auto-speak" type="checkbox" checked> Speak replies</label>
+          </section>
+
+          <section class="va-log" id="va-log" role="log" aria-live="polite" aria-label="Voice assistant conversation">
+            <div class="va-empty" id="va-empty">
+              <strong>How can I help?</strong>
+              <span>Ask about code, cloud, DevOps, learning, debugging, or a solution you are building.</span>
+            </div>
+          </section>
+
+          <form class="va-input" id="va-form">
+            <label class="visually-hidden" for="va-text">Message for the AI Voice Assistant</label>
+            <textarea id="va-text" rows="1" maxlength="8000" placeholder="Type a message or tap Talk…" autocomplete="off" required></textarea>
+            <button class="va-send" id="va-send" type="submit" aria-label="Send message" disabled>
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+          </form>
+          <p class="va-privacy">Voice recognition is provided by your browser. CodeInit sends only the resulting text through its authenticated Cloudflare Worker to Google Gemini. AI responses can be inaccurate; do not share passwords or private data.</p>
+        </div>
+      </div>
+      <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
+    </main>
+  </div>
+
+  <script type="module" src="../../dashboard/dashboard.js"></script>
+  <script type="module" src="../../dashboard/avatar-nav.js"></script>
+  <script type="module" src="./voice-assistant.js"></script>
+</body>
+</html>

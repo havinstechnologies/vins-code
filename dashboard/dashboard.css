@@ -2222,3 +2222,66 @@ a.tool-mini.tool-live > span.tool-icon { display: grid; place-items: center; }
 @media (max-width: 860px) { .api-play { grid-template-columns: 1fr; } }
 .api-actions .lab-tool:disabled { opacity: .4; cursor: not-allowed; filter: grayscale(1); }
 .api-pnote { color: #a99b8e; }
+
+/* =================== AI Voice Assistant (dashboard/voice-assistant/) =================== */
+.voice-page .va-stage { background: radial-gradient(80% 65% at 50% 30%, rgba(34,211,238,.08), transparent 70%), var(--ink, #090705); }
+.va-body { display: grid; grid-template-rows: auto auto minmax(160px, 1fr) auto auto; width: min(960px, 100%); min-height: 0; flex: 1 1 auto; margin: 0 auto; padding: 20px; }
+.va-hero { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 18px 20px; border: 1px solid rgba(34,211,238,.15); border-radius: 20px; background: rgba(9,7,5,.68); }
+.va-hero h2 { margin: 0; color: #fff6eb; font-size: 1.1rem; }
+.va-hero h2[data-state="listening"] { color: #ffb3b3; }
+.va-hero h2[data-state="speaking"] { color: #8fdcb6; }
+.va-hero h2[data-state="error"] { color: #ff9696; }
+.va-hero p { margin: 5px 0 0; color: #8f8378; font-size: .72rem; line-height: 1.5; }
+.va-orb { position: relative; display: grid; width: 58px; height: 58px; place-items: center; border: 1px solid rgba(34,211,238,.35); border-radius: 50%; background: radial-gradient(circle, rgba(34,211,238,.28), rgba(34,211,238,.05) 65%); box-shadow: 0 0 30px rgba(34,211,238,.09); }
+.va-orb::after { content: ""; width: 16px; height: 16px; border-radius: 50%; background: #67e8f9; box-shadow: 0 0 16px rgba(103,232,249,.8); }
+.va-orb span { position: absolute; inset: 5px; border: 1px solid rgba(103,232,249,.25); border-radius: 50%; opacity: 0; }
+.va-orb[data-state="listening"] { border-color: rgba(248,113,113,.6); background: radial-gradient(circle, rgba(248,113,113,.3), rgba(248,113,113,.05) 65%); }
+.va-orb[data-state="listening"]::after { background: #f87171; box-shadow: 0 0 18px rgba(248,113,113,.85); }
+.va-orb[data-state="listening"] span, .va-orb[data-state="speaking"] span, .va-orb[data-state="thinking"] span { animation: va-wave 1.8s ease-out infinite; }
+.va-orb span:nth-child(2) { animation-delay: .35s !important; }
+.va-orb span:nth-child(3) { animation-delay: .7s !important; }
+@keyframes va-wave { 0% { opacity: .55; transform: scale(.7); } 100% { opacity: 0; transform: scale(1.8); } }
+.va-main-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.va-mic { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; padding: 0 16px; border: 1px solid rgba(248,113,113,.35); border-radius: 12px; color: #ffd8d8; background: rgba(248,113,113,.1); font: 750 .74rem ui-sans-serif, system-ui, sans-serif; cursor: pointer; }
+.va-mic:hover:not(:disabled), .va-mic[aria-pressed="true"] { border-color: #f87171; background: rgba(248,113,113,.2); }
+.va-mic:disabled { opacity: .45; cursor: not-allowed; }
+.va-stop:disabled { opacity: .45; cursor: not-allowed; }
+.va-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 2px; border-bottom: 1px solid rgba(255,255,255,.06); }
+.va-settings label { display: inline-flex; align-items: center; gap: 7px; color: #8f8378; font: 700 .64rem ui-sans-serif, system-ui, sans-serif; }
+.va-settings select { height: 32px; max-width: 220px; padding: 0 28px 0 10px; border: 1px solid rgba(255,255,255,.12); border-radius: 9px; color: #f1e8df; background: #0e0a08; font: 650 .72rem ui-sans-serif, system-ui, sans-serif; }
+.va-check { margin-left: auto; cursor: pointer; }
+.va-check input { accent-color: #53e69d; }
+.va-quota { color: #8fdcb6; font: 700 .64rem ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+.va-log { min-height: 0; padding: 18px 2px 8px; overflow-y: auto; scroll-behavior: smooth; }
+.va-empty { display: grid; justify-items: center; gap: 7px; margin: 10vh auto 0; color: #8f8378; text-align: center; }
+.va-empty strong { color: #fff6eb; font-size: 1.15rem; }
+.va-empty span { max-width: 540px; font-size: .76rem; line-height: 1.55; }
+.va-message { display: grid; gap: 6px; max-width: 780px; margin-bottom: 14px; animation: gx-in .24s ease both; }
+.va-message.va-user { justify-items: end; margin-left: auto; }
+.va-who { color: #8f8378; font: 750 .6rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; }
+.va-assistant .va-who { color: #67e8f9; }
+.va-error .va-who { color: #ff9696; }
+.va-bubble { padding: 12px 14px; border: 1px solid rgba(34,211,238,.18); border-radius: 14px; color: #e9ded4; background: #120d0a; font-size: .86rem; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.va-user .va-bubble { border-color: rgba(83,230,157,.25); background: rgba(83,230,157,.08); }
+.va-error .va-bubble { border-color: rgba(255,107,107,.35); color: #ffb3b3; background: rgba(255,107,107,.06); }
+.va-input { display: flex; align-items: flex-end; gap: 8px; padding: 8px; border: 1px solid rgba(255,255,255,.12); border-radius: 16px; background: #0e0a08; }
+.va-input:focus-within { border-color: rgba(34,211,238,.48); box-shadow: 0 0 0 3px rgba(34,211,238,.1); }
+.va-input textarea { flex: 1; min-height: 38px; max-height: 160px; padding: 9px 8px; border: 0 !important; color: #f1e8df; background: none; font: .9rem/1.45 ui-sans-serif, system-ui, sans-serif; resize: none; box-shadow: none !important; }
+.va-send { display: grid; width: 40px; height: 40px; flex: 0 0 40px; place-items: center; border: 0; border-radius: 11px; color: #04120a; background: #67e8f9; cursor: pointer; }
+.va-send:disabled { opacity: .45; cursor: wait; }
+.va-privacy { margin: 8px 8px 0; color: #6f655d; font-size: .61rem; line-height: 1.45; text-align: center; }
+@media (max-width: 720px) {
+  .va-body { padding: 12px; }
+  .va-hero { grid-template-columns: auto 1fr; padding: 14px; }
+  .va-main-actions { grid-column: 1 / -1; justify-content: stretch; }
+  .va-main-actions > * { flex: 1; justify-content: center; }
+  .va-settings { gap: 9px; }
+  .va-settings label:not(.va-check) { display: grid; flex: 1 1 42%; gap: 4px; }
+  .va-settings select { width: 100%; max-width: none; }
+  .va-check { width: 100%; margin-left: 0; }
+  .voice-page .lab-toolbar { flex-wrap: wrap; }
+  .voice-page .lab-tools { margin-left: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .va-orb span { animation: none !important; }
+}
