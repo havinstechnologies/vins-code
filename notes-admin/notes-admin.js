@@ -2,15 +2,15 @@
 // Everything saved here appears live on every learner's Notes page (dashboard/notes/).
 // Security is enforced by firestore.rules / storage.rules (isNotesAdmin); this page only hides the UI.
 import {
-  getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail,
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, updatePassword, reauthenticateWithCredential, EmailAuthProvider,
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import {
   getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { getStorage, ref, uploadBytesResumable, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-storage.js";
 import {
-  adminFirebaseApp, DB_NAME, isAdminUser, LIMITS, h, fileKind, KIND_ICON, formatBytes, timeAgo, safeHttpUrl, noteFromDoc, sortNotes,
-} from "../notes/notes-shared.js";
+  adminFirebaseApp, DB_NAME, isAdminUser, toAdminEmail, LIMITS, h, fileKind, KIND_ICON, formatBytes, timeAgo, safeHttpUrl, noteFromDoc, sortNotes,
+} from "../dashboard/notes/notes-shared.js";
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -20,7 +20,9 @@ const els = {
   pinned: $("na-pinned"), published: $("na-published"), save: $("na-save"), reset: $("na-new"), status: $("na-status"),
   del: $("na-delete"),
   login: $("na-login"), loginForm: $("na-login-form"), email: $("na-email"), password: $("na-password"),
-  passToggle: $("na-pass-toggle"), loginBtn: $("na-login-btn"), forgot: $("na-forgot"), loginStatus: $("na-login-status"),
+  passToggle: $("na-pass-toggle"), loginBtn: $("na-login-btn"), loginStatus: $("na-login-status"),
+  passDialog: $("na-pass-dialog"), passForm: $("na-pass-form"), passCurrent: $("na-pass-current"), passNew: $("na-pass-new"),
+  passRepeat: $("na-pass-repeat"), passSave: $("na-pass-save"), passCancel: $("na-pass-cancel"), passStatus: $("na-pass-status"), changePass: $("na-change-pass"),
   app: $("na-app"), account: $("na-account"), accountEmail: $("na-account-email"), signout: $("na-signout"),
 };
 
@@ -201,11 +203,14 @@ function renderList() {
 // ---------- admin login (separate session from the learner login) ----------
 const loginMsg = (text, kind = "") => { els.loginStatus.textContent = text; els.loginStatus.dataset.kind = kind; };
 const AUTH_ERRORS = {
-  "auth/invalid-credential": "Wrong email or password.",
-  "auth/wrong-password": "Wrong email or password.",
-  "auth/user-not-found": "Wrong email or password.",
-  "auth/invalid-email": "Enter a valid email address.",
-  "auth/too-many-requests": "Too many attempts. Wait a few minutes or reset your password.",
+  "auth/invalid-credential": "Wrong username or password.",
+  "auth/wrong-password": "Wrong username or password.",
+  "auth/user-not-found": "Wrong username or password.",
+  "auth/invalid-email": "Enter a valid username.",
+  "auth/too-many-requests": "Too many attempts. Wait a few minutes and try again.",
+  "auth/weak-password": "Choose a stronger password.",
+  "auth/password-does-not-meet-requirements": "Password must be 10–15 characters and meet the site password rules.",
+  "auth/requires-recent-login": "Please sign in again, then change the password.",
   "auth/network-request-failed": "No connection. Check your internet and try again.",
   "auth/user-disabled": "This account has been disabled.",
 };
@@ -218,8 +223,11 @@ els.passToggle.addEventListener("click", () => {
 });
 els.loginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const email = els.email.value.trim();
-  if (!email || !els.password.value) { loginMsg("Enter your email and password.", "error"); return; }
+  const username = els.email.value.trim();
+  if (!username || !els.password.value) { loginMsg("Enter the username and password.", "error"); return; }
+  const email = toAdminEmail(username);
+  // Front-site learner accounts are never admins: refuse before sending their password anywhere.
+  if (!isAdminUser({ email })) { loginMsg("Wrong username or password.", "error"); return; }
   els.loginBtn.disabled = true;
   loginMsg("Signing in…");
   try {
@@ -227,7 +235,7 @@ els.loginForm.addEventListener("submit", async (e) => {
     els.password.value = "";
     if (!isAdminUser(user)) {
       await signOut(auth);
-      loginMsg("This account is not a notes admin.", "error");
+      loginMsg("Wrong username or password.", "error");
     } else loginMsg("");
   } catch (error) {
     loginMsg(AUTH_ERRORS[error?.code] || "Could not sign in. Try again.", "error");
@@ -235,14 +243,26 @@ els.loginForm.addEventListener("submit", async (e) => {
     els.loginBtn.disabled = false;
   }
 });
-els.forgot.addEventListener("click", async () => {
-  const email = els.email.value.trim();
-  if (!email) { loginMsg("Type your admin email above, then click Forgot password.", "error"); els.email.focus(); return; }
+// Change password (the admin account has no real inbox, so there is no e-mail reset).
+const passMsg = (text, kind = "") => { els.passStatus.textContent = text; els.passStatus.dataset.kind = kind; };
+els.changePass.addEventListener("click", () => { els.passForm.reset(); passMsg(""); els.passDialog.showModal(); els.passCurrent.focus(); });
+els.passCancel.addEventListener("click", () => els.passDialog.close());
+els.passForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (els.passNew.value.length < 10 || els.passNew.value.length > 15) { passMsg("New password must be 10–15 characters.", "error"); return; }
+  if (els.passNew.value !== els.passRepeat.value) { passMsg("The new passwords don't match.", "error"); return; }
+  els.passSave.disabled = true;
+  passMsg("Updating…");
   try {
-    await sendPasswordResetEmail(auth, email);
-    loginMsg(`If ${email} has an account, a reset link is on its way.`, "ok");
+    const user = auth.currentUser;
+    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, els.passCurrent.value));
+    await updatePassword(user, els.passNew.value);
+    passMsg("Password updated.", "ok");
+    setTimeout(() => els.passDialog.close(), 900);
   } catch (error) {
-    loginMsg(AUTH_ERRORS[error?.code] || "Could not send the reset email.", "error");
+    passMsg(AUTH_ERRORS[error?.code] || "Could not update the password.", "error");
+  } finally {
+    els.passSave.disabled = false;
   }
 });
 els.signout.addEventListener("click", () => signOut(auth));
@@ -260,7 +280,7 @@ onAuthStateChanged(auth, (user) => {
     setTimeout(() => els.email.focus(), 0);
     return;
   }
-  els.accountEmail.textContent = user.email;
+  els.accountEmail.textContent = user.email.split("@")[0];
   if (unsub) return;
   resetForm();
   unsub = onSnapshot(collection(db, "notes"), (snap) => {

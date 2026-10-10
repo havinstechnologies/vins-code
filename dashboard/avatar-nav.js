@@ -6,7 +6,6 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { avatarSrc } from "../shared/avatar.js";
 import { cachedAvatar, loadAvatar } from "../shared/avatar-store.js";
-import { isAdminUser } from "./notes/notes-shared.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
@@ -36,13 +35,6 @@ const paint = (user, config) => {
     a.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>View profile</span>';
     const logout = panel.querySelector("#logout");
     logout ? logout.before(a) : panel.append(a);
-  }
-  if (panel && isAdminUser(user) && !panel.querySelector(".ci-admin-notes-link")) {
-    const admin = document.createElement("a");
-    admin.className = "profile-view-link ci-admin-notes-link";
-    admin.href = new URL("./notes-admin/", import.meta.url).href;
-    admin.innerHTML = '<span aria-hidden="true">⚙️</span><span>Notes admin</span>';
-    panel.querySelector(".profile-view-link")?.after(admin);
   }
   if (panel && !panel.querySelector(".ci-theme-row")) {
     const row = document.createElement("div");

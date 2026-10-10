@@ -3,9 +3,16 @@
 // Files: Firebase Storage notes/{noteId}/{file} (readable by signed-in users; only admins write).
 import { initializeApp, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 
-// Accounts allowed to publish notes. Keep in sync with isNotesAdmin() in firestore.rules and storage.rules —
-// the rules are what actually enforce this; this list only decides whether to show admin UI.
-export const ADMIN_EMAILS = ["cloudgcp08@gmail.com"];
+// The notes admin is a dedicated account that is NOT a learner/front-site login.
+// It signs in on /notes-admin/ with a username; the username maps to an internal email on ADMIN_DOMAIN.
+// Keep in sync with isNotesAdmin() in firestore.rules and storage.rules — the rules enforce this;
+// this list only decides which UI to show.
+export const ADMIN_DOMAIN = "admin.codeinit.site";
+export const ADMIN_EMAILS = [`notesadmin@${ADMIN_DOMAIN}`];
+export const toAdminEmail = (username) => {
+  const u = String(username).trim().toLowerCase();
+  return u.includes("@") ? u : `${u}@${ADMIN_DOMAIN}`;
+};
 export const isAdminUser = (user) => Boolean(user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase()));
 
 export const LIMITS = { title: 140, body: 20000, category: 40, links: 10, files: 10, fileBytes: 50 * 1024 * 1024 };

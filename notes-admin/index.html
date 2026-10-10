@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Code Init authenticated AI engineering learning dashboard.">
+  <meta name="theme-color" content="#090705">
+  <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/apple-touch-icon.png">
+  <title>Notes admin — Code Init</title>
+  <script src="../dashboard/theme-init.js"></script>
+  <link rel="stylesheet" href="../dashboard/base.css">
+  <link rel="stylesheet" href="../dashboard/dashboard.css">
+  <link rel="stylesheet" href="../assets/ui.css">
+  <link rel="stylesheet" href="../dashboard/theme-light.css">
+</head>
+<body class="na-body" data-auth="ready">
+  <header class="na-topbar">
+    <div class="container na-topbar-inner">
+      <a class="brand" href="../"><img src="../assets/code-init-logo.png" alt="" width="44" height="44"><span>Code <span>Init</span></span></a>
+      <span class="na-badge">Notes Admin</span>
+      <div class="na-account" id="na-account" hidden>
+        <span class="na-account-email" id="na-account-email"></span>
+        <button class="na-ghost" id="na-change-pass" type="button">Change password</button>
+        <button class="na-ghost" id="na-signout" type="button">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <section class="na-login" id="na-login" aria-labelledby="na-login-title">
+      <div class="na-login-card">
+        <img class="na-login-logo" src="../assets/code-init-logo.png" alt="" width="64" height="64">
+        <span class="eyebrow">Admin access</span>
+        <h1 id="na-login-title">Notes admin login</h1>
+        <p>Use the notes admin username and password. Learner accounts from the main login can't sign in here.</p>
+        <form class="na-login-form" id="na-login-form" novalidate>
+          <label class="na-field"><span>Username</span><input id="na-email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="notesadmin"></label>
+          <label class="na-field"><span>Password</span>
+            <span class="na-pass"><input id="na-password" type="password" autocomplete="current-password" required placeholder="••••••••"><button class="na-pass-toggle" id="na-pass-toggle" type="button" aria-label="Show password" aria-pressed="false">Show</button></span>
+          </label>
+          <button class="primary-action na-login-btn" id="na-login-btn" type="submit">Sign in to admin</button>
+                    <p class="na-status na-login-status" id="na-login-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+
+    <div class="na-app" id="na-app" hidden>
+      <div class="container">
+        <div class="page-head">
+          <div class="section-kicker"><span class="eyebrow">Admin</span><span class="section-count">Notes panel</span></div>
+          <h1 class="page-title">Manage notes</h1>
+          <p>Upload notes, PDFs, images, slides, code or any file. Published notes show up live in every learner's Notes section. <a class="nt-inline-link" href="../dashboard/notes/" target="_blank" rel="noopener">View as learner →</a></p>
+        </div>
+        <div class="na-panel" id="na-panel">
+          <aside class="na-side">
+            <button class="primary-action na-new" id="na-new" type="button">＋ New note</button>
+            <ul class="na-list" id="na-list" aria-label="All notes"></ul>
+          </aside>
+          <form class="na-form" id="na-form" novalidate>
+            <h2 id="na-form-title">New note</h2>
+            <label class="na-field"><span>Title</span><input id="na-title" type="text" maxlength="140" required placeholder="e.g. Week 3 — Docker networking"></label>
+            <label class="na-field"><span>Category</span><input id="na-category" type="text" maxlength="40" list="na-categories" placeholder="e.g. DevOps, Python, Interview prep"><datalist id="na-categories"></datalist></label>
+            <label class="na-field"><span>Content</span><textarea id="na-body" rows="9" maxlength="20000" placeholder="Write the note. Links like https://… become clickable."></textarea></label>
+            <div class="na-field">
+              <span>Files</span>
+              <div class="na-drop" id="na-drop" role="button" tabindex="0" aria-label="Add files: click, drop, or paste">
+                <strong>Drop files here, click to browse, or paste</strong>
+                <small>Any type — PDF, images, video, slides, code, zip · up to 10 files, 50 MB each</small>
+              </div>
+              <input id="na-file-input" type="file" multiple hidden>
+              <ul class="na-files" id="na-files"></ul>
+            </div>
+            <div class="na-field">
+              <span>Links</span>
+              <div class="na-links" id="na-links"></div>
+              <button class="na-ghost" id="na-add-link" type="button">＋ Add link</button>
+            </div>
+            <div class="na-toggles">
+              <label><input id="na-published" type="checkbox" checked> Published (visible to learners)</label>
+              <label><input id="na-pinned" type="checkbox"> 📌 Pin to top</label>
+            </div>
+            <div class="na-actions">
+              <button class="primary-action" id="na-save" type="submit">Publish note</button>
+              <button class="na-danger" id="na-delete" type="button" hidden>Delete</button>
+              <span class="na-status" id="na-status" role="status" aria-live="polite"></span>
+            </div>
+          </form>
+        </div>
+              </div>
+    </div>
+  </main>
+
+  <dialog class="nt-dialog na-pass-dialog" id="na-pass-dialog" aria-labelledby="na-pass-title">
+    <form class="nt-d-card na-login-form" id="na-pass-form" method="dialog" novalidate>
+      <h2 class="nt-d-title" id="na-pass-title">Change admin password</h2>
+      <label class="na-field"><span>Current password</span><input id="na-pass-current" type="password" autocomplete="current-password" required></label>
+      <label class="na-field"><span>New password (10–15 characters)</span><input id="na-pass-new" type="password" autocomplete="new-password" minlength="10" maxlength="15" required></label>
+      <label class="na-field"><span>Repeat new password</span><input id="na-pass-repeat" type="password" autocomplete="new-password" minlength="10" maxlength="15" required></label>
+      <div class="na-actions">
+        <button class="primary-action" id="na-pass-save" type="submit">Update password</button>
+        <button class="na-ghost" id="na-pass-cancel" type="button">Cancel</button>
+      </div>
+      <p class="na-status" id="na-pass-status" role="status" aria-live="polite"></p>
+    </form>
+  </dialog>
+
+  <script type="module" src="./notes-admin.js"></script>
+</body>
+</html>

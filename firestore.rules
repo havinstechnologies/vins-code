@@ -342,9 +342,9 @@ service cloud.firestore {
     }
 
     // Notes from the admin: notes/{noteId}. Signed-in learners read published notes;
-    // only notes admins (dashboard/notes-admin/) can read drafts and write. Files live in Storage notes/{noteId}/.
+    // only the notes admin account (/notes-admin/) can read drafts and write. Files live in Storage notes/{noteId}/.
     function isNotesAdmin() {
-      return request.auth != null && request.auth.token.email in ['cloudgcp08@gmail.com'];
+      return request.auth != null && request.auth.token.email in ['notesadmin@admin.codeinit.site'];
     }
     function validNote() {
       let d = request.resource.data;

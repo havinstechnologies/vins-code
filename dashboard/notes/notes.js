@@ -3,11 +3,11 @@
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { getFirestore, collection, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import {
-  firebaseApp, DB_NAME, isAdminUser, h, fileKind, KIND_ICON, formatBytes, timeAgo, renderBody, noteFromDoc, sortNotes,
+  firebaseApp, DB_NAME, h, fileKind, KIND_ICON, formatBytes, timeAgo, renderBody, noteFromDoc, sortNotes,
 } from "./notes-shared.js";
 
 const $ = (id) => document.getElementById(id);
-const els = { grid: $("nt-grid"), search: $("nt-search"), cats: $("nt-cats"), count: $("nt-count"), admin: $("nt-admin-link"), dialog: $("nt-dialog") };
+const els = { grid: $("nt-grid"), search: $("nt-search"), cats: $("nt-cats"), count: $("nt-count"), dialog: $("nt-dialog") };
 const NEW_MS = 3 * 86400000;
 let notes = [];
 let category = "All";
@@ -115,7 +115,6 @@ const db = getFirestore(app, DB_NAME);
 let unsub = null;
 onAuthStateChanged(getAuth(app), (user) => {
   if (!user || unsub) return;
-  els.admin.hidden = !isAdminUser(user);
   // The where() filter is required: rules only let learners read published notes.
   unsub = onSnapshot(query(collection(db, "notes"), where("published", "==", true)), (snap) => {
     notes = snap.docs.map(noteFromDoc);
