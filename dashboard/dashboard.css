@@ -2386,3 +2386,19 @@ a.tool-mini.tool-live > span.tool-icon { display: grid; place-items: center; }
 @keyframes ci-hint-nudge { 50% { transform: rotate(-8deg) translate(3px, -5px); } }
 @keyframes ci-hint-pulse { 0% { box-shadow: 0 0 0 0 rgba(255,176,0,.55); } 70%, 100% { box-shadow: 0 0 0 10px rgba(255,176,0,0); } }
 @media (prefers-reduced-motion: reduce) { .ci-profile-hint, .ci-profile-hint-arrow, .ci-profile-pulse { animation: none !important; } }
+
+/* =================== Light theme (toggle in profile menu; dark is default) ===================
+   The dashboard is designed dark with many hand-tuned colours, so light mode inverts lightness
+   while keeping hues (invert + hue-rotate), then re-inverts real media so photos look normal. */
+html[data-theme="light"] { filter: invert(1) hue-rotate(180deg); background: #f6f1ec; }
+html[data-theme="light"] :is(img, video, canvas, iframe, picture, .user-avatar.has-avatar, .pf-cover, .ci-emoji, .lbp-pod-medal, .lbp-row:is([data-place="1"], [data-place="2"], [data-place="3"]) .lbp-rank, .pf-badge-icon) { filter: invert(1) hue-rotate(180deg); }
+html.ci-theme-anim, html.ci-theme-anim * { transition: background-color .35s ease, color .35s ease, border-color .35s ease, filter .35s ease !important; }
+
+/* Theme switch inside the profile menu */
+.ci-theme-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; margin: 8px 0; padding: 0 4px 0 12px; border: 1px solid rgba(255,255,255,.12); border-radius: 11px; color: #e9ded4; font-size: .76rem; font-weight: 750; }
+.ci-theme-row > span { display: inline-flex; align-items: center; gap: 8px; }
+.ci-theme-switch { position: relative; width: 52px; height: 28px; flex: 0 0 52px; padding: 0; border: 1px solid rgba(255,255,255,.14); border-radius: 99px; background: #1a120d; cursor: pointer; transition: background .3s ease, border-color .3s ease; }
+.ci-theme-switch:focus-visible { outline: 2px solid #ffb000; outline-offset: 2px; }
+.ci-theme-knob { position: absolute; top: 3px; left: 3px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: #1a120d; background: #e9ded4; font-size: .7rem; line-height: 1; transition: transform .35s cubic-bezier(.34,1.56,.64,1), background .3s ease; }
+.ci-theme-switch[aria-checked="true"] { border-color: rgba(255,176,0,.6); background: #3a2a10; }
+.ci-theme-switch[aria-checked="true"] .ci-theme-knob { transform: translateX(24px) rotate(180deg); background: #ffb000; }

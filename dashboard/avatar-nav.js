@@ -36,6 +36,31 @@ const paint = (user, config) => {
     const logout = panel.querySelector("#logout");
     logout ? logout.before(a) : panel.append(a);
   }
+  if (panel && !panel.querySelector(".ci-theme-row")) {
+    const row = document.createElement("div");
+    row.className = "ci-theme-row";
+    row.innerHTML = '<span id="ci-theme-label">Dark theme</span><button class="ci-theme-switch" type="button" role="switch" aria-labelledby="ci-theme-label"><span class="ci-theme-knob" aria-hidden="true"></span></button>';
+    const sw = row.querySelector(".ci-theme-switch");
+    const sync = () => {
+      const light = document.documentElement.dataset.theme === "light";
+      sw.setAttribute("aria-checked", String(light));
+      row.querySelector("#ci-theme-label").textContent = light ? "Light theme" : "Dark theme";
+      sw.firstElementChild.textContent = light ? "☀" : "☾";
+    };
+    sw.addEventListener("click", (event) => {
+      event.stopPropagation(); // keep the profile menu open
+      const root = document.documentElement;
+      root.classList.add("ci-theme-anim");
+      const light = root.dataset.theme !== "light";
+      if (light) root.dataset.theme = "light"; else delete root.dataset.theme;
+      try { localStorage.setItem("ci-theme", light ? "light" : "dark"); } catch { /* ignore */ }
+      sync();
+      setTimeout(() => root.classList.remove("ci-theme-anim"), 400);
+    });
+    sync();
+    const link = panel.querySelector(".profile-view-link");
+    link ? link.after(row) : panel.append(row);
+  }
 };
 
 let app;
