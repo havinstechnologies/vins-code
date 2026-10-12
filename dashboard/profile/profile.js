@@ -6,9 +6,10 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import {
   getFirestore, collection, doc, getDoc, getDocs, query, orderBy, limit,
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
-import { avatarImg, cartoonAvatarURL } from "../../shared/avatar.js";
+import { avatarImg, cartoonAvatarURL, mascotStill } from "../../shared/avatar.js";
 import { loadAvatar, saveAvatar } from "../../shared/avatar-store.js";
 import { openAvatarEditor } from "./avatar-editor.js";
+import { mascotSheets, createMascot } from "../../shared/mascot.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
@@ -60,10 +61,21 @@ function render({ person, board, isMe, meRow, user, priv, avatar = null, db = nu
   document.title = `${isMe ? "Your profile" : person.name} — Code Init`;
 
   // Hero
+  let liveMascot = null;
   const paintAvatar = (cfg) => {
-    pf.style.setProperty("--pf-cover", `url("${cartoonAvatarURL(person.id, cfg)}")`);
-    const img = avatarImg({ seed: person.id, config: cfg, photoURL: isMe ? user.photoURL : null, name: person.name, size: 132, className: "pf-avatar" });
-    $("pf-avatar").replaceChildren(img);
+    pf.style.setProperty("--pf-cover", `url("${mascotStill(cfg) || cartoonAvatarURL(person.id, cfg)}")`);
+    liveMascot?.destroy(); liveMascot = null;
+    const sheets = mascotSheets(cfg);
+    if (sheets) {
+      // An interactive mascot: it follows the visitor's cursor and reacts when clicked.
+      liveMascot = createMascot({ ...sheets, size: 150, label: `${person.name}'s mascot`, className: "pf-mascot" });
+      $("pf-avatar").replaceChildren(liveMascot.el);
+      $("pf-avatar").dataset.mascot = "true";
+    } else {
+      delete $("pf-avatar").dataset.mascot;
+      const img = avatarImg({ seed: person.id, config: cfg, photoURL: isMe ? user.photoURL : null, name: person.name, size: 132, className: "pf-avatar" });
+      $("pf-avatar").replaceChildren(img);
+    }
     if (isMe) {
       const edit = h("button", "pf-edit");
       edit.type = "button";

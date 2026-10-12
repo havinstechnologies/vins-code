@@ -2,6 +2,8 @@
 // A learner's look = defaults picked from their uid + any choices they saved in the avatar editor.
 // The same uid + choices always draws the same face, on every page and device.
 
+import { MASCOT_IDS, CUSTOM, isMascotSheetURL, mascotThumbURL } from "./mascot.js";
+
 export const SKINS = ["#ffe0bd", "#ffd1a4", "#f1c27d", "#e0ac69", "#c68642", "#a8693a", "#8d5524", "#5c3a21"];
 export const HAIR_COLORS = ["#1c1410", "#3b2416", "#6b4226", "#a0612b", "#d9a441", "#f0d58c", "#9ca3af", "#7c3aed", "#ef4444", "#22d3ee"];
 export const BGS = ["#22d3ee", "#53e69d", "#a78bfa", "#ffb000", "#f472b6", "#ff7a45", "#60a5fa", "#34d399", "#facc15", "#94a3b8"];
@@ -115,7 +117,8 @@ export function defaultConfig(seed) {
 export const PHOTO_MAX = 140000;   // characters of the stored data URL (about 100 KB)
 export const isPhotoData = (v) => typeof v === "string" && v.length <= PHOTO_MAX && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(v);
 
-// Keep only known parts with valid indexes, plus the optional uploaded photo and which one to show.
+// Keep only known parts with valid indexes, plus the optional uploaded photo, the optional mascot,
+// and which one to show (0 cartoon, 1 photo, 2 mascot).
 export function cleanConfig(cfg) {
   const out = {};
   if (!cfg || typeof cfg !== "object") return out;
@@ -124,12 +127,26 @@ export function cleanConfig(cfg) {
     if (Number.isInteger(v) && v >= 0 && v < p.count) out[p.key] = v;
   }
   if (isPhotoData(cfg.photo)) out.photo = cfg.photo;
-  if (cfg.show === 0 || cfg.show === 1) out.show = cfg.show;
+  if (MASCOT_IDS.has(cfg.mascot) || cfg.mascot === CUSTOM) out.mascot = cfg.mascot;
+  if (isMascotSheetURL(cfg.mascotDir)) out.mascotDir = cfg.mascotDir;
+  if (isMascotSheetURL(cfg.mascotReact)) out.mascotReact = cfg.mascotReact;
+  if (isPhotoData(cfg.mascotThumb)) out.mascotThumb = cfg.mascotThumb;
+  if (cfg.show === 0 || cfg.show === 1 || cfg.show === 2) out.show = cfg.show;
   return out;
 }
 
-// What to display: an uploaded photo (when chosen), else the account photo (if nothing saved), else the cartoon.
+// Still picture of a mascot (its front-facing cell), or null.
+export function mascotStill(config) {
+  if (!config || config.show !== 2) return null;
+  if (MASCOT_IDS.has(config.mascot)) return mascotThumbURL(config.mascot);
+  if (config.mascot === CUSTOM && isPhotoData(config.mascotThumb)) return config.mascotThumb;
+  return null;
+}
+
+// What to display: the mascot or uploaded photo (when chosen), else the account photo (if nothing saved), else the cartoon.
 export function avatarSrc(seed, config, accountPhotoURL) {
+  const still = mascotStill(config);
+  if (still) return still;
   if (config && config.show === 1 && isPhotoData(config.photo)) return config.photo;
   if (!config && accountPhotoURL && /^https:\/\//.test(accountPhotoURL)) return accountPhotoURL;
   return cartoonAvatarURL(seed, config);

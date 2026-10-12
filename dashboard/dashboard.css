@@ -2555,3 +2555,42 @@ html.ci-theme-anim, html.ci-theme-anim * { transition: background-color .35s eas
 .na-danger-solid { border-color: transparent; color: #fff; background: #e5484d; }
 .na-danger-solid:hover { background: #f05a5f; }
 .na-danger-solid:disabled { opacity: .6; cursor: wait; }
+
+/* =================== Mascots (shared/mascot.js) =================== */
+.ci-mascot { position: relative; display: block; flex: 0 0 auto; width: var(--mascot-size, 140px); height: var(--mascot-size, 140px); padding: 0; border: 0; background: transparent; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+.ci-mascot:focus-visible { outline: 2px solid #ffb000; outline-offset: 4px; border-radius: 20px; }
+.ci-mascot-squash { position: relative; display: block; width: 100%; height: 100%; transform-origin: 50% 78%; }
+.ci-mascot-layer { position: absolute; inset: 0; background-size: 300% 300%; background-repeat: no-repeat; }
+.av-preview[data-mode="mascot"] { display: grid; place-items: center; overflow: visible; border-radius: 28px; background: radial-gradient(60% 60% at 50% 55%, rgba(255,176,0,.14), transparent 70%); box-shadow: none; }
+.av-preview[data-mode="mascot"] .av-empty { border-radius: 28px; }
+.av-mascots { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); }
+.av-mascot-opt img { display: block; width: 58px; height: 58px; object-fit: contain; }
+.av-mascot-new { border-style: dashed; color: #ffd27a; }
+.av-mascot-plus { display: grid; place-items: center; width: 58px; height: 58px; font-size: 1.6rem; }
+.av-credit { margin: 16px 0 0; color: #6f655d; font-size: .6rem; }
+.av-create { display: grid; gap: 10px; padding-top: 12px; }
+.av-back { justify-self: start; padding: 4px 0; border: 0; color: #b8aca1; background: none; font-size: .72rem; font-weight: 750; cursor: pointer; }
+.av-back:hover { color: #fff; }
+.av-create-title { margin: 0; color: #fff6eb; font-size: 1rem; }
+.av-create-lead { margin: 0; color: #8f8378; font-size: .74rem; line-height: 1.6; }
+.av-steps { display: grid; gap: 12px; margin: 4px 0 0; padding: 0; list-style: none; counter-reset: step; }
+.av-steps > li { position: relative; display: grid; gap: 8px; padding: 14px 14px 14px 48px; border: 1px solid rgba(255,255,255,.08); border-radius: 14px; background: rgba(255,255,255,.02); counter-increment: step; }
+.av-steps > li::before { content: counter(step); position: absolute; top: 13px; left: 14px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: #04120a; background: #53e69d; font-size: .7rem; font-weight: 900; }
+.av-steps strong { color: #e9ded4; font-size: .8rem; }
+.av-steps p { margin: 0; color: #8f8378; font-size: .7rem; line-height: 1.5; }
+.av-steps textarea, .av-steps select { width: 100%; padding: 9px 11px; border: 1px solid rgba(255,255,255,.12); border-radius: 10px; color: #f1e8df; background: #160f0b; font: inherit; font-size: .78rem; }
+.av-steps select { width: auto; min-height: 34px; padding: 0 8px; }
+.av-steps textarea:focus, .av-steps select:focus { outline: none; border-color: rgba(83,230,157,.6); }
+.av-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; color: #b8aca1; font-size: .72rem; font-weight: 650; }
+.av-inline label { display: inline-flex; align-items: center; gap: 8px; }
+.av-check input { accent-color: #53e69d; }
+.av-uploads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.av-drop { display: grid; place-items: center; gap: 6px; aspect-ratio: 1; padding: 8px; border: 1.5px dashed rgba(255,255,255,.18); border-radius: 14px; color: #b8aca1; background: repeating-conic-gradient(rgba(255,255,255,.035) 0 25%, transparent 0 50%) 0 0 / 16px 16px; text-align: center; cursor: pointer; transition: border-color .2s ease; }
+.av-drop:hover { border-color: rgba(83,230,157,.6); }
+.av-drop img { width: 100%; height: calc(100% - 22px); object-fit: contain; }
+.av-drop > span { font-size: 1.6rem; }
+.av-drop small { font-size: .66rem; font-weight: 750; }
+.av-hint { font-style: italic; }
+.pf-avatar-wrap[data-mascot="true"] { display: grid; place-items: end center; width: 150px; height: 150px; }
+.pf-avatar-wrap[data-mascot="true"] .ci-mascot { filter: drop-shadow(0 14px 22px rgba(0,0,0,.45)); animation: pf-pop .6s cubic-bezier(.34,1.56,.64,1) both; }
+.pf-avatar-wrap[data-mascot="true"]::after { right: 14px; bottom: 14px; }
