@@ -3149,6 +3149,29 @@ html[data-theme="light"] .pf-avatar-wrap[data-mascot="true"] .ci-mascot {
 html[data-theme="light"] .av-name {
   color: #32210c;
 }
+html[data-theme="light"] ::selection {
+  background: #ffb000;
+}
+html[data-theme="light"] {
+  scrollbar-color: rgba(60,38,20,0.225) transparent;
+}
+html[data-theme="light"] ::-webkit-scrollbar-thumb {
+  background: rgba(60,38,20,0.144) padding-box;
+}
+html[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(60,38,20,0.252);
+}
+html[data-theme="light"] .ci-progress {
+  background: linear-gradient(90deg, #ffb000, #ff5c00);
+  box-shadow: 0 0 10px rgba(255,140,0,0.385);
+}
+html[data-theme="light"] :focus-visible {
+  outline: 2px solid #ffb000;
+}
+html[data-theme="light"] .track:hover,
+html[data-theme="light"] .tool-mini:hover {
+  box-shadow: 0 22px 44px -28px rgba(70,45,25,0.198);
+}
 
 /* ---- assets/ui.css ---- */
 html[data-theme="light"] {

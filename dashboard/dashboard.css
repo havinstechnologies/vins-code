@@ -2596,3 +2596,52 @@ html.ci-theme-anim, html.ci-theme-anim * { transition: background-color .35s eas
 .pf-avatar-wrap[data-mascot="true"]::after { right: 14px; bottom: 14px; }
 .av-name { min-height: 1.2em; color: #fff6eb; font-size: .9rem; font-weight: 800; text-align: center; }
 @media (max-width: 760px) { .av-name { grid-column: 2; } }
+
+/* =================== UX polish (dashboard/ux.js) =================== */
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+::selection { color: #160b03; background: #ffb000; }
+* { -webkit-tap-highlight-color: transparent; }
+html { scrollbar-color: rgba(255,255,255,.18) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 99px; background: rgba(255,255,255,.16) padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: rgba(255,255,255,.28); }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* Smooth page-to-page navigation (Chromium/Safari cross-document view transitions). */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s; animation-timing-function: cubic-bezier(.22,.9,.24,1); }
+
+/* The sign-in check is usually instant: only show the gate if it takes longer than ~0.4 s, then fade the page in. */
+body[data-auth="checking"] .auth-gate { animation: ci-gate-in .3s .45s ease both; }
+@keyframes ci-gate-in { from { opacity: 0; } }
+html.ci-ready body[data-auth="ready"] .app-shell { animation: ci-page-in .45s cubic-bezier(.22,.9,.24,1) both; }
+@keyframes ci-page-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* Slim navigation progress bar */
+.ci-progress { position: fixed; z-index: 9999; top: 0; left: 0; width: 100%; height: 2px; pointer-events: none; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, #ffb000, #ff5c00); box-shadow: 0 0 10px rgba(255,140,0,.7); opacity: 0; }
+.ci-progress-run { opacity: 1; animation: ci-progress 2.4s cubic-bezier(.1,.7,.2,1) forwards; }
+@keyframes ci-progress { 0% { transform: scaleX(0); } 30% { transform: scaleX(.45); } 100% { transform: scaleX(.92); } }
+
+/* Cards rise in as they scroll into view (once). */
+.ci-reveal:not(.ci-in) { opacity: 0; }
+.ci-in { animation: ci-rise .5s var(--ci-delay, 0ms) cubic-bezier(.22,.9,.24,1) backwards; }
+@keyframes ci-rise { from { opacity: 0; transform: translateY(14px) scale(.985); } }
+
+/* Consistent, tactile controls */
+a, button, [role="button"], summary, input, select, textarea { transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale; transition-duration: .18s; transition-timing-function: ease; }
+/* "scale" (not "transform") so the press effect never fights a control's own positioning transform */
+button:not(:disabled):active, [role="button"]:active, .primary-action:active, .workspace-top-link:active { scale: .97; transition-duration: .06s; }
+:focus-visible { outline: 2px solid #ffb000; outline-offset: 2px; }
+.track, .tool-mini, .ins-card, .insight-card { transition: transform .25s cubic-bezier(.22,.9,.24,1), border-color .25s ease, box-shadow .25s ease, background-color .25s ease; }
+.track:hover, .tool-mini:hover { transform: translateY(-3px); box-shadow: 0 22px 44px -28px rgba(0,0,0,.9); }
+
+/* Long names in the welcome heading scale down instead of wrapping onto several lines */
+h1[data-long="l"] { font-size: clamp(2.4rem, 4.6vw, 4.2rem); }
+h1[data-long="xl"] { font-size: clamp(2rem, 3.6vw, 3.2rem); }
+h1 #user-name { overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  .ci-in, html.ci-ready body[data-auth="ready"] .app-shell, .ci-progress-run { animation: none !important; }
+  .ci-reveal:not(.ci-in) { opacity: 1; }
+}
