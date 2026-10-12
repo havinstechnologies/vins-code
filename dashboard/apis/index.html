@@ -29,58 +29,82 @@
     <header id="app-header"></header>
     <p class="site-banner" id="site-banner" role="status" hidden></p>
     <main id="main-content" tabindex="-1">
-      <div class="container api">
+      <div class="container api apx">
         <a class="lab-back" href="../practice/"><span aria-hidden="true">←</span> Practice</a>
-        <div class="page-head">
-          <span class="eyebrow">Practice · 05</span>
-          <h1 class="page-title">API's</h1>
-          <p>Free LLM APIs from <span id="api-count">30</span> providers. Pick one, send a real request, and see exactly what comes back — status code, raw JSON, time — plus the Python and curl code.</p>
-        </div>
 
-        <div class="api-window" id="api-window" role="status" aria-live="polite"></div>
+        <header class="apx-hero">
+          <div class="apx-hero-copy">
+            <span class="eyebrow">Practice · 05 · API console</span>
+            <h1 class="page-title">Free LLM <span>API</span> Playground</h1>
+            <p>Send real requests to <b id="api-count">30</b> free LLM providers. See the status code, latency, tokens and raw JSON — then copy working Python, JavaScript or curl.</p>
+          </div>
+          <dl class="apx-stats" id="apx-stats">
+            <div><dt>Providers</dt><dd id="apx-s-providers">—</dd></div>
+            <div><dt>Ready now</dt><dd id="apx-s-ready">—</dd></div>
+            <div><dt>Free models</dt><dd id="apx-s-models">—</dd></div>
+            <div class="apx-window" id="api-window" role="status" aria-live="polite"><dt>Access today</dt><dd><span class="apx-ring" id="apx-ring"></span><span id="apx-window-text">—</span></dd></div>
+          </dl>
+        </header>
 
-        <section class="api-play" aria-labelledby="api-play-title">
-          <h2 id="api-play-title" class="visually-hidden">Playground</h2>
-          <form class="api-form" id="api-form">
-            <div class="api-row">
-              <label>Provider <select id="api-provider"></select></label>
-              <label>Model <input id="api-model" list="api-models" maxlength="120" autocomplete="off" spellcheck="false"><datalist id="api-models"></datalist></label>
+        <section class="apx-console" aria-labelledby="api-play-title">
+          <h2 id="api-play-title" class="visually-hidden">Request console</h2>
+          <form class="apx-req" id="api-form">
+            <div class="apx-bar">
+              <span class="apx-method">POST</span>
+              <span class="apx-url" id="apx-url" title="Endpoint">/chat/completions</span>
+              <button type="submit" class="apx-send" id="api-send"><span class="apx-send-label">Send</span><kbd>⌘↵</kbd></button>
             </div>
-            <div class="api-row">
-              <label>max_tokens <input id="api-max" type="number" min="1" max="1024" value="512"></label>
-              <label>temperature <input id="api-temp" type="number" min="0" max="2" step="0.1" value="0.7"></label>
+            <div class="apx-pickers">
+              <label class="apx-field"><span>Provider</span><select id="api-provider"></select></label>
+              <label class="apx-field apx-grow"><span>Model</span><input id="api-model" list="api-models" maxlength="120" autocomplete="off" spellcheck="false"><datalist id="api-models"></datalist></label>
             </div>
-            <label for="api-system">System message <small>(optional)</small></label>
-            <input id="api-system" maxlength="2000" placeholder="You are a helpful assistant.">
-            <label for="api-prompt">User message</label>
-            <textarea id="api-prompt" rows="3" maxlength="8000">Explain what an API is in two sentences.</textarea>
-            <div class="api-row api-actions">
-              <button type="submit" class="lab-tool gx-primary" id="api-send">▶ Send request</button>
-              <span class="api-note" id="api-note"></span>
+            <p class="apx-note" id="api-note"></p>
+            <div class="apx-subtabs" role="tablist" aria-label="Request">
+              <button type="button" role="tab" aria-selected="true" data-req="messages">Messages</button>
+              <button type="button" role="tab" aria-selected="false" data-req="params">Parameters</button>
+            </div>
+            <div class="apx-pane" data-pane="messages">
+              <label class="apx-msg"><span class="apx-role apx-role-system">system</span><input id="api-system" maxlength="2000" placeholder="You are a helpful assistant. (optional)"></label>
+              <label class="apx-msg"><span class="apx-role apx-role-user">user</span><textarea id="api-prompt" rows="5" maxlength="8000">Explain what an API is in two sentences.</textarea></label>
+              <div class="apx-presets" id="apx-presets" aria-label="Example prompts"></div>
+            </div>
+            <div class="apx-pane" data-pane="params" hidden>
+              <label class="apx-slider"><span>temperature <output id="apx-temp-out">0.7</output></span><input id="api-temp" type="range" min="0" max="2" step="0.1" value="0.7"><small>Lower = focused and repeatable · higher = more creative</small></label>
+              <label class="apx-slider"><span>max_tokens <output id="apx-max-out">512</output></span><input id="api-max" type="range" min="16" max="1024" step="16" value="512"><small>Upper limit on the length of the answer</small></label>
             </div>
           </form>
 
-          <div class="api-out">
-            <div class="api-tabs" role="tablist" aria-label="Output">
-              <button type="button" role="tab" aria-selected="true" data-out="answer">Answer</button>
-              <button type="button" role="tab" aria-selected="false" data-out="response">Response JSON</button>
-              <button type="button" role="tab" aria-selected="false" data-out="request">Request</button>
-              <button type="button" role="tab" aria-selected="false" data-out="python">Python</button>
-              <button type="button" role="tab" aria-selected="false" data-out="curl">curl</button>
+          <div class="apx-res">
+            <div class="apx-res-head">
+              <div class="apx-tabs" role="tablist" aria-label="Output">
+                <button type="button" role="tab" aria-selected="true" data-out="answer">Answer</button>
+                <button type="button" role="tab" aria-selected="false" data-out="response">Response</button>
+                <button type="button" role="tab" aria-selected="false" data-out="request">Request</button>
+                <button type="button" role="tab" aria-selected="false" data-out="python">Python</button>
+                <button type="button" role="tab" aria-selected="false" data-out="javascript">JavaScript</button>
+                <button type="button" role="tab" aria-selected="false" data-out="curl">curl</button>
+              </div>
+              <button type="button" class="apx-copy" id="api-copy" aria-label="Copy">Copy</button>
             </div>
-            <div class="api-meta" id="api-meta"></div>
-            <pre class="gx-code api-pre" id="api-pre" tabindex="0" aria-live="polite"><code>Send a request to see the answer.</code></pre>
-            <button type="button" class="lab-tool api-copy" id="api-copy">Copy</button>
+            <div class="apx-meta" id="api-meta" aria-live="polite"><span class="apx-chip">Ready</span><span class="apx-dim">Send a request to see the response.</span></div>
+            <div class="apx-loading" id="apx-loading" hidden><span></span></div>
+            <pre class="apx-pre" id="api-pre" tabindex="0" aria-live="polite"><code>Send a request to see the answer.</code></pre>
+            <div class="apx-history" id="apx-history" hidden><h3>Recent requests</h3><ol id="apx-history-list"></ol></div>
           </div>
         </section>
 
-        <section aria-labelledby="api-dir-title">
-          <div class="api-dir-head">
-            <h2 id="api-dir-title">Provider directory</h2>
-            <label class="api-filter"><input type="checkbox" id="api-only-ready"> Ready to try only</label>
-            <input id="api-search" type="search" placeholder="Search providers or models…" aria-label="Search providers or models">
+        <section class="apx-dir" aria-labelledby="api-dir-title">
+          <div class="apx-dir-head">
+            <div><h2 id="api-dir-title">Provider directory</h2><p class="apx-dim" id="apx-dir-count"></p></div>
+            <div class="apx-dir-tools">
+              <label class="apx-search"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="api-search" type="search" placeholder="Search providers or models…" aria-label="Search providers or models"></label>
+              <select id="apx-sort" aria-label="Sort providers"><option value="ready">Ready first</option><option value="models">Most free models</option><option value="context">Largest context</option><option value="name">Name A–Z</option></select>
+            </div>
           </div>
-          <div class="api-grid" id="api-grid"></div>
+          <div class="apx-chips" id="apx-chips" role="group" aria-label="Filter">
+            <label class="apx-toggle"><input type="checkbox" id="api-only-ready"> Ready to try</label>
+          </div>
+          <div class="apx-grid" id="api-grid"></div>
           <p class="api-src">Data: <a href="https://github.com/open-free-llm-api/awesome-freellm-apis" target="_blank" rel="noopener noreferrer">awesome-freellm-apis</a> (MIT) · <span id="api-updated"></span></p>
         </section>
         <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>

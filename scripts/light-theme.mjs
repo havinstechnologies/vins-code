@@ -220,6 +220,10 @@ function convertRule({ selector, body }) {
     // Always re-emit (even unchanged) so the scoped copy keeps the original cascade order between rules.
     out.push(`  ${prop}: ${themed ? mapValue(value, role) : value};`);
   }
+  // The "background" shorthand resets background-clip, which breaks gradient text: re-apply it.
+  if (out.some((line) => line.startsWith("  background:"))) {
+    for (const d of decls) if (/^(-webkit-)?background-clip$/.test(d.prop)) out.push(`  ${d.prop}: ${d.value};`);
+  }
   if (!out.length) return "";
   const scoped = scopeSelector(selector);
   return scoped ? `${scoped} {\n${out.join("\n")}\n}\n` : "";
