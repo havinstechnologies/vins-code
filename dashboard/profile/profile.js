@@ -6,7 +6,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import {
   getFirestore, collection, doc, getDoc, getDocs, query, orderBy, limit,
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
-import { avatarImg, cartoonAvatarURL, mascotStill } from "../../shared/avatar.js";
+import { avatarImg, mascotStill } from "../../shared/avatar.js";
 import { loadAvatar, saveAvatar } from "../../shared/avatar-store.js";
 import { openAvatarEditor } from "./avatar-editor.js";
 import { mascotSheets, createMascot } from "../../shared/mascot.js";
@@ -63,24 +63,17 @@ function render({ person, board, isMe, meRow, user, priv, avatar = null, db = nu
   // Hero
   let liveMascot = null;
   const paintAvatar = (cfg) => {
-    pf.style.setProperty("--pf-cover", `url("${mascotStill(cfg) || cartoonAvatarURL(person.id, cfg)}")`);
+    pf.style.setProperty("--pf-cover", `url("${mascotStill(cfg, person.id)}")`);
     liveMascot?.destroy(); liveMascot = null;
-    const sheets = mascotSheets(cfg);
-    if (sheets) {
-      // An interactive mascot: it follows the visitor's cursor and reacts when clicked.
-      liveMascot = createMascot({ ...sheets, size: 150, label: `${person.name}'s mascot`, className: "pf-mascot" });
-      $("pf-avatar").replaceChildren(liveMascot.el);
-      $("pf-avatar").dataset.mascot = "true";
-    } else {
-      delete $("pf-avatar").dataset.mascot;
-      const img = avatarImg({ seed: person.id, config: cfg, photoURL: isMe ? user.photoURL : null, name: person.name, size: 132, className: "pf-avatar" });
-      $("pf-avatar").replaceChildren(img);
-    }
+    // Every profile picture is an interactive character: it follows the visitor's cursor and reacts when clicked.
+    liveMascot = createMascot({ ...mascotSheets(cfg, person.id), size: 150, label: `${person.name}'s profile picture`, className: "pf-mascot" });
+    $("pf-avatar").replaceChildren(liveMascot.el);
+    $("pf-avatar").dataset.mascot = "true";
     if (isMe) {
       const edit = h("button", "pf-edit");
       edit.type = "button";
-      edit.setAttribute("aria-label", "Edit picture");
-      edit.title = "Edit picture: cartoon or your photo";
+      edit.setAttribute("aria-label", "Change profile picture");
+      edit.title = "Change your profile picture";
       edit.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>';
       edit.addEventListener("click", openEditor);
       $("pf-avatar").append(edit);
@@ -111,7 +104,7 @@ function render({ person, board, isMe, meRow, user, priv, avatar = null, db = nu
     : [["../profile/", "My profile"], ["../leaderboard/", "Leaderboard"]];
   $("pf-actions").replaceChildren(...actions.map(([href, t], i) => { const a = h("a", i ? "pf-btn" : "pf-btn pf-btn-primary", t); a.href = href; return a; }));
   if (isMe) {
-    const b = h("button", "pf-btn pf-btn-edit", "✏️ Edit picture");
+    const b = h("button", "pf-btn pf-btn-edit", "✏️ Change picture");
     b.type = "button";
     b.addEventListener("click", openEditor);
     $("pf-actions").prepend(b);

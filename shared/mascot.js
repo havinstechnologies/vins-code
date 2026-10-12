@@ -26,14 +26,25 @@ export const librarySheets = (id) => ({ directions: `${BASE}${id}-directions.web
 const STORAGE_URL = /^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/codeinit-bf520\.firebasestorage\.app\/o\/mascots%2F[A-Za-z0-9]+%2F(directions|reactions)\.webp\?alt=media&token=[A-Za-z0-9-]+$/;
 export const isMascotSheetURL = (v) => typeof v === "string" && v.length <= 400 && STORAGE_URL.test(v);
 
-// Sheets for a saved avatar config, or null when it is not showing a mascot.
-export function mascotSheets(cfg) {
+// Every learner gets a random character by default, picked from their uid, so the same
+// learner always gets the same one on every page and device until they choose another.
+const DEFAULT_POOL = [...GROUPS.Animals, ...GROUPS.People, ...GROUPS["Robots & things"]];
+const hash = (s) => { let x = 2166136261; for (const c of String(s)) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619); } return x >>> 0; };
+export const randomMascotId = (seed) => DEFAULT_POOL[hash(seed || "codeinit") % DEFAULT_POOL.length];
+
+// The character a saved config chose: a bundled id, "custom" (with valid sheets), or null.
+export function savedMascot(cfg) {
   if (!cfg || cfg.show !== 2) return null;
-  if (MASCOT_IDS.has(cfg.mascot)) return librarySheets(cfg.mascot);
-  if (cfg.mascot === CUSTOM && isMascotSheetURL(cfg.mascotDir) && isMascotSheetURL(cfg.mascotReact)) {
-    return { directions: cfg.mascotDir, reactions: cfg.mascotReact };
-  }
+  if (MASCOT_IDS.has(cfg.mascot)) return cfg.mascot;
+  if (cfg.mascot === CUSTOM && isMascotSheetURL(cfg.mascotDir) && isMascotSheetURL(cfg.mascotReact)) return CUSTOM;
   return null;
+}
+
+// Sheets to show for a learner: their saved choice, else their random default.
+export function mascotSheets(cfg, seed) {
+  const chosen = savedMascot(cfg);
+  if (chosen === CUSTOM) return { directions: cfg.mascotDir, reactions: cfg.mascotReact };
+  return librarySheets(chosen || randomMascotId(seed));
 }
 
 // ---------- the interactive element ----------

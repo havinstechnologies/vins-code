@@ -1,43 +1,12 @@
-// Avatar editor pop-up: cartoon (every part), uploaded photo, or an interactive mascot —
-// one of the bundled characters or one the learner creates (prompts + two uploaded sheets).
-import { PARTS, EXPRESSIONS, PHOTO_MAX, defaultConfig, cleanConfig, cartoonAvatarSVG } from "../../shared/avatar.js";
+// Profile picture editor: every learner's picture is an interactive character.
+// Pick one of the bundled characters, roll a random one, or create your own (prompts + two uploaded sheets).
+import { cleanConfig } from "../../shared/avatar.js";
 import {
-  MASCOT_GROUPS, CUSTOM, mascotThumbURL, mascotSheets, createMascot,
+  MASCOT_GROUPS, CUSTOM, mascotThumbURL, mascotSheets, savedMascot, randomMascotId, createMascot,
   STYLES, directionsPrompt, reactionsPrompt, prepareSheet,
 } from "../../shared/mascot.js";
 
-// Turn an uploaded image into a small square picture (centre crop, 256 px, WebP or JPEG).
-export async function processPhoto(file) {
-  if (!file || !/^image\//.test(file.type)) throw new Error("Please choose an image file.");
-  if (file.size > 15 * 1024 * 1024) throw new Error("That image is larger than 15 MB.");
-  let source;
-  try { source = await createImageBitmap(file, { imageOrientation: "from-image" }); }
-  catch {
-    source = await new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error("That image could not be read."));
-      img.src = URL.createObjectURL(file);
-    });
-  }
-  const w = source.width, hgt = source.height, side = Math.min(w, hgt);
-  const canvas = document.createElement("canvas");
-  for (const size of [256, 200, 160]) {
-    canvas.width = canvas.height = size;
-    const ctx = canvas.getContext("2d");
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(source, (w - side) / 2, (hgt - side) / 2, side, side, 0, 0, size, size);
-    for (const q of [0.85, 0.72, 0.6]) {
-      let url = canvas.toDataURL("image/webp", q);
-      if (!url.startsWith("data:image/webp")) url = canvas.toDataURL("image/jpeg", q);
-      if (url.length <= PHOTO_MAX) return url;
-    }
-  }
-  throw new Error("That image is too detailed to store. Try another one.");
-}
-
 const h = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
-const SHOW = { cartoon: 0, photo: 1, mascot: 2 };
 
 // Upload a learner's own mascot sheets to Storage: mascots/{uid}/directions.webp and reactions.webp.
 async function uploadCustomSheets(uid, dir, react) {
@@ -54,45 +23,33 @@ async function uploadCustomSheets(uid, dir, react) {
 }
 
 export function openAvatarEditor({ seed, config, onSave }) {
-  const base = defaultConfig(seed);
-  let cfg = { ...base, ...cleanConfig(config) };
-  let mode = cfg.show === 2 && mascotSheets(cfg) ? "mascot" : cfg.show === 1 && cfg.photo ? "photo" : "cartoon";
-  const snapshot = () => JSON.stringify({ ...cfg, show: SHOW[mode], draft: Boolean(draft.dir || draft.react) });
-  // Custom mascot being created in this session (not uploaded until Save).
+  let cfg = cleanConfig(config);
+  // Start on the learner's current character: their saved choice, else their random default.
+  cfg.mascot = savedMascot(cfg) || randomMascotId(seed);
+  // Custom character being created in this session (not uploaded until Save).
   const draft = { describe: "", style: "colour", fromPhoto: false, dir: null, react: null };
+  const snapshot = () => JSON.stringify({ m: cfg.mascot, d: Boolean(draft.dir && draft.react) });
+  const original = snapshot();
   let creating = false;
   let livePreview = null;
-  const original = snapshot();
 
   const dlg = h("dialog", "av-dialog");
   dlg.setAttribute("aria-labelledby", "av-title");
   dlg.innerHTML = `
     <form method="dialog" class="av-card">
       <header class="av-head">
-        <h2 id="av-title">Edit your picture</h2>
+        <h2 id="av-title">Your profile picture</h2>
         <button type="button" class="av-x" data-act="close" aria-label="Close">✕</button>
       </header>
       <div class="av-body">
         <aside class="av-side">
-          <div class="av-mode" role="group" aria-label="Picture type">
-            <button type="button" data-mode="cartoon">🙂 Cartoon</button>
-            <button type="button" data-mode="mascot">🦊 Mascot</button>
-            <button type="button" data-mode="photo">📷 Photo</button>
-          </div>
-          <div class="av-preview" id="av-preview"></div>
-          <div class="av-side-actions" id="av-cartoon-actions">
-            <button type="button" class="av-btn" data-act="random">🎲 Randomise</button>
-            <button type="button" class="av-btn" data-act="reset">↺ Default</button>
-          </div>
-          <div class="av-side-actions" id="av-mascot-actions" hidden>
-            <button type="button" class="av-btn" data-act="random-mascot">🎲 Surprise me</button>
+          <div class="av-preview" id="av-preview" data-mode="mascot"></div>
+          <strong class="av-name" id="av-name"></strong>
+          <div class="av-side-actions">
+            <button type="button" class="av-btn" data-act="random-mascot">🎲 Random</button>
             <button type="button" class="av-btn" data-act="create">✨ Create your own</button>
           </div>
-          <div class="av-side-actions" id="av-photo-actions" hidden>
-            <label class="av-btn av-upload">📷 Upload photo<input type="file" id="av-file" accept="image/*" hidden></label>
-            <button type="button" class="av-btn" data-act="remove-photo" id="av-remove">Remove</button>
-          </div>
-          <p class="av-note" id="av-note">Your picture is shown on your profile, the header and the leaderboard.</p>
+          <p class="av-note">Move your mouse — it follows you. Click it! Others see it on your profile; the header and leaderboard show its face.</p>
         </aside>
         <div class="av-panels"></div>
       </div>
@@ -105,95 +62,23 @@ export function openAvatarEditor({ seed, config, onSave }) {
   document.body.append(dlg);
   const $ = (id) => dlg.querySelector(`#${id}`);
   const panels = dlg.querySelector(".av-panels");
+  const ALL = MASCOT_GROUPS.flatMap((g) => g.items);
+  const nameOf = (id) => (id === CUSTOM ? "Your own character" : ALL.find((m) => m.id === id)?.name || "");
 
-  const thumb = (over) => {
-    const span = h("span", "av-thumb");
-    span.innerHTML = cartoonAvatarSVG(seed, { ...cfg, ...over });
-    return span;
-  };
-
-  // Sheets currently shown for the mascot mode (a draft being created wins).
   const currentSheets = () => {
     if (cfg.mascot === CUSTOM && draft.dir && draft.react) return { directions: draft.dir.url, reactions: draft.react.url };
-    return mascotSheets({ ...cfg, show: 2 });
+    return mascotSheets({ ...cfg, show: 2 }, seed);
   };
 
   const renderPreview = () => {
-    dlg.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
-    $("av-cartoon-actions").hidden = mode !== "cartoon";
-    $("av-mascot-actions").hidden = mode !== "mascot";
-    $("av-photo-actions").hidden = mode !== "photo";
-    $("av-remove").hidden = !cfg.photo;
-    panels.dataset.mode = mode;
-    const preview = $("av-preview");
-    preview.dataset.mode = mode;
-    livePreview?.destroy(); livePreview = null;
-    if (mode === "photo") {
-      if (cfg.photo) {
-        const img = new Image();
-        img.src = cfg.photo;
-        img.alt = "Your photo";
-        preview.replaceChildren(img);
-      } else {
-        preview.innerHTML = '<span class="av-empty">📷<small>Upload a photo</small></span>';
-      }
-      $("av-note").textContent = "Your photo is cropped to a square and shown to signed-in learners on the leaderboard and your profile.";
-    } else if (mode === "mascot") {
-      const sheets = currentSheets();
-      if (sheets) {
-        livePreview = createMascot({ ...sheets, size: 210, label: "your mascot" });
-        preview.replaceChildren(livePreview.el);
-        $("av-note").textContent = "Move your mouse — it follows you. Click it! Others see it on your profile; the header and leaderboard show its face.";
-      } else {
-        preview.innerHTML = '<span class="av-empty">🦊<small>Pick a mascot</small></span>';
-        $("av-note").textContent = "Pick a character, or create your own.";
-      }
-    } else {
-      preview.innerHTML = cartoonAvatarSVG(seed, cfg);
-      $("av-note").textContent = "Your picture is shown on your profile, the header and the leaderboard.";
-    }
+    livePreview?.destroy();
+    livePreview = createMascot({ ...currentSheets(), size: 210, label: "profile picture" });
+    $("av-preview").replaceChildren(livePreview.el);
+    $("av-name").textContent = nameOf(cfg.mascot);
   };
 
-  // ----- cartoon panels -----
-  const renderCartoon = () => {
-    const expr = h("section", "av-section");
-    expr.append(h("h3", "", "Expression"));
-    const row = h("div", "av-options av-expr");
-    row.append(...EXPRESSIONS.map((ex) => {
-      const on = cfg.eyes === ex.eyes && cfg.mouth === ex.mouth && cfg.brows === ex.brows;
-      const b = h("button", "av-opt");
-      b.type = "button";
-      b.setAttribute("aria-pressed", String(on));
-      b.setAttribute("aria-label", `Expression: ${ex.name}`);
-      b.append(thumb({ eyes: ex.eyes, mouth: ex.mouth, brows: ex.brows }), h("span", "av-opt-label", ex.name));
-      b.addEventListener("click", () => { Object.assign(cfg, { eyes: ex.eyes, mouth: ex.mouth, brows: ex.brows }); mode = "cartoon"; refresh(); });
-      return b;
-    }));
-    expr.append(row);
-    const parts = PARTS.map((p) => {
-      const sec = h("section", "av-section");
-      sec.append(h("h3", "", p.label));
-      const opts = h("div", `av-options${p.swatch ? " av-swatches" : ""}`);
-      for (let i = 0; i < p.count; i++) {
-        const b = h("button", p.swatch ? "av-swatch" : "av-opt");
-        b.type = "button";
-        const label = p.names ? p.names[i] : `${p.label} ${i + 1}`;
-        b.setAttribute("aria-pressed", String(cfg[p.key] === i));
-        b.setAttribute("aria-label", `${p.label}: ${label}`);
-        b.title = label;
-        if (p.swatch) b.style.setProperty("--sw", p.swatch[i]);
-        else b.append(thumb({ [p.key]: i }), h("span", "av-opt-label", label));
-        b.addEventListener("click", () => { cfg[p.key] = i; mode = "cartoon"; refresh(); });
-        opts.append(b);
-      }
-      sec.append(opts);
-      return sec;
-    });
-    panels.replaceChildren(expr, ...parts);
-  };
-
-  // ----- mascot gallery -----
-  const pickMascot = (id) => { cfg.mascot = id; mode = "mascot"; creating = false; refresh(); };
+  // ----- gallery -----
+  const pick = (id) => { cfg.mascot = id; creating = false; refresh(); };
   const renderGallery = () => {
     const sections = [];
     const hasCustom = (cfg.mascotDir && cfg.mascotReact) || (draft.dir && draft.react);
@@ -204,15 +89,15 @@ export function openAvatarEditor({ seed, config, onSave }) {
       const b = h("button", "av-opt av-mascot-opt");
       b.type = "button";
       b.setAttribute("aria-pressed", String(cfg.mascot === CUSTOM));
-      b.setAttribute("aria-label", "Mascot: your own");
+      b.setAttribute("aria-label", "Your own character");
       const img = new Image(); img.alt = ""; img.src = draft.dir?.thumb || cfg.mascotThumb || "";
-      b.append(img, h("span", "av-opt-label", "My mascot"));
-      b.addEventListener("click", () => pickMascot(CUSTOM));
+      b.append(img, h("span", "av-opt-label", "Mine"));
+      b.addEventListener("click", () => pick(CUSTOM));
       mineRow.append(b);
     }
     const make = h("button", "av-opt av-mascot-opt av-mascot-new");
     make.type = "button";
-    make.append(h("span", "av-mascot-plus", "✨"), h("span", "av-opt-label", hasCustom ? "Make a new one" : "Create your own"));
+    make.append(h("span", "av-mascot-plus", "✨"), h("span", "av-opt-label", hasCustom ? "Make new" : "Create"));
     make.addEventListener("click", () => { creating = true; refresh(); });
     mineRow.append(make);
     mine.append(mineRow);
@@ -225,26 +110,25 @@ export function openAvatarEditor({ seed, config, onSave }) {
         const b = h("button", "av-opt av-mascot-opt");
         b.type = "button";
         b.title = name;
-        b.setAttribute("aria-pressed", String(mode === "mascot" && cfg.mascot === id));
-        b.setAttribute("aria-label", `Mascot: ${name}`);
+        b.setAttribute("aria-pressed", String(cfg.mascot === id));
+        b.setAttribute("aria-label", name);
         const img = new Image(); img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.src = mascotThumbURL(id);
         b.append(img, h("span", "av-opt-label", name));
-        b.addEventListener("click", () => pickMascot(id));
+        b.addEventListener("click", () => pick(id));
         return b;
       }));
       sec.append(row);
       sections.push(sec);
     }
-    sections.push(h("p", "av-credit", "Mascots from page-mascot by Kamran Ahmed (MIT)."));
+    sections.push(h("p", "av-credit", "Characters from page-mascot by Kamran Ahmed (MIT)."));
     panels.replaceChildren(...sections);
   };
-
   // ----- create your own -----
   const renderCreate = () => {
     const wrap = h("div", "av-create");
     wrap.innerHTML = `
-      <button type="button" class="av-back" data-act="back">← Back to mascots</button>
-      <h3 class="av-create-title">✨ Create your own mascot</h3>
+      <button type="button" class="av-back" data-act="back">← Back to all characters</button>
+      <h3 class="av-create-title">✨ Create your own character</h3>
       <p class="av-create-lead">Draw it with any AI image chat (ChatGPT, Gemini, Copilot…) using the two prompts below, then upload the two pictures it makes.</p>
       <ol class="av-steps">
         <li>
@@ -273,7 +157,7 @@ export function openAvatarEditor({ seed, config, onSave }) {
             <label class="av-drop" data-slot="dir">${draft.dir ? `<img src="${draft.dir.url}" alt="Directions sheet">` : "<span>⬆️</span>"}<small>Directions sheet</small><input type="file" accept="image/png,image/jpeg,image/webp" data-slot="dir" hidden></label>
             <label class="av-drop" data-slot="react">${draft.react ? `<img src="${draft.react.url}" alt="Expressions sheet">` : "<span>⬆️</span>"}<small>Expressions sheet</small><input type="file" accept="image/png,image/jpeg,image/webp" data-slot="react" hidden></label>
           </div>
-          <p class="av-hint">Green or magenta backgrounds are removed automatically. When both are in, your mascot appears on the left — move your mouse and click it to test, then Save.</p>
+          <p class="av-hint">Green or magenta backgrounds are removed automatically. When both are in, your character appears on the left — move your mouse and click it to test, then Save.</p>
         </li>
       </ol>`;
     panels.replaceChildren(wrap);
@@ -292,8 +176,8 @@ export function openAvatarEditor({ seed, config, onSave }) {
         const prepared = await prepareSheet(file, { thumb: slot === "dir" });
         if (draft[slot]) URL.revokeObjectURL(draft[slot].url);
         draft[slot] = prepared;
-        if (draft.dir && draft.react) { cfg.mascot = CUSTOM; mode = "mascot"; }
-        $("av-status").textContent = draft.dir && draft.react ? "Your mascot is ready — try it, then Save." : "Now upload the other sheet.";
+        if (draft.dir && draft.react) cfg.mascot = CUSTOM;
+        $("av-status").textContent = draft.dir && draft.react ? "Your character is ready — try it, then Save." : "Now upload the other sheet.";
         renderPreview(); renderCreate(); markDirty();
       } catch (error) {
         $("av-status").textContent = error.message || "That image could not be used.";
@@ -306,77 +190,49 @@ export function openAvatarEditor({ seed, config, onSave }) {
     catch { window.prompt(`Copy ${label}:`, text); }
   };
 
-  const markDirty = () => { $("av-status").textContent ||= snapshot() === original ? "" : "Unsaved changes"; };
   // Keep the scroll position of the options while re-drawing.
   const refresh = () => {
     const top = panels.scrollTop;
     renderPreview();
-    if (mode === "mascot") (creating ? renderCreate : renderGallery)();
-    else renderCartoon();
+    (creating ? renderCreate : renderGallery)();
     panels.scrollTop = creating ? 0 : top;
     $("av-status").textContent = snapshot() === original ? "" : "Unsaved changes";
   };
+  const markDirty = () => { if (!$("av-status").textContent) $("av-status").textContent = snapshot() === original ? "" : "Unsaved changes"; };
 
-  const close = () => { livePreview?.destroy(); for (const s of ["dir", "react"]) if (draft[s]) URL.revokeObjectURL(draft[s].url); dlg.close(); dlg.remove(); };
-  dlg.addEventListener("click", async (e) => {
+  const close = () => { livePreview?.destroy(); for (const k of ["dir", "react"]) if (draft[k]) URL.revokeObjectURL(draft[k].url); dlg.close(); dlg.remove(); };
+  dlg.addEventListener("click", (e) => {
     const act = e.target.closest("[data-act]")?.dataset.act;
     if (act === "close") close();
-    const mb = e.target.closest("[data-mode]");
-    if (mb) {
-      mode = mb.dataset.mode;
-      creating = false;
-      if (mode === "mascot" && !mascotSheets({ ...cfg, show: 2 }) && !(draft.dir && draft.react)) cfg.mascot = "fox";
-      refresh();
-      if (mode === "photo" && !cfg.photo) $("av-file").click();
-    }
-    if (act === "reset") { cfg = { ...cfg, ...base }; refresh(); }
-    if (act === "random") { cfg = { ...cfg, ...defaultConfig(`${seed}:${Math.random()}`) }; refresh(); }
     if (act === "random-mascot") {
-      const all = MASCOT_GROUPS.flatMap((g) => g.items);
-      pickMascot(all[Math.floor(Math.random() * all.length)].id);
+      let id;
+      do { id = ALL[Math.floor(Math.random() * ALL.length)].id; } while (ALL.length > 1 && id === cfg.mascot);
+      pick(id);
     }
     if (act === "create") { creating = true; refresh(); }
     if (act === "back") { creating = false; refresh(); }
-    if (act === "copy1") {
+    if (act === "copy1" || act === "copy2") {
       if (!draft.describe && !draft.fromPhoto) { $("av-status").textContent = "Describe your character first."; dlg.querySelector("#av-describe")?.focus(); return; }
-      copy(directionsPrompt(draft), "Prompt 1");
+      copy(act === "copy1" ? directionsPrompt(draft) : reactionsPrompt(draft), act === "copy1" ? "Prompt 1" : "Prompt 2");
     }
-    if (act === "copy2") {
-      if (!draft.describe && !draft.fromPhoto) { $("av-status").textContent = "Describe your character first."; dlg.querySelector("#av-describe")?.focus(); return; }
-      copy(reactionsPrompt(draft), "Prompt 2");
-    }
-    if (act === "remove-photo") { delete cfg.photo; mode = "cartoon"; refresh(); }
   });
   dlg.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
-  $("av-file").addEventListener("change", async (e) => {
-    const file = e.target.files[0];
-    e.target.value = "";
-    if (!file) return;
-    $("av-status").textContent = "Preparing photo…";
-    try {
-      cfg.photo = await processPhoto(file);
-      mode = "photo";
-      refresh();
-    } catch (error) {
-      $("av-status").textContent = error.message || "That image could not be used.";
-    }
-  });
   dlg.querySelector("form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const btn = dlg.querySelector(".av-save");
-    if (mode === "mascot" && cfg.mascot === CUSTOM && !(draft.dir && draft.react) && !(cfg.mascotDir && cfg.mascotReact)) {
-      $("av-status").textContent = "Upload both sheets first, or pick a mascot.";
+    if (cfg.mascot === CUSTOM && !(draft.dir && draft.react) && !(cfg.mascotDir && cfg.mascotReact)) {
+      $("av-status").textContent = "Upload both pictures first, or pick a character.";
       return;
     }
     btn.disabled = true;
     $("av-status").textContent = "Saving…";
     try {
-      const out = { ...cfg, show: mode === "photo" ? (cfg.photo ? 1 : 0) : SHOW[mode] };
-      if (mode === "mascot" && cfg.mascot === CUSTOM && draft.dir && draft.react) {
-        $("av-status").textContent = "Uploading your mascot…";
+      const out = { ...cfg, show: 2 };
+      delete out.photo;
+      if (cfg.mascot === CUSTOM && draft.dir && draft.react) {
+        $("av-status").textContent = "Uploading your character…";
         Object.assign(out, await uploadCustomSheets(seed, draft.dir, draft.react), { mascotThumb: draft.dir.thumb });
       }
-      if (!out.photo) delete out.photo;
       await onSave(out);
       close();
     } catch (error) {
@@ -386,9 +242,7 @@ export function openAvatarEditor({ seed, config, onSave }) {
     }
   });
 
-  if (mode === "mascot" && !cfg.mascot) cfg.mascot = "fox";
   refresh();
   dlg.showModal();
   dlg.querySelector(".av-save").focus();
 }
-

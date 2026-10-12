@@ -2594,3 +2594,5 @@ html.ci-theme-anim, html.ci-theme-anim * { transition: background-color .35s eas
 .pf-avatar-wrap[data-mascot="true"] { display: grid; place-items: end center; width: 150px; height: 150px; }
 .pf-avatar-wrap[data-mascot="true"] .ci-mascot { filter: drop-shadow(0 14px 22px rgba(0,0,0,.45)); animation: pf-pop .6s cubic-bezier(.34,1.56,.64,1) both; }
 .pf-avatar-wrap[data-mascot="true"]::after { right: 14px; bottom: 14px; }
+.av-name { min-height: 1.2em; color: #fff6eb; font-size: .9rem; font-weight: 800; text-align: center; }
+@media (max-width: 760px) { .av-name { grid-column: 2; } }

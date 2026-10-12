@@ -2,7 +2,7 @@
 // A learner's look = defaults picked from their uid + any choices they saved in the avatar editor.
 // The same uid + choices always draws the same face, on every page and device.
 
-import { MASCOT_IDS, CUSTOM, isMascotSheetURL, mascotThumbURL } from "./mascot.js";
+import { MASCOT_IDS, CUSTOM, isMascotSheetURL, mascotThumbURL, savedMascot, randomMascotId } from "./mascot.js";
 
 export const SKINS = ["#ffe0bd", "#ffd1a4", "#f1c27d", "#e0ac69", "#c68642", "#a8693a", "#8d5524", "#5c3a21"];
 export const HAIR_COLORS = ["#1c1410", "#3b2416", "#6b4226", "#a0612b", "#d9a441", "#f0d58c", "#9ca3af", "#7c3aed", "#ef4444", "#22d3ee"];
@@ -135,21 +135,17 @@ export function cleanConfig(cfg) {
   return out;
 }
 
-// Still picture of a mascot (its front-facing cell), or null.
-export function mascotStill(config) {
-  if (!config || config.show !== 2) return null;
-  if (MASCOT_IDS.has(config.mascot)) return mascotThumbURL(config.mascot);
-  if (config.mascot === CUSTOM && isPhotoData(config.mascotThumb)) return config.mascotThumb;
-  return null;
+// Still picture of a learner's profile character (its front-facing cell):
+// their chosen one, their own custom one, or their random default.
+export function mascotStill(config, seed) {
+  const chosen = savedMascot(config);
+  if (chosen === CUSTOM && isPhotoData(config.mascotThumb)) return config.mascotThumb;
+  return mascotThumbURL(chosen && chosen !== CUSTOM ? chosen : randomMascotId(seed));
 }
 
-// What to display: the mascot or uploaded photo (when chosen), else the account photo (if nothing saved), else the cartoon.
-export function avatarSrc(seed, config, accountPhotoURL) {
-  const still = mascotStill(config);
-  if (still) return still;
-  if (config && config.show === 1 && isPhotoData(config.photo)) return config.photo;
-  if (!config && accountPhotoURL && /^https:\/\//.test(accountPhotoURL)) return accountPhotoURL;
-  return cartoonAvatarURL(seed, config);
+// Profile pictures are characters only: the chosen/custom one, else a random one per learner.
+export function avatarSrc(seed, config) {
+  return mascotStill(config, seed);
 }
 
 export function cartoonAvatarSVG(seed, config) {
@@ -184,8 +180,8 @@ export function avatarImg({ seed, config, photoURL, name = "", size = 40, classN
   img.alt = name ? `${name}'s profile picture` : "Profile picture";
   img.decoding = "async";
   img.referrerPolicy = "no-referrer";
-  const cartoon = cartoonAvatarURL(seed, config);
+  const fallback = mascotThumbURL(randomMascotId(seed));
   img.src = avatarSrc(seed, config, photoURL);
-  img.addEventListener("error", () => { if (img.src !== cartoon) img.src = cartoon; }, { once: true });
+  img.addEventListener("error", () => { if (img.src !== fallback) img.src = fallback; }, { once: true });
   return img;
 }
