@@ -359,6 +359,7 @@ async function loadModels() {
   const ids = [...els.model.options].map((option) => option.value);
   els.model.value = ids.includes(saved) ? saved : (provider?.default && ids.includes(provider.default) ? provider.default : ids[0] || "");
   if (typeof provider?.left === "number") els.quota.textContent = `${provider.left}${provider.dailyLimit ? `/${provider.dailyLimit}` : ""} left`;
+  else if (provider?.unlimited) els.quota.textContent = "Unlimited";
   syncControls();
   setVisual(available ? "ready" : "error", available ? "Ready when you are" : "Gemini is unavailable", available ? "Tap Start for a hands-free conversation." : "Try again later.");
 }

@@ -9,7 +9,7 @@
 //   Tokens are verified here (RS256 signature against Google's public keys, issuer, audience, expiry).
 // - CORS only allows the Code Init site origins.
 // - Gemini uses the official Gemini API with the GEMINI_API_KEY secret (never sent to the browser).
-//   Each account gets DAILY_LIMIT Gemini messages per day (stored in KV).
+//   Each account gets DAILY_LIMIT Gemini messages per day (stored in KV); "unlimited" turns the cap off.
 // - Groq (groq.com) uses the GROQ_API_KEY secret the same way (never sent to the browser).
 //   Each account gets GROQ_DAILY_LIMIT Groq messages per day. Only models this key can use are offered.
 
@@ -133,13 +133,35 @@ export function validateChat(body) {
 // ---------- daily quota (KV) ----------
 const today = () => new Date().toISOString().slice(0, 10);
 async function quota(env, uid, provider = "gemini") {
-  const limit = Number((provider === "groq" ? env.GROQ_DAILY_LIMIT : env.DAILY_LIMIT) || 30);
+  const raw = provider === "groq" ? env.GROQ_DAILY_LIMIT : env.DAILY_LIMIT;
+  if (isUnlimited(raw)) return UNLIMITED;
+  const limit = Number(raw || 30);
   const key = provider === "groq" ? `gq:${today()}:${uid}` : `q:${today()}:${uid}`;
   const used = Number((await env.QUOTA.get(key)) || 0);
   return { key, used, limit, left: Math.max(0, limit - used) };
 }
 async function spend(env, q) {
+  if (q.unlimited) return;
   await env.QUOTA.put(q.key, String(q.used + 1), { expirationTtl: 60 * 60 * 48 });
+}
+// A daily limit set to "unlimited" (or 0) turns the cap off: nothing is counted or blocked.
+// Upstream providers can still rate-limit; those errors are passed on as "busy, try again".
+function isUnlimited(raw) { return raw === undefined ? false : ["unlimited", "0", "none", "off"].includes(String(raw).trim().toLowerCase()); }
+const UNLIMITED = Object.freeze({ unlimited: true, limit: null, left: null });
+const isOut = (q) => !q.unlimited && q.left <= 0;
+const leftAfter = (q) => (q.unlimited ? null : q.left - 1);
+
+// Each Gemini model has its own per-minute rate limit at Google. When the chosen one is busy (429/503),
+// try the others so a learner keeps getting answers instead of "quota used up".
+const GEMINI_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-3.6-flash", "gemini-3.7-flash", "gemini-3-flash-preview"];
+async function geminiWithFallback(model, run, allowed = GEMINI_FALLBACKS) {
+  const order = [model, ...allowed.filter((m) => m !== model)];
+  let out;
+  for (const m of order) {
+    out = await run(m);
+    if (!out.error || (out.status !== 429 && out.status !== 503)) return { ...out, model: m };
+  }
+  return { ...out, model };
 }
 
 // ---------- providers ----------
@@ -275,6 +297,7 @@ const NOTEBOOK_MAX_BYTES = 200000;
 const NOTEBOOK_MAX_TEXT = 60000;
 
 async function notebookQuota(env, uid) {
+  if (isUnlimited(env.NOTEBOOK_DAILY_LIMIT)) return UNLIMITED;
   const limit = Number(env.NOTEBOOK_DAILY_LIMIT || 50);
   const key = `nb:${today()}:${uid}`;
   const used = Number((await env.QUOTA.get(key)) || 0);
@@ -321,7 +344,7 @@ export function cleanNotebookBody(body) {
 async function handleNotebook(request, env, url, user, reply, fetcher) {
   if (request.method === "GET" && url.pathname === "/notebook/quota") {
     const q = await notebookQuota(env, user.uid);
-    return reply({ dailyLimit: q.limit, left: q.left, models: NOTEBOOK_MODELS });
+    return reply({ dailyLimit: q.limit, left: q.left, unlimited: Boolean(q.unlimited), models: NOTEBOOK_MODELS });
   }
   const m = url.pathname.match(/^\/notebook\/v1beta\/models\/([A-Za-z0-9.\-]+):(generateContent|streamGenerateContent)$/);
   if (!m || request.method !== "POST") return reply({ error: { message: "Not found." } }, 404);
@@ -341,11 +364,11 @@ async function handleNotebook(request, env, url, user, reply, fetcher) {
   if (!body) return reply({ error: { message: "Invalid request." } }, 400);
 
   const q = await notebookQuota(env, user.uid);
-  if (q.left <= 0) return reply({ error: { message: `You have used all ${q.limit} notebook AI requests for today. Try again tomorrow.` } }, 429);
+  if (isOut(q)) return reply({ error: { message: `You have used all ${q.limit} notebook AI requests for today. Try again tomorrow.` } }, 429);
 
   const stream = method === "streamGenerateContent";
-  const target = `https://generativelanguage.googleapis.com/v1beta/models/${model}:${method}${stream ? "?alt=sse" : ""}`;
-  const send = () => fetcher(target, {
+  const target = (m) => `https://generativelanguage.googleapis.com/v1beta/models/${m}:${method}${stream ? "?alt=sse" : ""}`;
+  const send = (m = model) => fetcher(target(m), {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
     body: JSON.stringify(body),
@@ -356,6 +379,12 @@ async function handleNotebook(request, env, url, user, reply, fetcher) {
     await new Promise((r) => setTimeout(r, 800));
     res = await send();
   }
+  // The chosen model is rate-limited at Google: answer with the next notebook model instead.
+  for (const other of NOTEBOOK_MODELS.filter((m) => m !== model)) {
+    if (res.status !== 429 && res.status !== 503) break;
+    res.body?.cancel?.().catch?.(() => {});
+    res = await send(other);
+  }
   if (!res.ok) {
     res.body?.cancel?.().catch?.(() => {});
     const message = res.status === 429 ? "The AI is busy (quota reached). Try again in a minute."
@@ -363,14 +392,14 @@ async function handleNotebook(request, env, url, user, reply, fetcher) {
       : "The AI could not answer right now.";
     return reply({ error: { message } }, res.status === 429 || res.status === 503 ? res.status : 502);
   }
-  await env.QUOTA.put(q.key, String(q.used + 1), { expirationTtl: 60 * 60 * 48 });
+  await spend(env, q);
   // Google's answer goes straight back; the API key never leaves this Worker.
   const resp = new Response(res.body, {
     status: 200,
     headers: {
       "Content-Type": stream ? "text/event-stream; charset=utf-8" : "application/json; charset=utf-8",
       "Cache-Control": "no-store",
-      "X-Notebook-Left": String(q.left - 1),
+      "X-Notebook-Left": q.unlimited ? "unlimited" : String(q.left - 1),
     },
   });
   const corsHeaders = reply({}).headers;
@@ -514,8 +543,8 @@ export async function handle(request, env, fetcher = fetch, opts = {}) {
     const [q, gq, groq] = await Promise.all([quota(env, user.uid), quota(env, user.uid, "groq"), groqModels(env, fetcher)]);
     return reply({
       providers: {
-        gemini: { models: MODELS.gemini.allowed, default: MODELS.gemini.default, available: Boolean(env.GEMINI_API_KEY), dailyLimit: q.limit, left: q.left },
-        groq: { models: groq, default: groq.includes(MODELS.groq.default) ? MODELS.groq.default : groq[0] || null, available: groq.length > 0, dailyLimit: gq.limit, left: gq.left },
+        gemini: { models: MODELS.gemini.allowed, default: MODELS.gemini.default, available: Boolean(env.GEMINI_API_KEY), dailyLimit: q.limit, left: q.left, unlimited: Boolean(q.unlimited) },
+        groq: { models: groq, default: groq.includes(MODELS.groq.default) ? MODELS.groq.default : groq[0] || null, available: groq.length > 0, dailyLimit: gq.limit, left: gq.left, unlimited: Boolean(gq.unlimited) },
       },
     });
   }
@@ -529,7 +558,7 @@ export async function handle(request, env, fetcher = fetch, opts = {}) {
     if (problem) return reply({ error: problem }, 400);
     if (!env.GEMINI_API_KEY) return reply({ error: "Gemini is not set up yet." }, 503);
     const q = await quota(env, user.uid);
-    if (q.left <= 0) return reply({ error: `You have used all ${q.limit} Gemini messages for today.`, left: 0 }, 429);
+    if (isOut(q)) return reply({ error: `You have used all ${q.limit} Gemini messages for today.`, left: 0 }, 429);
     const input = {
       model: body.model ?? MODELS.gemini.default,
       system: body.system,
@@ -537,10 +566,10 @@ export async function handle(request, env, fetcher = fetch, opts = {}) {
       temperature: body.temperature ?? 0.4,
       maxTokens: body.maxTokens ?? MAX_OUTPUT_TOKENS,
     };
-    const out = await callGeminiVision(env, input, body.image, fetcher);
+    const out = await geminiWithFallback(input.model, (model) => callGeminiVision(env, { ...input, model }, body.image, fetcher));
     if (out.error) return reply({ error: out.error }, out.status);
     await spend(env, q);
-    return reply({ provider: "gemini", model: input.model, text: out.text, truncated: out.truncated, usage: out.usage, left: q.left - 1 });
+    return reply({ provider: "gemini", model: out.model, text: out.text, truncated: out.truncated, usage: out.usage, left: leftAfter(q), unlimited: Boolean(q.unlimited) });
   }
 
   if (url.pathname.startsWith("/notebook/")) return handleNotebook(request, env, url, user, reply, fetcher);
@@ -562,22 +591,22 @@ export async function handle(request, env, fetcher = fetch, opts = {}) {
   if (body.provider === "gemini") {
     if (!env.GEMINI_API_KEY) return reply({ error: "Gemini is not set up yet. Ask the admin to add the Gemini API key." }, 503);
     const q = await quota(env, user.uid);
-    if (q.left <= 0) return reply({ error: `You have used all ${q.limit} Gemini messages for today. Try again tomorrow, or switch to Groq.`, left: 0 }, 429);
-    const out = await callGemini(env, input, fetcher);
+    if (isOut(q)) return reply({ error: `You have used all ${q.limit} Gemini messages for today. Try again tomorrow, or switch to Groq.`, left: 0 }, 429);
+    const out = await geminiWithFallback(input.model, (model) => callGemini(env, { ...input, model }, fetcher));
     if (out.error) return reply({ error: out.error }, out.status);
     await spend(env, q);
-    return reply({ provider: "gemini", model: input.model, text: out.text, truncated: out.truncated, usage: out.usage, left: q.left - 1 });
+    return reply({ provider: "gemini", model: out.model, text: out.text, truncated: out.truncated, usage: out.usage, left: leftAfter(q), unlimited: Boolean(q.unlimited) });
   }
 
   // Groq
   if (!env.GROQ_API_KEY) return reply({ error: "Groq is not set up yet. Ask the admin to add the Groq API key." }, 503);
   if (!(await groqModels(env, fetcher)).includes(input.model)) return reply({ error: "This Groq model isn't available right now. Pick another one." }, 400);
   const q = await quota(env, user.uid, "groq");
-  if (q.left <= 0) return reply({ error: `You have used all ${q.limit} Groq messages for today. Try again tomorrow, or switch to Gemini.`, left: 0 }, 429);
+  if (isOut(q)) return reply({ error: `You have used all ${q.limit} Groq messages for today. Try again tomorrow, or switch to Gemini.`, left: 0 }, 429);
   const out = await callGroq(env, input, fetcher);
   if (out.error) return reply({ error: out.error }, out.status);
   await spend(env, q);
-  return reply({ provider: "groq", model: input.model, text: out.text, truncated: out.truncated, usage: out.usage, left: q.left - 1 });
+  return reply({ provider: "groq", model: input.model, text: out.text, truncated: out.truncated, usage: out.usage, left: leftAfter(q), unlimited: Boolean(q.unlimited) });
 }
 
 export default {

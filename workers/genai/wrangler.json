@@ -10,10 +10,10 @@
     }
   ],
   "vars": {
-    "DAILY_LIMIT": "30",
+    "DAILY_LIMIT": "unlimited",
     "RESUME_DAILY_LIMIT": "30",
-    "NOTEBOOK_DAILY_LIMIT": "50",
-    "GROQ_DAILY_LIMIT": "30",
+    "NOTEBOOK_DAILY_LIMIT": "unlimited",
+    "GROQ_DAILY_LIMIT": "unlimited",
     "AGENT_DAILY_LIMIT": "30",
     "JOBS_DAILY_LIMIT": "200"
   },

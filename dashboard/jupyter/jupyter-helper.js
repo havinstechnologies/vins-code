@@ -340,7 +340,7 @@ function showQuota() {
     setStatus("Gemini is not available right now.", "error");
     return;
   }
-  const quota = typeof gemini.left === "number" ? ` · ${gemini.left}${gemini.limit ? `/${gemini.limit}` : ""} requests left` : "";
+  const quota = typeof gemini.left === "number" ? ` · ${gemini.left}${gemini.limit ? `/${gemini.limit}` : ""} requests left` : " · unlimited";
   setStatus(`Gemini ready · API tag: ${els.connection.value}${quota}`, "ready");
 }
 

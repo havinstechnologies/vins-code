@@ -374,4 +374,23 @@ await t("notebook: quota endpoint lists the usable models", async () => {
   assert.ok(r.data.models.includes("gemini-3.5-flash"));
 });
 
+await t("unlimited: no cap, nothing counted, left is null", async () => {
+  const saved = { d: env.DAILY_LIMIT, n: env.NOTEBOOK_DAILY_LIMIT };
+  env.DAILY_LIMIT = "unlimited"; env.NOTEBOOK_DAILY_LIMIT = "unlimited";
+  try {
+    const writes = kv.size;
+    for (let i = 0; i < 5; i++) {
+      const r = await run(req("/chat", { body: msg(`hi ${i}`), tok: await token({ sub: "unlimited-user", user_id: "unlimited-user" }) }));
+      assert.equal(r.status, 200, `request ${i + 1} allowed`);
+      assert.equal(r.data.left, null);
+      assert.equal(r.data.unlimited, true);
+    }
+    assert.equal(kv.size, writes, "no quota counters written");
+    const m = await run(req("/models", { method: "GET", tok: await token({ sub: "unlimited-user", user_id: "unlimited-user" }) }));
+    assert.equal(m.data.providers.gemini.unlimited, true);
+    const nb = await run(req("/notebook/quota", { method: "GET", tok: await token({ sub: "unlimited-user", user_id: "unlimited-user" }) }));
+    assert.equal(nb.data.unlimited, true);
+  } finally { env.DAILY_LIMIT = saved.d; env.NOTEBOOK_DAILY_LIMIT = saved.n; }
+});
+
 console.log(`\n${passed} passed`);

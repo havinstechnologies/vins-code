@@ -167,7 +167,7 @@ def ask(prompt, model=DEFAULT_MODEL, connection_tag=None, **kwargs):
 
 
 def quota():
-    """How many notebook AI requests you have left today."""
+    """How many notebook AI requests you have left today ({"unlimited": true} when there is no cap)."""
     if not _token:
         raise CodeInitAIError("Code Init AI is not connected.")
     from js import XMLHttpRequest

@@ -207,17 +207,24 @@ async function callFull(provider, model, messages, opts = {}) {
   if (!res.ok) {
     throw new Error(data.error || "Something went wrong.");
   }
-  if (typeof data.left === "number") setQuota(provider, data.left);
+  if (typeof data.left === "number" || data.unlimited) setQuota(provider, data.unlimited ? null : data.left);
   return { text: data.text, usage: data.usage, truncated: data.truncated, ms: performance.now() - started };
 }
 const call = async (...args) => (await callFull(...args)).text;
 const quotas = { gemini: null, groq: null };
 const setQuota = (provider, left, limit) => {
+  // left === null means the daily cap is switched off on the server.
   quotas[provider] = { left, limit: limit ?? quotas[provider]?.limit };
-  const part = (name, q) => (q ? `${name}: ${q.left}${q.limit ? `/${q.limit}` : ""}` : "");
+  const all = Object.values(quotas).filter(Boolean);
   const q = $("gx-quota");
+  if (all.length && all.every((x) => typeof x.left !== "number")) {
+    q.textContent = "Unlimited messages";
+    q.dataset.low = "false";
+    return;
+  }
+  const part = (name, x) => (x ? `${name}: ${typeof x.left === "number" ? `${x.left}${x.limit ? `/${x.limit}` : ""}` : "unlimited"}` : "");
   q.textContent = [part("Gemini", quotas.gemini), part("Groq", quotas.groq)].filter(Boolean).join(" · ") + " left today";
-  q.dataset.low = String(Object.values(quotas).some((x) => x && x.left <= 3));
+  q.dataset.low = String(all.some((x) => typeof x.left === "number" && x.left <= 3));
 };
 async function loadModels() {
   try {
