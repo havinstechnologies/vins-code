@@ -2,6 +2,7 @@
 // The dashboard wrapper has its own helper, so this module intentionally runs only at top level.
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+import { LOCAL_IMPORTS_PY, watchDocumentKernels } from "../../dashboard/jupyter/kernel-bridge.js";
 
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
@@ -130,10 +131,20 @@ export async function connectRunningKernels({ forceTokenRefresh = false, forceIn
   return results.some(Boolean);
 }
 
+// Every open notebook's kernel (including after a restart): local-file imports always,
+// plus the Code Init AI shim when signed in.
+let docWatcher = null;
+async function prepareDocumentKernel(kernel) {
+  let code = LOCAL_IMPORTS_PY;
+  if (currentUser) code += `\n${buildKernelBootstrap(await shimSource(), await currentUser.getIdToken(), selectedConnectionTag)}`;
+  await kernel.requestExecute({ code, silent: true, store_history: false, stop_on_error: false }).done;
+}
+
 function watchKernelChanges(app) {
   const kernels = app.serviceManager.kernels;
   if (watchedKernels === kernels) return;
   watchedKernels = kernels;
+  if (!docWatcher && app.shell) docWatcher = watchDocumentKernels(app, prepareDocumentKernel);
   kernels.runningChanged?.connect?.(() => {
     connectRunningKernels().catch((error) => publishState("error", error.message));
   });
@@ -155,6 +166,7 @@ export async function startDirectCodeInit() {
     onAuthStateChanged(getAuth(firebaseApp), (user) => {
       currentUser = user || null;
       injectedKernels.clear();
+      docWatcher?.refresh();
       if (!currentUser) {
         publishState("signed-out", "Sign in to Code Init, then reload this page.");
         return;
@@ -166,6 +178,7 @@ export async function startDirectCodeInit() {
       refreshTimer = setInterval(() => {
         connectRunningKernels({ forceTokenRefresh: true, forceInjection: true })
           .catch((error) => publishState("error", error.message));
+        docWatcher?.refresh();
       }, TOKEN_REFRESH_MS);
     }
     return true;

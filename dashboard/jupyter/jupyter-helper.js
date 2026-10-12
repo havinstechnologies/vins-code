@@ -2,6 +2,7 @@
 // stays server-side and the browser only sends the user's Firebase ID token.
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+import { LOCAL_IMPORTS_PY, watchDocumentKernels } from "./kernel-bridge.js";
 
 const GEMINI_API = "https://codeinit-genai.cloudgcp08.workers.dev";
 const SYSTEM_BASE = "You are Code Init's Jupyter notebook helper. Help with Python, data science, notebook errors, outputs, and clear learning explanations. Be concise and practical. Never claim you ran code or saw notebook content that the user did not provide.";
@@ -521,15 +522,40 @@ async function connectNotebookAI() {
 }
 
 // Connect when a kernel appears, and refresh before the hour-long token expires.
+// Besides the "running" list (tests and new kernels), every open notebook's own session is
+// watched so restarted kernels and extra notebooks are set up too.
+const preparedKernels = new WeakSet();
+async function prepareDocumentKernel(kernel) {
+  if (!shimSource) {
+    const res = await fetch(new URL("./codeinit_ai.py", import.meta.url));
+    if (!res.ok) throw new Error("shim");
+    shimSource = await res.text();
+  }
+  const code = user ? `${LOCAL_IMPORTS_PY}\n${buildKernelBootstrap(shimSource, await user.getIdToken())}` : LOCAL_IMPORTS_PY;
+  await kernel.requestExecute({ code, silent: true, store_history: false, stop_on_error: false }).done;
+  preparedKernels.add(kernel);
+}
+let docWatcher = null;
 function watchKernels() {
   const attempt = () => { connectNotebookAI().catch(() => {}); };
-  const kernels = liteApp()?.serviceManager?.kernels;
-  kernels?.runningChanged?.connect?.(() => {
-    const running = [...(kernels.running?.() || [])];
-    if (running.length && running[0].id !== kernelReady) attempt();
-  });
-  attempt();
-  setInterval(attempt, 30 * 60 * 1000);
+  const start = () => {
+    const app = liteApp();
+    const kernels = app?.serviceManager?.kernels;
+    if (!kernels) return false;
+    kernels.runningChanged?.connect?.(() => {
+      const running = [...(kernels.running?.() || [])];
+      if (running.length && running[0].id !== kernelReady) attempt();
+    });
+    if (!docWatcher && app.shell) docWatcher = watchDocumentKernels(app, prepareDocumentKernel);
+    attempt();
+    return true;
+  };
+  // The JupyterLite app inside the frame can appear after sign-in: keep looking for a minute.
+  if (!start()) {
+    let tries = 0;
+    const timer = setInterval(() => { if (start() || ++tries > 120) clearInterval(timer); }, 500);
+  }
+  setInterval(() => { attempt(); docWatcher?.refresh(); }, 30 * 60 * 1000);
 }
 
 els.alertAsk.addEventListener("click", () => {

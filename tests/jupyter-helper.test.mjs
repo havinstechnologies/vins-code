@@ -220,6 +220,7 @@ const source = fs.readFileSync(path.join(REPO, "dashboard/jupyter/jupyter-helper
   .replace(/from "https:\/\/www\.gstatic\.com\/firebasejs\/[^"]+"/g, 'from "./firebase-stub.js"');
 const helperPath = path.join(tmp, "jupyter-helper.js");
 fs.writeFileSync(helperPath, source);
+fs.copyFileSync(path.join(REPO, "dashboard/jupyter/kernel-bridge.js"), path.join(tmp, "kernel-bridge.js"));
 const helper = await import(pathToFileURL(helperPath).href);
 
 assert.equal(typeof globalThis.__authCb, "function", "helper must subscribe to auth state");

@@ -22,7 +22,9 @@ export const onAuthStateChanged = (auth, cb) => { globalThis.__directAuthCallbac
 `);
 
 const source = fs.readFileSync(path.join(REPO, "jupyterlite/lab/codeinit-direct.js"), "utf8")
-  .replace(/from "https:\/\/www\.gstatic\.com\/firebasejs\/[^\"]+"/g, 'from "./firebase-stub.js"');
+  .replace(/from "https:\/\/www\.gstatic\.com\/firebasejs\/[^\"]+"/g, 'from "./firebase-stub.js"')
+  .replace('from "../../dashboard/jupyter/kernel-bridge.js"', 'from "./kernel-bridge.js"');
+fs.copyFileSync(path.join(REPO, "dashboard/jupyter/kernel-bridge.js"), path.join(tmp, "kernel-bridge.js"));
 const modulePath = path.join(tmp, "codeinit-direct.js");
 fs.writeFileSync(modulePath, source);
 
