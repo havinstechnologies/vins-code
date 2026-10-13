@@ -14,7 +14,7 @@
 //   Each account gets GROQ_DAILY_LIMIT Groq messages per day. Only models this key can use are offered.
 
 import { handleAgent } from "./agent.js";
-import { handleJobs } from "./jobs.js";
+import { handleCli } from "./cli.js";
 
 const FIREBASE_PROJECT = "codeinit-bf520";
 const JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
@@ -51,6 +51,9 @@ const MAX_VISION_BASE64 = 1_600_000;
 // ---------- helpers ----------
 const json = (body, status = 200, headers = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...headers } });
+
+// Origins allowed to approve a terminal login (the website only, never an extension).
+const CLI_SITE_ORIGINS = new Set(["https://codeinit.site", "https://codeinit.cloudgcp08.workers.dev", "https://codeinit-bf520.web.app", "https://codeinit-bf520.firebaseapp.com"]);
 
 const cors = (origin, env) => {
   const extra = (env.EXTRA_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -516,19 +519,43 @@ export async function handle(request, env, fetcher = fetch, opts = {}) {
 
   if (request.method === "OPTIONS") return ch ? new Response(null, { status: 204, headers: ch }) : new Response(null, { status: 403 });
   if (url.pathname === "/" && request.method === "GET") return json({ ok: true, service: "codeinit-genai" });
+
+  // Code Init CLI: terminals send no Origin and use their own token; /cli/approve needs the site login.
+  if (url.pathname.startsWith("/cli/")) {
+    const headers = ch || {};
+    return handleCli(request, env, url, {
+      reply: (body, status = 200) => json(body, status, headers),
+      cliReply: (body, status = 200) => json(body, status, headers),
+      siteOrigin: Boolean(ch) && CLI_SITE_ORIGINS.has(origin),
+      verifyFirebase: async (header) => {
+        try { return header?.startsWith("Bearer ") ? await verifyFirebaseToken(header.slice(7), { fetcher }) : null; } catch { return null; }
+      },
+      providers: async () => {
+        const groq = await groqModels(env, fetcher);
+        return {
+          gemini: { available: Boolean(env.GEMINI_API_KEY), default: MODELS.gemini.default, models: MODELS.gemini.allowed },
+          groq: { available: groq.length > 0, default: groq.includes(MODELS.groq.default) ? MODELS.groq.default : groq[0] || null, models: groq },
+        };
+      },
+      validate: validateChat,
+      chat: async (_env, body) => {
+        const input = { model: body.model ?? MODELS[body.provider].default, system: body.system, messages: body.messages, temperature: 0.7, maxTokens: MAX_OUTPUT_TOKENS };
+        if (body.provider === "gemini") {
+          if (!env.GEMINI_API_KEY) return { error: "Gemini is not set up yet.", status: 503 };
+          const out = await geminiWithFallback(input.model, (model) => callGemini(env, { ...input, model }, fetcher));
+          return out.error ? out : { provider: "gemini", model: out.model, text: out.text, truncated: out.truncated };
+        }
+        if (!env.GROQ_API_KEY) return { error: "Groq is not set up yet.", status: 503 };
+        if (!(await groqModels(env, fetcher)).includes(input.model)) return { error: "This Groq model isn't available right now.", status: 400 };
+        const out = await callGroq(env, input, fetcher);
+        return out.error ? out : { provider: "groq", model: input.model, text: out.text, truncated: out.truncated };
+      },
+    });
+  }
+
   if (!ch) return json({ error: "Origin not allowed." }, 403);
 
   const reply = (body, status = 200) => json(body, status, ch);
-
-  // Job Applier: the extension uses its own token; /jobs/link uses the site login.
-  if (url.pathname.startsWith("/jobs/")) {
-    let firebaseUser = null;
-    const auth = request.headers.get("Authorization") || "";
-    if (url.pathname === "/jobs/link" && auth.startsWith("Bearer ")) {
-      try { firebaseUser = await verifyFirebaseToken(auth.slice(7), { fetcher }); } catch { firebaseUser = null; }
-    }
-    return handleJobs(request, env, url, { firebaseUser, reply, fetcher });
-  }
 
   let user;
   try {

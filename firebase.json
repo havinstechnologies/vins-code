@@ -34,7 +34,6 @@
       "workers/**",
       "tests/**",
       "ai-resume/source/**",
-      "job-applier-extension/**",
       "build.mjs",
       "package.json",
       "package-lock.json",

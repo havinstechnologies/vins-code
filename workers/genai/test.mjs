@@ -393,4 +393,54 @@ await t("unlimited: no cap, nothing counted, left is null", async () => {
   } finally { env.DAILY_LIMIT = saved.d; env.NOTEBOOK_DAILY_LIMIT = saved.n; }
 });
 
+// ---------- Code Init CLI device login ----------
+const cliReq = (path, { method = "POST", body, auth, origin } = {}) => new Request(`https://w.example${path}`, {
+  method, body: body === undefined ? undefined : JSON.stringify(body),
+  headers: { "Content-Type": "application/json", ...(origin ? { Origin: origin } : {}), ...(auth ? { Authorization: `Bearer ${auth}` } : {}) },
+});
+let cli = {};
+await t("cli: start works without an Origin (terminal)", async () => {
+  const r = await run(cliReq("/cli/start"));
+  assert.equal(r.status, 200);
+  assert.match(r.data.user_code, /^[A-Z]{4}-[A-Z]{4}$/);
+  assert.match(r.data.device_code, /^[0-9a-f]{64}$/);
+  assert.match(r.data.verification_uri_complete, /\/dashboard\/cli\/\?code=/);
+  cli = r.data;
+});
+await t("cli: poll is pending before approval", async () => {
+  const r = await run(cliReq("/cli/poll", { body: { device_code: cli.device_code } }));
+  assert.equal(r.data.status, "pending");
+});
+await t("cli: approve needs the website origin and a site login", async () => {
+  assert.equal((await run(cliReq("/cli/approve", { body: { user_code: cli.user_code }, auth: await token() }))).status, 403, "no origin");
+  assert.equal((await run(cliReq("/cli/approve", { body: { user_code: cli.user_code }, auth: await token(), origin: "chrome-extension://lfbhifanemiohahpkeebdffjbiimgflo" }))).status, 403, "extension origin");
+  assert.equal((await run(cliReq("/cli/approve", { body: { user_code: cli.user_code }, origin: "https://codeinit.site" }))).status, 401, "no login");
+  assert.equal((await run(cliReq("/cli/approve", { body: { user_code: "ZZZZ-ZZZZ" }, auth: await token(), origin: "https://codeinit.site" }))).status, 404, "unknown code");
+  const ok = await run(cliReq("/cli/approve", { body: { user_code: cli.user_code.toLowerCase().replace("-", " ") }, auth: await token(), origin: "https://codeinit.site" }));
+  assert.equal(ok.status, 200, "lenient code formatting");
+});
+await t("cli: poll hands the token over exactly once", async () => {
+  const r = await run(cliReq("/cli/poll", { body: { device_code: cli.device_code } }));
+  assert.equal(r.data.status, "approved");
+  assert.match(r.data.token, /^cit_[0-9a-f]{64}$/);
+  cli.token = r.data.token;
+  assert.equal((await run(cliReq("/cli/poll", { body: { device_code: cli.device_code } }))).data.status, "expired");
+  assert.ok(![...kv.values()].some((v) => String(v).includes(cli.token.slice(4))), "token is stored hashed only");
+});
+await t("cli: token chats and reads its account; bad tokens are refused", async () => {
+  const me = await run(cliReq("/cli/me", { method: "GET", auth: cli.token }));
+  assert.equal(me.status, 200);
+  assert.ok(me.data.providers.gemini.models.length);
+  const chat = await run(cliReq("/cli/chat", { body: { messages: [{ role: "user", content: "hi" }] }, auth: cli.token }));
+  assert.equal(chat.status, 200);
+  assert.equal(typeof chat.data.text, "string");
+  assert.equal((await run(cliReq("/cli/chat", { body: { messages: [] }, auth: cli.token }))).status, 400);
+  assert.equal((await run(cliReq("/cli/chat", { body: { messages: [{ role: "user", content: "hi" }] }, auth: "cit_" + "0".repeat(64) }))).status, 401);
+  assert.equal((await run(cliReq("/cli/chat", { body: { messages: [{ role: "user", content: "hi" }] }, auth: await token() }))).status, 401, "a site login is not a CLI token");
+});
+await t("cli: logout revokes the token", async () => {
+  assert.equal((await run(cliReq("/cli/logout", { auth: cli.token }))).status, 200);
+  assert.equal((await run(cliReq("/cli/me", { method: "GET", auth: cli.token }))).status, 401);
+});
+
 console.log(`\n${passed} passed`);
