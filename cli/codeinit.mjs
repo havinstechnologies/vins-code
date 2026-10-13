@@ -27,9 +27,21 @@ const out = (s = "") => process.stdout.write(`${s}\n`);
 const err = (s) => process.stderr.write(`${c.red("✖")} ${s}\n`);
 const width = () => Math.min(process.stdout.columns || 100, 110);
 
+const center = (text) => `${" ".repeat(Math.max(0, Math.floor((width() - text.length) / 2)))}${text}`;
+
 function banner() {
-  out(c.orange(c.bold("  ▄▀▀ ▄▀▄ █▀▄ ██▀   █ █▄ █ █ ▀█▀")));
-  out(c.amber(c.bold("  ▀▄▄ ▀▄▀ █▄▀ █▄▄   █ █ ▀█ █  █ ")) + c.gray(`  v${VERSION}`));
+  const wide = [
+    " ██████╗ ██████╗ ██████╗ ███████╗    ██╗███╗   ██╗██╗████████╗",
+    "██╔════╝██╔═══██╗██╔══██╗██╔════╝    ██║████╗  ██║██║╚══██╔══╝",
+    "██║     ██║   ██║██║  ██║█████╗      ██║██╔██╗ ██║██║   ██║   ",
+    "██║     ██║   ██║██║  ██║██╔══╝      ██║██║╚██╗██║██║   ██║   ",
+    "╚██████╗╚██████╔╝██████╔╝███████╗    ██║██║ ╚████║██║   ██║   ",
+    " ╚═════╝ ╚═════╝ ╚═════╝ ╚══════╝    ╚═╝╚═╝  ╚═══╝╚═╝   ╚═╝   ",
+  ];
+  const compact = ["▄▀▀ ▄▀▄ █▀▄ ██▀   █ █▄ █ █ ▀█▀", "▀▄▄ ▀▄▀ █▄▀ █▄▄   █ █ ▀█ █  █ "];
+  const lines = width() >= 72 ? wide : compact;
+  lines.forEach((line, index) => out((index % 2 ? c.amber : c.orange)(c.bold(center(line)))));
+  out(c.gray(center(`Code Init CLI  ·  v${VERSION}`)));
 }
 
 // Light Markdown for answers: headings, bold, inline code, bullets, fenced code blocks.
@@ -188,11 +200,14 @@ export function runLocalCommand(command, { cwd = process.cwd(), timeout = Number
 
 function clearWelcome(cfg) {
   if (tty) process.stdout.write("\x1b[2J\x1b[H");
+  out();
   banner();
-  out(c.bold("  Welcome to CodeInit"));
-  out(c.gray(`  ${cfg.email || "Signed in"}  ·  ${process.cwd()}`));
-  out(`  ${c.green("●")} CodeInit database  ${c.gray("·")} ${c.green("FULL TERMINAL ACCESS")}${c.gray(" · automatic multi-step execution")}`);
-  out(c.gray(`  ${"─".repeat(Math.max(12, width() - 4))}`));
+  out();
+  out(c.bold(center("Welcome to CodeInit")));
+  out(c.gray(center(`${cfg.email || "Signed in"}  ·  ${process.cwd()}`)));
+  out(c.green(center("● FULL TERMINAL ACCESS · automatic execution")));
+  out();
+  out(c.gray("─".repeat(Math.max(12, width()))));
   out();
 }
 
