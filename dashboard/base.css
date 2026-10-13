@@ -33,7 +33,7 @@ body[data-auth="error"] .gate-login { display: inline-flex; }
 body[data-auth="ready"] .auth-gate { display: none; }
 body[data-auth="ready"] .app-shell { display: block; }
 
-header { position: sticky; top: 0; z-index: 20; border-bottom: 1px solid rgba(255,255,255,.065); background: rgba(9,7,5,.78); backdrop-filter: blur(20px); }
+#app-header { position: sticky; top: 0; z-index: 20; border-bottom: 1px solid rgba(255,255,255,.065); background: rgba(9,7,5,.78); backdrop-filter: blur(20px); }
 nav { min-height: 74px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .brand { display: inline-flex; align-items: center; gap: 11px; font-weight: 850; letter-spacing: -.025em; }
 .brand img { width: 44px; height: 44px; border-radius: 50%; box-shadow: 0 0 22px rgba(255,92,0,.26); }

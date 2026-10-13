@@ -260,12 +260,7 @@ async function chat() {
   let lastAnswer = "";
   let pendingAction = null;
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: tty, historySize: 300 });
-  const displayCwd = () => {
-    const cwd = process.cwd();
-    const home = os.homedir();
-    return cwd === home ? "~" : cwd.startsWith(`${home}${path.sep}`) ? `~${cwd.slice(home.length)}` : cwd;
-  };
-  const prompt = () => { rl.setPrompt(`${c.gray(displayCwd())} ${c.orange(c.bold("you › "))}`); rl.prompt(); };
+  const prompt = () => { rl.setPrompt(c.orange(c.bold("you › "))); rl.prompt(); };
   let buffer = "";
   let busy = false;
   rl.on("SIGINT", () => { if (busy) return; out(); rl.close(); });
