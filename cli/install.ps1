@@ -26,4 +26,9 @@ if (-not ($userPath -split ";" | Where-Object { $_ -eq $Dir })) {
 }
 Write-Host ""
 Write-Host "  Code Init CLI installed." -ForegroundColor Green
-Write-Host "  Next:  codeinit login     then:  codeinit"
+if ($env:CODEINIT_SKIP_START -ne "1") {
+  Write-Host "  Starting CodeInit — approve the login in your browser, then your full-screen assistant opens."
+  & node $file login --start
+} else {
+  Write-Host "  Next: codeinit login --start"
+}

@@ -30,13 +30,15 @@ const DEMO = [
   ["dim", "  Open https://codeinit.site/dashboard/cli/?code=KQTB-MXRL"],
   ["ok", "  ✔ Signed in as you@example.com"],
   ["cmd", "$ codeinit"],
-  ["dim", "  Signed in · gemini · type /help for commands"],
+  ["dim", "  Welcome to CodeInit · terminal actions require /run"],
   ["you", "› explain docker volumes in one line"],
   ["ai", "  Volumes keep a container's data outside its writable layer, so it"],
   ["ai", "  survives restarts and can be shared between containers."],
-  ["dim", "  gemini · gemini-3.5-flash-lite"],
+  ["dim", "  CodeInit database"],
   ["cmd", '$ cat app.py | codeinit ask "find the bug"'],
-  ["ai", "  • Line 12 divides by len(items) — it crashes on an empty list."],
+  ["ai", "  Terminal action ready"],
+  ["cmd", "  $ npm test"],
+  ["dim", "  Type /run to approve, or /cancel to reject."],
 ];
 function demo() {
   const box = $("cli-demo");

@@ -38,4 +38,9 @@ case ":$PATH:" in
     ;;
 esac
 say ""
-say "  Next:  codeinit login     then:  codeinit"
+if [ "${CODEINIT_SKIP_START:-0}" != "1" ] && [ -r /dev/tty ] && [ -w /dev/tty ]; then
+  say "  Starting CodeInit — approve the login in your browser, then your full-screen assistant opens."
+  exec node "$DIR/codeinit.mjs" login --start </dev/tty >/dev/tty 2>&1
+else
+  say "  Next: codeinit login --start"
+fi

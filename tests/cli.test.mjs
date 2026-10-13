@@ -1,0 +1,114 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { spawn } from "node:child_process";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const CLI = path.join(ROOT, "cli/codeinit.mjs");
+const { parseTerminalAction, runLocalCommand } = await import(pathToFileURL(CLI).href);
+let passed = 0;
+const t = async (name, fn) => { try { await fn(); passed++; console.log("PASS", name); } catch (e) { console.log("FAIL", name, "-", e.stack || e); process.exitCode = 1; } };
+
+await t("parses one valid terminal proposal and hides its marker", () => {
+  const p = parseTerminalAction('I will inspect it.\n[[terminal:{"command":"ls -la","reason":"See project files"}]]');
+  assert.equal(p.text, "I will inspect it.");
+  assert.deepEqual(p.action, { command: "ls -la", reason: "See project files" });
+  assert.equal(parseTerminalAction('x [[terminal:{"command":""}]]').action, null);
+  assert.equal(parseTerminalAction('x [[terminal:{bad}]]').action, null);
+});
+
+await t("runs commands in the requested working directory and captures output", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ci-run-"));
+  fs.writeFileSync(path.join(dir, "sample.txt"), "hello");
+  const command = process.platform === "win32" ? "cd && type sample.txt" : "pwd; cat sample.txt";
+  const r = await runLocalCommand(command, { cwd: dir });
+  assert.equal(r.code, 0);
+  assert.match(r.stdout, /hello/);
+  assert.match(r.stdout, new RegExp(dir.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+await t("times out a stuck command", async () => {
+  const r = await runLocalCommand(`${JSON.stringify(process.execPath)} -e "setTimeout(()=>{},5000)"`, { timeout: 60 });
+  assert.equal(r.timedOut, true);
+});
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ci-cli-"));
+fs.mkdirSync(path.join(tmp, ".codeinit"), { recursive: true });
+fs.writeFileSync(path.join(tmp, ".codeinit/config.json"), JSON.stringify({ token: "cit_" + "a".repeat(64), email: "test@example.com" }), { mode: 0o600 });
+let calls = [];
+const server = http.createServer(async (req, res) => {
+  let raw = ""; for await (const d of req) raw += d;
+  const body = raw ? JSON.parse(raw) : {};
+  calls.push({ url: req.url, body, auth: req.headers.authorization });
+  res.setHeader("Content-Type", "application/json");
+  if (req.url === "/cli/start") return res.end(JSON.stringify({ device_code: "b".repeat(64), user_code: "BCDF-GHJK", interval: 0.01, expires_in: 60, verification_uri: "https://example.test", verification_uri_complete: "https://example.test/?code=BCDF-GHJK" }));
+  if (req.url === "/cli/poll") return res.end(JSON.stringify({ status: "approved", token: "cit_" + "c".repeat(64), email: "start@example.com" }));
+  if (req.url === "/cli/me") return res.end(JSON.stringify({ email: "test@example.com", providers: { gemini: { available: true, default: "hidden-model", models: ["hidden-model"] }, groq: { available: false, default: null, models: [] } } }));
+  if (req.url === "/cli/chat") {
+    const last = body.messages.at(-1)?.content || "";
+    if (last.startsWith("Approved command:")) return res.end(JSON.stringify({ text: "The terminal command completed successfully.", provider: "gemini", model: "hidden-model" }));
+    return res.end(JSON.stringify({ text: 'I can inspect the project.\n[[terminal:{"command":"printf agent-command-output","reason":"Inspect safely"}]]', provider: "gemini", model: "hidden-model" }));
+  }
+  res.statusCode = 404; res.end(JSON.stringify({ error: "not found" }));
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const api = `http://127.0.0.1:${server.address().port}`;
+const runCli = (input, args = [], home = tmp) => new Promise((resolve) => {
+  const p = spawn(process.execPath, [CLI, ...args], { cwd: tmp, env: { ...process.env, HOME: home, USERPROFILE: home, CODEINIT_API: api, NO_COLOR: "1" }, stdio: ["pipe", "pipe", "pipe"] });
+  let stdout = "", stderr = "";
+  p.stdout.on("data", (d) => stdout += d); p.stderr.on("data", (d) => stderr += d);
+  p.on("close", (code) => resolve({ code, stdout, stderr }));
+  p.stdin.end(input);
+});
+
+await t("AI terminal proposals never execute without explicit /run", async () => {
+  calls = [];
+  const r = await runCli("inspect this project\n/exit\n");
+  assert.equal(r.code, 0);
+  assert.match(r.stdout, /Welcome to CodeInit/);
+  assert.match(r.stdout, /Terminal action ready/);
+  assert.equal((r.stdout.match(/agent-command-output/g) || []).length, 1, "the name appears only inside the proposed command, not as command output");
+  assert.doesNotMatch(r.stdout, /gemini\s*·\s*hidden-model/i);
+  assert.match(r.stdout, /CodeInit database/);
+  assert.match(calls.find((x) => x.url === "/cli/chat").body.system, /explicit \/run approval/);
+});
+
+await t("/run approves the exact proposal, executes it, and returns output to CodeInit", async () => {
+  calls = [];
+  const r = await runCli("inspect this project\n/run\n/exit\n");
+  assert.equal(r.code, 0);
+  assert.match(r.stdout, /agent-command-output/);
+  assert.match(r.stdout, /completed/);
+  assert.match(r.stdout, /terminal command completed successfully/i);
+  const followup = calls.filter((x) => x.url === "/cli/chat").at(-1).body.messages.at(-1).content;
+  assert.match(followup, /agent-command-output/);
+  assert.match(followup, /Exit code: 0/);
+});
+
+await t("/run command gives direct full shell access without asking the AI", async () => {
+  calls = [];
+  const r = await runCli(`/run ${JSON.stringify(process.execPath)} -e "console.log('manual-ok')"\n/exit\n`);
+  assert.equal(r.code, 0);
+  assert.match(r.stdout, /manual-ok/);
+  assert.equal(calls.filter((x) => x.url === "/cli/chat").length, 0);
+});
+
+
+await t("login --start flows directly into the full-screen welcome", async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "ci-start-"));
+  const r = await runCli("/exit\n", ["login", "--start"], home);
+  assert.equal(r.code, 0);
+  assert.match(r.stdout, /Signed in as start@example.com/);
+  assert.match(r.stdout, /Welcome to CodeInit/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(home, ".codeinit/config.json"))).email, "start@example.com");
+  fs.rmSync(home, { recursive: true, force: true });
+});
+
+await new Promise((r) => server.close(r));
+fs.rmSync(tmp, { recursive: true, force: true });
+console.log(`\n${passed} CLI checks passed`);
+process.exit(process.exitCode || 0);
