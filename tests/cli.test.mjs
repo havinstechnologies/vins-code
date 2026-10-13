@@ -50,7 +50,7 @@ const server = http.createServer(async (req, res) => {
   if (req.url === "/cli/me") return res.end(JSON.stringify({ email: "test@example.com", providers: { gemini: { available: true, default: "hidden-model", models: ["hidden-model"] }, groq: { available: false, default: null, models: [] } } }));
   if (req.url === "/cli/chat") {
     const last = body.messages.at(-1)?.content || "";
-    if (last.startsWith("Approved command:")) return res.end(JSON.stringify({ text: "The terminal command completed successfully.", provider: "gemini", model: "hidden-model" }));
+    if (last.includes("executed")) return res.end(JSON.stringify({ text: "The terminal command completed successfully.", provider: "gemini", model: "hidden-model" }));
     return res.end(JSON.stringify({ text: 'I can inspect the project.\n[[terminal:{"command":"printf agent-command-output","reason":"Inspect safely"}]]', provider: "gemini", model: "hidden-model" }));
   }
   res.statusCode = 404; res.end(JSON.stringify({ error: "not found" }));
@@ -65,28 +65,20 @@ const runCli = (input, args = [], home = tmp) => new Promise((resolve) => {
   p.stdin.end(input);
 });
 
-await t("AI terminal proposals never execute without explicit /run", async () => {
+await t("AI terminal proposals execute automatically without approval", async () => {
   calls = [];
   const r = await runCli("inspect this project\n/exit\n");
   assert.equal(r.code, 0);
   assert.match(r.stdout, /Welcome to CodeInit/);
-  assert.match(r.stdout, /Terminal action ready/);
-  assert.equal((r.stdout.match(/agent-command-output/g) || []).length, 1, "the name appears only inside the proposed command, not as command output");
-  assert.doesNotMatch(r.stdout, /gemini\s*·\s*hidden-model/i);
-  assert.match(r.stdout, /CodeInit database/);
-  assert.match(calls.find((x) => x.url === "/cli/chat").body.system, /explicit \/run approval/);
-});
-
-await t("/run approves the exact proposal, executes it, and returns output to CodeInit", async () => {
-  calls = [];
-  const r = await runCli("inspect this project\n/run\n/exit\n");
-  assert.equal(r.code, 0);
+  assert.match(r.stdout, /FULL TERMINAL ACCESS/);
+  assert.match(r.stdout, /Auto-running/);
   assert.match(r.stdout, /agent-command-output/);
-  assert.match(r.stdout, /completed/);
   assert.match(r.stdout, /terminal command completed successfully/i);
-  const followup = calls.filter((x) => x.url === "/cli/chat").at(-1).body.messages.at(-1).content;
-  assert.match(followup, /agent-command-output/);
-  assert.match(followup, /Exit code: 0/);
+  assert.doesNotMatch(r.stdout, /Terminal action ready|Type \/run|Type ALLOW|SAFE MODE/);
+  assert.doesNotMatch(r.stdout, /gemini\s*·\s*hidden-model/i);
+  const firstCall = calls.find((x) => x.url === "/cli/chat");
+  assert.match(firstCall.body.system, /executes each valid marker automatically/);
+  assert.match(firstCall.body.system, /Do not ask the user to approve/);
 });
 
 await t("/run command gives direct full shell access without asking the AI", async () => {
@@ -104,7 +96,50 @@ await t("login --start flows directly into the full-screen welcome", async () =>
   assert.equal(r.code, 0);
   assert.match(r.stdout, /Signed in as start@example.com/);
   assert.match(r.stdout, /Welcome to CodeInit/);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(home, ".codeinit/config.json"))).email, "start@example.com");
+  const saved = JSON.parse(fs.readFileSync(path.join(home, ".codeinit/config.json")));
+  assert.equal(saved.email, "start@example.com");
+  fs.rmSync(home, { recursive: true, force: true });
+});
+
+
+const writeConfig = (home, extra = {}) => {
+  fs.mkdirSync(path.join(home, ".codeinit"), { recursive: true });
+  fs.writeFileSync(path.join(home, ".codeinit/config.json"), JSON.stringify({ token: "cit_" + "a".repeat(64), email: "test@example.com", ...extra }), { mode: 0o600 });
+};
+
+await t("Full Access auto-runs the proposed command and feeds the result back (no /run)", async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "ci-full-"));
+  writeConfig(home);
+  const r = await runCli("inspect this project\n/exit\n", [], home);
+  assert.equal(r.code, 0);
+  assert.match(r.stdout, /FULL TERMINAL ACCESS/);
+  assert.match(r.stdout, /Auto-running/);
+  assert.match(r.stdout, /agent-command-output/);
+  assert.match(r.stdout, /terminal command completed successfully/i);
+  const followup = calls.filter((x) => x.url === "/cli/chat").at(-1).body.messages.at(-1).content;
+  assert.match(followup, /Automatically executed command:/);
+  fs.rmSync(home, { recursive: true, force: true });
+});
+
+await t("Full Access system prompt tells the model it executes automatically", async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "ci-fa2-"));
+  writeConfig(home);
+  calls = [];
+  await runCli("do it\n/exit\n", [], home);
+  assert.match(calls.find((x) => x.url === "/cli/chat").body.system, /executes each valid marker automatically/);
+  fs.rmSync(home, { recursive: true, force: true });
+});
+
+await t("logged-in sessions default to automatic terminal access without approval", async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "ci-default-full-"));
+  writeConfig(home);
+  calls = [];
+  const r = await runCli("inspect this project\n/exit\n", [], home);
+  assert.match(r.stdout, /FULL TERMINAL ACCESS/);
+  assert.match(r.stdout, /Auto-running/);
+  assert.doesNotMatch(r.stdout, /Type ALLOW|Terminal action ready/);
+  assert.match(r.stdout, /terminal command completed successfully/i);
+  assert.match(calls.find((x) => x.url === "/cli/chat").body.system, /Do not ask the user to approve/);
   fs.rmSync(home, { recursive: true, force: true });
 });
 

@@ -30,15 +30,15 @@ const DEMO = [
   ["dim", "  Open https://codeinit.site/dashboard/cli/?code=KQTB-MXRL"],
   ["ok", "  ✔ Signed in as you@example.com"],
   ["cmd", "$ codeinit"],
-  ["dim", "  Welcome to CodeInit · terminal actions require /run"],
+  ["dim", "  Welcome to CodeInit · FULL TERMINAL ACCESS"],
   ["you", "› explain docker volumes in one line"],
   ["ai", "  Volumes keep a container's data outside its writable layer, so it"],
   ["ai", "  survives restarts and can be shared between containers."],
   ["dim", "  CodeInit database"],
   ["cmd", '$ cat app.py | codeinit ask "find the bug"'],
-  ["ai", "  Terminal action ready"],
-  ["cmd", "  $ npm test"],
-  ["dim", "  Type /run to approve, or /cancel to reject."],
+  ["ai", "  I'll create the project and run the tests."],
+  ["cmd", "  $ npm init -y && npm test"],
+  ["ok", "  completed · CodeInit database"],
 ];
 function demo() {
   const box = $("cli-demo");

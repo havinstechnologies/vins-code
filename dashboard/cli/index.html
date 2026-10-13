@@ -39,7 +39,7 @@
           <div class="cli-hero-copy">
             <span class="eyebrow">Tools · Command line</span>
             <h1 class="page-title">Code Init <span>CLI</span></h1>
-            <p>Chat with CodeInit in a full-screen terminal assistant. Sign in once with your browser — no passwords or API keys in the terminal — then ask questions, inspect projects, edit files, run tests and approve terminal commands before they execute.</p>
+            <p>Chat with CodeInit in a full-screen terminal assistant. Sign in once with your browser — no passwords or API keys in the terminal — then ask questions, inspect projects, edit files, run tests, build projects and create files. Requested terminal actions run automatically with Full Terminal Access and no command approval prompts.</p>
             <div class="cli-hero-actions">
               <a class="primary-action" href="#install">Install the CLI <span aria-hidden="true">↓</span></a>
               <span class="cli-pill">Free · unlimited · macOS, Linux &amp; Windows</span>
@@ -107,7 +107,6 @@
             <div class="cli-ref-card">
               <h3>Inside a chat</h3>
               <dl>
-                <dt><code>/run</code></dt><dd>Approve CodeInit's pending terminal command</dd>
                 <dt><code>/run npm test</code></dt><dd>Run your own command directly</dd>
                 <dt><code>/cd path</code> · <code>/pwd</code></dt><dd>Change or show the working directory</dd>
                 <dt><code>/file notes.txt</code></dt><dd>Attach a text file to your next message</dd>
@@ -116,10 +115,10 @@
               </dl>
             </div>
             <div class="cli-ref-card cli-ref-sec">
-              <h3>Safe by design</h3>
+              <h3>Full terminal access</h3>
               <ul>
-                <li>CodeInit can access the terminal with the same permissions as your operating-system account—never more.</li>
-                <li>AI-proposed commands are displayed first and run only after you explicitly type <code>/run</code>.</li>
+                <li>CodeInit uses the terminal with the same permissions as your operating-system account—never more.</li>
+                <li><b>Full Terminal Access is always enabled after sign-in:</b> CodeInit runs requested commands automatically without asking for approval.</li>
                 <li>Sign-in happens in your browser; the terminal never sees your password.</li>
                 <li>The terminal token is stored in <code>~/.codeinit/config.json</code>, readable only by you. <code>codeinit logout</code> revokes it.</li>
                 <li>Provider keys stay on CodeInit's server; responses are labelled only <b>CodeInit database</b>.</li>
