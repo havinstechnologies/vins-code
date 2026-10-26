@@ -62985,14 +62985,14 @@ var require_student = __commonJS({
          FROM results r JOIN tests t ON t.id = r.test_id WHERE r.student_id = ? ORDER BY r.created_at DESC LIMIT 400`, st.id);
         const correct = rows.reduce((n, r) => n + (r.correct || 0), 0);
         const total = rows.reduce((n, r) => n + (r.total || 0), 0);
-        const base = `projects/${sa.project_id}/databases/(default)/documents/testUsers/${st.external_uid}`;
+        const base = `projects/${sa.project_id}/databases/default/documents/testUsers/${st.external_uid}`;
         const writes = [{ update: { name: base, fields: fsFields({
           name: st.name, email: st.email, batch: st.batch_name, batchId: st.batch_id, mode: st.mode,
           points: correct, testsTaken: rows.length, correct, totalQuestions: total,
           accuracy: total ? Math.round(correct / total * 1e3) / 10 : 0,
           lastTestAt: rows[0] ? new Date(rows[0].created_at) : null, updatedAt: new Date()
         }) } }];
-        writes.push({ update: { name: `projects/${sa.project_id}/databases/(default)/documents/testLeaderboard/${st.external_uid}`, fields: fsFields({
+        writes.push({ update: { name: `projects/${sa.project_id}/databases/default/documents/testLeaderboard/${st.external_uid}`, fields: fsFields({
           name: st.name, points: correct, testsTaken: rows.length, accuracy: total ? Math.round(correct / total * 1e3) / 10 : 0, updatedAt: new Date()
         }) } });
         // Older results were already copied on earlier syncs; refresh only the latest ones (keeps each commit small).
@@ -63015,7 +63015,7 @@ var require_student = __commonJS({
           }) } });
         }
         const token = await firestoreToken(sa);
-        const res = await fetch(`https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/(default)/documents:commit`, {
+        const res = await fetch(`https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/default/documents:commit`, {
           method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ writes })
         });
         if (!res.ok) console.warn("[firestore-sync]", res.status, (await res.text()).slice(0, 300));
