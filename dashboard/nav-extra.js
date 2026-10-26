@@ -1,5 +1,5 @@
-// Adds the "Tools" item (before Leaderboard) and the "Test" item (after Leaderboard, with Practice moved beside it) to the dashboard's
-// top menu (the menu itself is drawn by dashboard.js).
+// Adds the "Tools" and "Test" items to the dashboard's top menu and puts the menu in ORDER
+// (the menu itself is drawn by dashboard.js).
 const ITEMS = [
   {
     key: "tools",
@@ -17,6 +17,9 @@ const ITEMS = [
   },
 ];
 
+// Dashboard, Tasks, then these in this order.
+const ORDER = ["practice", "test", "notes", "games", "tools", "leaderboard"];
+
 const addItems = () => {
   const nav = document.querySelector(".workspace-top-nav");
   if (!nav) return false;
@@ -33,10 +36,16 @@ const addItems = () => {
     else if (item.place === "before") leaderboard.before(a);
     else leaderboard.after(a);
   }
-  // Practice sits right beside Test.
-  const practice = [...nav.children].find((x) => /\/practice\/$/.test(x.getAttribute("href") || ""));
-  const test = nav.querySelector('[data-nav-extra="test"]');
-  if (practice && test && test.previousElementSibling !== practice) test.before(practice);
+  // Final order after Tasks; links not listed here keep their place.
+  const find = (key) => nav.querySelector(`[data-nav-extra="${key}"]`)
+    || [...nav.children].find((x) => new RegExp(`/${key}/$`).test(x.getAttribute("href") || ""));
+  let prev = find("tasks");
+  for (const key of ORDER) {
+    const link = find(key);
+    if (!prev || !link) continue;
+    if (prev.nextElementSibling !== link) prev.after(link);
+    prev = link;
+  }
   return true;
 };
 
