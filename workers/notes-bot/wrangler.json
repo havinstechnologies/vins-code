@@ -1,0 +1,22 @@
+{
+  "name": "codeinit-notes-bot",
+  "main": "src/index.js",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  "kv_namespaces": [
+    {
+      "binding": "STATE"
+    }
+  ],
+  "vars": {
+    "FIREBASE_API_KEY": "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
+    "FIREBASE_PROJECT": "codeinit-bf520",
+    "FIREBASE_BUCKET": "codeinit-bf520.firebasestorage.app",
+    "NOTES_ADMIN_EMAIL": "notesbot@admin.codeinit.site",
+    "NOTES_URL": "https://codeinit.site/dashboard/notes/",
+    "NOTE_CATEGORY": ""
+  },
+  "observability": {
+    "enabled": true
+  }
+}

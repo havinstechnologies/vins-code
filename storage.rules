@@ -32,15 +32,15 @@ service firebase.storage {
       allow delete: if isOwner(uid);
     }
 
-    // Notes attachments uploaded by notes admins: notes/{noteId}/{file}.
+    // Notes attachments uploaded by notes admins (and the Telegram notes bot): notes/{noteId}/{file}.
     // Any signed-in user can read (download links on the Notes page); only admins can upload or delete.
     // Keep the admin email list in sync with isNotesAdmin() in firestore.rules and ADMIN_EMAILS in dashboard/notes/notes-shared.js.
     match /notes/{noteId}/{fileName} {
       allow read: if request.auth != null;
       allow create, update: if request.auth != null
-        && request.auth.token.email in ['notesadmin@admin.codeinit.site']
+        && request.auth.token.email in ['notesadmin@admin.codeinit.site', 'notesbot@admin.codeinit.site']
         && request.resource.size < 50 * 1024 * 1024;
-      allow delete: if request.auth != null && request.auth.token.email in ['notesadmin@admin.codeinit.site'];
+      allow delete: if request.auth != null && request.auth.token.email in ['notesadmin@admin.codeinit.site', 'notesbot@admin.codeinit.site'];
     }
 
     // A learner's own mascot sheets: mascots/{uid}/directions.webp and reactions.webp.
