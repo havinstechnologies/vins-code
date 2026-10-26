@@ -292,8 +292,8 @@ label.check input { width: auto; } .form-error { color: var(--bad); font-size: .
 
 /* No focus box around the page container when the app moves focus to it */
 #main:focus, #main:focus-visible, [tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none !important; box-shadow: none; }
-/* Cloud iNIT logo (round badge) */
-img.brand-mark.logo { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #0b1530; padding: 0; box-shadow: 0 0 0 2px var(--card), 0 2px 8px rgba(15,23,42,.25); }
+/* Code Init logo (round badge) */
+img.brand-mark.logo { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #090705; padding: 0; box-shadow: 0 0 0 2px var(--card), 0 2px 8px rgba(15,23,42,.25); }
 img.brand-mark.lg.logo { width: 112px; height: 112px; margin: 0 auto 12px; display: block; box-shadow: 0 0 0 3px var(--card), 0 8px 28px var(--brand-shadow); }
 .auto-info { background: var(--brand-soft); color: var(--ink); font-size: .9rem; }
 /* Student profile: round picture + name, card on click */

@@ -28,10 +28,10 @@ export function paperHtml(r) {
 </style></head><body>
 <div class="toolbar"><button type="button" onclick="window.print()">🖨 Print / Save as PDF</button></div>
 <header><h1>${esc(r.test.title)}</h1>
-<div class="sub">Cloud Init · ${esc(r.test.topic)} · ${esc(cap(r.test.difficulty))}${r.student ? ` · ${esc(r.student)}` : ''} · Submitted ${esc(fmtDateTime(r.submittedAt))}</div>
+<div class="sub">Code Init · ${esc(r.test.topic)} · ${esc(cap(r.test.difficulty))}${r.student ? ` · ${esc(r.student)}` : ''} · Submitted ${esc(fmtDateTime(r.submittedAt))}</div>
 <div class="score"><span>Score ${s.correct}/${s.total} (${s.percentage}%)</span><span>Points ${s.correct}</span><span>Wrong ${s.wrong}</span><span>Skipped ${s.skipped}</span><span>Time ${fmtDuration(s.timeTakenSeconds)}</span></div></header>
 ${q}
-<footer>Cloud Init</footer></body></html>`;
+<footer>Code Init</footer></body></html>`;
 }
 
 /** Open the paper in a new window and show the print dialog (choose "Save as PDF"). */

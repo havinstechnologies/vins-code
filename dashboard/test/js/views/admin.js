@@ -279,7 +279,7 @@ route('/admin/leaderboard', 'admin', async () => {
     render(`<div class="toolbar"><select id="lb" aria-label="Batch">${m.batches.map((x) => `<option value="${esc(x.id)}" ${x.id === f.batchId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
 </div>`
       + boardView(b, { title: `${b.batch.name} leaderboard`, period: f.period })
-      + (b.unmatched?.length ? `<section class="card"><h2 class="h3">Accounts not on the roster (${b.unmatched.length})</h2><p class="small muted">These students signed in to Cloud Init but their name does not match the batch roster in the task tracker, so they are not on the leaderboard. Fix the name in the roster or in their account.</p><ul class="small">${b.unmatched.map((u) => `<li>${esc(u.name)} · ${u.tests} test(s)</li>`).join('')}</ul></section>` : ''));
+      + (b.unmatched?.length ? `<section class="card"><h2 class="h3">Accounts not on the roster (${b.unmatched.length})</h2><p class="small muted">These students signed in to Code Init but their name does not match the batch roster in the task tracker, so they are not on the leaderboard. Fix the name in the roster or in their account.</p><ul class="small">${b.unmatched.map((u) => `<li>${esc(u.name)} · ${u.tests} test(s)</li>`).join('')}</ul></section>` : ''));
     $('#lb').addEventListener('change', (e) => { f.batchId = e.target.value; load(); });
     $$('[data-p]').forEach((x) => x.addEventListener('click', () => { f.period = x.dataset.p; load(); }));
   }
@@ -324,7 +324,7 @@ route('/admin/students', 'admin', async () => {
   const params = new URLSearchParams(location.hash.split('?')[1] || '');
   const filter = { batchId: params.get('batch') || '', mode: '', status: '', search: '' };
   render(`<div class="page-head"><h1>Students</h1><button class="btn primary" id="add">+ Add student</button></div>
-  <p class="small muted">Students sign in from their batch portal. The first time they open Cloud Init they are added automatically to that portal's batch.</p>
+  <p class="small muted">Students sign in from their batch portal. The first time they open Code Init they are added automatically to that portal's batch.</p>
   <div class="toolbar"><input type="search" id="s" placeholder="Search name or email" aria-label="Search students">
     <select id="b" aria-label="Batch"><option value="">All batches</option>${m.batches.map((b) => `<option value="${esc(b.id)}" ${b.id === filter.batchId ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
     <select id="mo" aria-label="Mode"><option value="">All</option><option value="online">Online</option><option value="offline">Offline</option></select>
@@ -492,7 +492,7 @@ route('/admin/settings', 'admin', async () => {
       <button type="button" class="btn ghost sm" data-test="${esc(p.id)}">Test connection</button></fieldset>`).join('')}
     <button class="btn primary">Save AI settings</button></form>
 
-  <section class="card"><h2 class="h3">Batch portals (sign-in)</h2><p class="small muted">Students open Cloud Init from these portals. Only these Firebase projects are accepted.</p>
+  <section class="card"><h2 class="h3">Batch portals (sign-in)</h2><p class="small muted">Students open Code Init from these portals. Only these Firebase projects are accepted.</p>
     <div class="table-wrap"><table><thead><tr><th>Batch</th><th>Mode</th><th>Firebase project</th><th>Portal</th><th></th></tr></thead><tbody>
     ${fb.batches.flatMap((b) => b.slots.map((s) => `<tr><td>${esc(b.batch.name)}</td><td>${esc(cap(s.mode))}</td><td>${s.configured ? esc(s.projectId) : '<span class="muted">not connected</span>'}</td>
       <td>${s.portalUrl ? `<a href="${esc(s.portalUrl)}" rel="noopener" target="_blank">${esc(s.portalUrl.replace('https://', ''))}</a>` : '-'}</td>

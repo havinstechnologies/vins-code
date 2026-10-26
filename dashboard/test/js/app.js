@@ -179,7 +179,7 @@ async function signedOut(message) {
     .map((p) => `<option value="${esc(key(p))}" ${key(p) === last ? 'selected' : ''}>${esc(p.batch.name)} · ${esc(mode === 'online' ? 'Online' : 'Offline')}</option>`).join('');
   render(`<section class="auth">
     <div class="auth-card">
-      <div class="auth-brand"><img class="brand-mark lg logo" src="${esc(BASE)}logo.jpg" alt="Cloud iNIT" width="96" height="96"><h1>Cloud Init</h1><p class="tag">Learn. Practice. Assess. Improve.</p></div>
+      <div class="auth-brand"><img class="brand-mark lg logo" src="/assets/code-init-logo.png" alt="Code Init" width="96" height="96"><h1>Code Init</h1><p class="tag">Learn. Practice. Assess. Improve.</p></div>
       ${message ? `<div class="alert error" role="alert">${esc(message)}</div>` : ''}
       <form id="slogin" class="form" novalidate>
         ${locked ? `<input type="hidden" name="slot" value="${esc(key(locked))}"><p class="batch-lock">Batch: <strong>${esc(locked.batch.name)} · ${esc(locked.mode === 'online' ? 'Online' : 'Offline')}</strong></p>`
@@ -212,7 +212,7 @@ async function signedOut(message) {
 function adminLogin(message) {
   render(`<section class="auth">
     <div class="auth-card">
-      <div class="auth-brand"><img class="brand-mark lg logo" src="${esc(BASE)}logo.jpg" alt="Cloud iNIT" width="96" height="96"><h1>Admin panel</h1><p class="tag">Cloud Init</p></div>
+      <div class="auth-brand"><img class="brand-mark lg logo" src="/assets/code-init-logo.png" alt="Code Init" width="96" height="96"><h1>Admin panel</h1><p class="tag">Code Init</p></div>
       ${message ? `<div class="alert error" role="alert">${esc(message)}</div>` : ''}
       <form id="login" class="form" novalidate>
         <label>Username or email<input name="email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
@@ -250,7 +250,7 @@ async function ssoSignIn(token) {
 }
 
 async function start() {
-  setUnauthorizedHandler(() => { session.user = null; leaveGuard = null; signedOut('Your session ended. Please open Cloud Init again from your batch portal.'); });
+  setUnauthorizedHandler(() => { session.user = null; leaveGuard = null; signedOut('Your session ended. Please open Code Init again from your batch portal.'); });
   await Promise.all([import('./views/student.js'), import('./views/admin.js')]);
   if (ssoToken) return ssoSignIn(ssoToken);
   if (auth.token) {
