@@ -4,6 +4,7 @@ import { get, post, put } from '../api.js';
 import { esc, render, toast, confirmDialog, empty, fmtDate, fmtDuration, pct, scoreTone, cap, $, $$ } from '../ui.js';
 import { hbars, line, ring } from '../charts.js';
 import { printPaper } from '../paper.js';
+import { syncResults } from '../fde-sync.js';
 
 const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
 const firstName = (n) => String(n || '').split(' ')[0];
@@ -219,6 +220,7 @@ function runTest(testId, a) {
     try {
       const r = await post(`/student/tests/${encodeURIComponent(testId)}/submit`, { answers: [] });
       cleanup(); showCompleted(r.result);
+      syncResults(session.user?.name);
     } catch (e) {
       if (e.code === 'already_submitted') { cleanup(); location.replace(`#/results/${a.attemptId}`); return; }
       submitting = false; toast(e.message, 'error');

@@ -413,23 +413,36 @@ service cloud.firestore {
       allow delete: if isOwner(uid);
     }
 
-    // Test results and points: testUsers/{uid} and testUsers/{uid}/results/{attemptId}.
-    // Written only by the test backend (service account); each student can read their own.
-    match /testUsers/{uid} {
-      allow read: if isOwner(uid);
-      allow write: if false;
-
-      match /results/{attemptId} {
-        allow read: if isOwner(uid);
-        allow write: if false;
-      }
+    // Finished tests: users/{uid}/testResults/{attemptId}, saved by the Test page (dashboard/test) to the
+    // student's own account. Points for a test = correct answers. Results are final: no edits or deletes.
+    function validTestResult() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['testId', 'title', 'topic', 'difficulty', 'points', 'correct', 'wrong', 'skipped', 'total',
+          'percentage', 'timeTakenSeconds', 'submittedAt', 'questions', 'savedAt'])
+        && d.total is int && d.total >= 0 && d.total <= 500
+        && d.correct is int && d.correct >= 0 && d.correct <= d.total
+        && d.points == d.correct
+        && d.questions is list && d.questions.size() <= 500
+        && d.savedAt == request.time;
     }
 
-    // Test points on the leaderboard: testLeaderboard/{uid} (name and numbers only).
-    // Written only by the test backend; readable by any signed-in user, like leaderboard/{uid}.
+    match /users/{uid}/testResults/{attemptId} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && validTestResult();
+      allow update, delete: if false;
+    }
+
+    // Test points on the leaderboard: testLeaderboard/{uid} (name and numbers only), readable by signed-in users.
     match /testLeaderboard/{uid} {
       allow read: if request.auth != null;
-      allow write: if false;
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['name', 'points', 'testsTaken', 'accuracy', 'updatedAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 120
+        && request.resource.data.points is int && request.resource.data.points >= 0
+        && request.resource.data.testsTaken is int && request.resource.data.testsTaken >= 0
+        && request.resource.data.points <= request.resource.data.testsTaken * 500
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
     }
 
     match /{document=**} {

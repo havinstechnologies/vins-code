@@ -1,7 +1,7 @@
 // App shell: single sign-on from the batch portal, session, hash router, navigation.
 import { get, post, auth, setUnauthorizedHandler } from './api.js';
 import { esc, render, toast, loading, $ } from './ui.js';
-import { firebaseSignIn, portalSessionToken } from './firebase.js';
+import { sessionToken, signIn, syncResults } from './fde-sync.js';
 import { PORTAL } from './portal-config.js';
 let autoTried = false;
 const IS_ADMIN_PAGE = /\/admin(\/|\/index\.html)?$/.test(location.pathname);
@@ -170,7 +170,7 @@ async function signedOut(message) {
   if (locked && !message && !autoTried) {
     autoTried = true;
     render(loading('Signing you in with your portal account…'));
-    const tok = await portalSessionToken(locked.firebase);
+    const tok = await sessionToken();
     if (tok) return ssoSignIn(tok);
   }
   const key = (p) => `${p.batch.id}:${p.mode}`;
@@ -202,7 +202,7 @@ async function signedOut(message) {
     if (!form.email.value.trim() || !form.password.value) { $('#serr').textContent = 'Enter your email and password.'; return; }
     btn.disabled = true;
     try {
-      const idToken = await firebaseSignIn(slot.firebase, form.email.value.trim(), form.password.value);
+      const idToken = await signIn(form.email.value.trim(), form.password.value);
       localStorage.setItem(LAST_SLOT, key(slot));
       await ssoSignIn(idToken);
     } catch (err) { $('#serr').textContent = err.message; btn.disabled = false; }
@@ -239,6 +239,7 @@ async function ssoSignIn(token) {
     auth.clear();
     const r = await post('/auth/sso', { idToken: token });
     session.user = r.user;
+    syncResults(r.user.name);
     history.replaceState(null, '', '#/');
     lastHash = '#/';
     return navigate();
