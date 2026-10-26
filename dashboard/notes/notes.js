@@ -20,9 +20,14 @@ function attachmentList(note, { preview = false } = {}) {
     const kind = fileKind(file.type, file.name);
     const li = h("li", `nt-file nt-file-${kind}`);
     if (preview && kind === "image") {
+      // The preview opens the file too (the name row below stays the keyboard/screen-reader link).
+      const open = h("a", "nt-file-preview");
+      open.href = file.url; open.target = "_blank"; open.rel = "noopener noreferrer";
+      open.tabIndex = -1; open.setAttribute("aria-hidden", "true");
       const img = document.createElement("img");
-      img.src = file.url; img.alt = file.name || "Image"; img.loading = "lazy"; img.decoding = "async";
-      li.append(img);
+      img.src = file.url; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
+      open.append(img);
+      li.append(open);
     }
     const a = h("a", "nt-file-link");
     a.href = file.url; a.target = "_blank"; a.rel = "noopener noreferrer";

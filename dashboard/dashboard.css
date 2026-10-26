@@ -2416,6 +2416,8 @@ html.ci-theme-anim, html.ci-theme-anim * { transition: background-color .35s eas
 .nt-files { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .nt-file { overflow: hidden; border: 1px solid rgba(255,255,255,.08); border-radius: 13px; background: #130e0a; }
 .nt-file img { display: block; width: 100%; max-height: 420px; object-fit: contain; background: #0a0705; }
+.nt-file-preview { display: block; cursor: zoom-in; }
+.nt-file-preview:hover img { opacity: .9; }
 .nt-file-link { display: flex; align-items: center; gap: 10px; padding: 11px 14px; color: #e9ded4; font-size: .78rem; font-weight: 700; transition: background .2s ease; }
 .nt-file-link:hover { background: rgba(255,255,255,.04); color: #fff; }
 .nt-file-icon { font-size: 1.1rem; }
