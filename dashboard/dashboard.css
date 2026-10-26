@@ -1824,7 +1824,7 @@ a.lbp-pod-name { display: block; font-weight: 800; }
 .av-side { display: grid; align-content: start; justify-items: center; gap: 14px; padding: 22px; border-right: 1px solid rgba(255,255,255,.07); background: radial-gradient(100% 60% at 50% 0%, rgba(83,230,157,.08), transparent 70%); }
 .av-preview { width: 210px; height: 210px; border-radius: 50%; box-shadow: 0 0 0 4px rgba(255,255,255,.08), 0 24px 60px -24px rgba(0,0,0,.9); }
 .av-preview svg { display: block; width: 100%; height: 100%; }
-.av-side-actions { display: flex; gap: 8px; }
+.av-side-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .av-note { margin: 0; color: #7f746b; font-size: .66rem; line-height: 1.5; text-align: center; }
 .av-panels { min-height: 0; padding: 6px 20px 20px; overflow-y: auto; }
 .av-section { padding-top: 14px; }
@@ -1841,7 +1841,7 @@ a.lbp-pod-name { display: block; font-weight: 800; }
 .av-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px #53e69d; }
 .av-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 14px 20px; border-top: 1px solid rgba(255,255,255,.07); }
 .av-status { margin-right: auto; color: #8f8378; font-size: .7rem; }
-.av-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 15px; border: 1px solid rgba(255,255,255,.14); border-radius: 11px; color: #e9ded4; background: transparent; font: 750 .74rem ui-sans-serif, system-ui, sans-serif; cursor: pointer; }
+.av-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; min-height: 38px; padding: 0 15px; border: 1px solid rgba(255,255,255,.14); border-radius: 11px; color: #e9ded4; background: transparent; font: 750 .74rem ui-sans-serif, system-ui, sans-serif; cursor: pointer; }
 .av-btn:hover { border-color: rgba(255,255,255,.35); color: #fff; }
 .av-save { border-color: transparent; color: #04120a; background: #53e69d; }
 .av-save:hover { color: #04120a; background: #7cf0b6; }
@@ -1850,6 +1850,7 @@ a.lbp-pod-name { display: block; font-weight: 800; }
   .av-body { grid-template-columns: 1fr; overflow-y: auto; }
   .av-side { grid-template-columns: auto 1fr; align-items: center; justify-items: start; border-right: 0; border-bottom: 1px solid rgba(255,255,255,.07); padding: 14px; }
   .av-preview { width: 110px; height: 110px; grid-row: span 2; }
+  .av-preview .ci-mascot { width: 100%; height: 100%; }
   .av-note { display: none; }
   .av-panels { overflow: visible; }
 }
