@@ -2,60 +2,27 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Code Init authenticated AI engineering learning dashboard.">
-  <meta name="theme-color" content="#090705">
-  <link rel="icon" type="image/png" sizes="64x64" href="../../assets/favicon.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
   <title>Test — Code Init</title>
-  <script src="../../dashboard/theme-init.js"></script>
-  <link rel="stylesheet" href="../../dashboard/base.css">
-  <link rel="stylesheet" href="../../dashboard/dashboard.css">
-  <link rel="stylesheet" href="../../assets/ui.css">
-  <link rel="stylesheet" href="../../dashboard/theme-light.css">
+  <meta name="description" content="Cloud Init - Learn. Practice. Assess. Improve.">
+  <link rel="icon" href="favicon.png" type="image/png">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
 </head>
-<body data-auth="checking" data-page="test">
-  <div class="auth-gate" role="status" aria-live="polite">
-    <div class="gate-content">
-      <img class="gate-logo" src="../../assets/code-init-logo.png" alt="Code Init">
-      <span class="gate-spinner" aria-hidden="true"></span>
-      <strong>Securing your workspace</strong>
-      <p id="auth-gate-message">Checking your CodeInit session before opening the dashboard.</p>
-      <a class="gate-login" href="../../login/">Return to login</a>
-    </div>
-  </div>
-
-  <a class="skip-link" href="#main-content">Skip to page content</a>
-
-  <div class="app-shell">
-    <header id="app-header"></header>
-
-    <p class="site-banner" id="site-banner" role="status" hidden></p>
-
-    <main id="main-content" tabindex="-1">
-      <div class="container">
-        <div class="page-head">
-          <span class="eyebrow">Test</span>
-          <h1 class="page-title">Coming soon</h1>
-          <p>We are working on this page. Check back soon.</p>
-        </div>
-        <section class="page-body">
-          <article class="workspace-card" id="test-soon">
-            <div class="workspace-card-head"><span class="workspace-card-icon" aria-hidden="true">⏳</span><span class="workspace-card-label">Test</span></div>
-            <h3>Coming soon</h3>
-            <p>Practice tests will be available here shortly.</p>
-            <a class="primary-action" href="../">Back to dashboard <span aria-hidden="true">→</span></a>
-          </article>
-        </section>
-        <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
-      </div>
-    </main>
-
-    <footer><div class="container footer-inner"><span>Code Init — Learn. Build. Deploy. Innovate.</span><a href="../../">Return to main site</a></div></footer>
-  </div>
-
-  <script type="module" src="../../dashboard/dashboard.js"></script>
-  <script type="module" src="../../dashboard/avatar-nav.js"></script>
-<script type="module" src="../../shared/session-limit.js"></script>
+<body>
+  <header class="topbar" id="topbar" hidden>
+    <a class="brand" href="#/">
+      <img class="brand-mark logo" src="logo.jpg" alt="Cloud iNIT" width="40" height="40">
+      <span class="brand-text"><strong>Cloud Init</strong></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Main"></nav>
+    <div class="me" id="me"></div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="boot"><div class="spinner" aria-hidden="true"></div><p>Loading…</p></div>
+  </main>
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+  <div id="modal-root"></div>
 </body>
 </html>
