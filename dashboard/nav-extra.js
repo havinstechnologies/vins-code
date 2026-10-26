@@ -1,4 +1,4 @@
-// Adds the "Tools" item (before Leaderboard) and the "Test" item (after Leaderboard) to the dashboard's
+// Adds the "Tools" item (before Leaderboard) and the "Test" item (after Leaderboard, with Practice moved beside it) to the dashboard's
 // top menu (the menu itself is drawn by dashboard.js).
 const ITEMS = [
   {
@@ -33,6 +33,10 @@ const addItems = () => {
     else if (item.place === "before") leaderboard.before(a);
     else leaderboard.after(a);
   }
+  // Practice sits right beside Test.
+  const practice = [...nav.children].find((x) => /\/practice\/$/.test(x.getAttribute("href") || ""));
+  const test = nav.querySelector('[data-nav-extra="test"]');
+  if (practice && test && test.previousElementSibling !== practice) test.before(practice);
   return true;
 };
 
