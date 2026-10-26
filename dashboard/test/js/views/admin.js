@@ -1,15 +1,24 @@
 // Admin screens.
 import { route } from '../app.js';
+import { PORTAL } from '../portal-config.js';
 import { get, post, put, del, qs } from '../api.js';
 import { esc, render, toast, confirmDialog, empty, fmtDate, fmtDateTime, fmtDuration, pct, scoreTone, cap, formData, withBusy, $, $$ } from '../ui.js';
 import { hbars, line, vbars } from '../charts.js';
 import { resultView, bindReview, boardView } from './student.js';
 
 let metaCache = null;
-const meta = async (fresh = false) => (metaCache && !fresh ? metaCache : (metaCache = await get('/admin/meta')));
+// Code Init uses a single batch (FDE): every batch list in the admin panel shows only that batch.
+const ONLY_BATCH = PORTAL.batchId;
+const onlyBatch = (list, id = (b) => b.id) => (list || []).filter((b) => id(b) === ONLY_BATCH);
+const meta = async (fresh = false) => {
+  if (metaCache && !fresh) return metaCache;
+  const m = await get('/admin/meta');
+  return (metaCache = { ...m, batches: onlyBatch(m.batches) });
+};
 const STATUS_TONE = { draft: 'grey', generated: 'amber', reviewed: 'blue', published: 'green', closed: 'grey' };
 const sbadge = (s) => `<span class="badge ${STATUS_TONE[s] || 'grey'}">${esc(cap(s))}</span>`;
-const batchChecks = (batches, selected = []) => `<div class="checks">${batches.map((b) => `<label class="check"><input type="checkbox" name="batchIds" value="${esc(b.id)}" ${selected.includes(b.id) ? 'checked' : ''}> ${esc(b.name)}${b.currentTopic ? ` <small class="muted">(${esc(b.currentTopic)})</small>` : ''}</label>`).join('')}</div>`;
+// With a single batch, new tests start with it ticked (pass `selected` to show a test's own batches).
+const batchChecks = (batches, selected = batches.length === 1 ? [batches[0].id] : []) => `<div class="checks">${batches.map((b) => `<label class="check"><input type="checkbox" name="batchIds" value="${esc(b.id)}" ${selected.includes(b.id) ? 'checked' : ''}> ${esc(b.name)}${b.currentTopic ? ` <small class="muted">(${esc(b.currentTopic)})</small>` : ''}</label>`).join('')}</div>`;
 const shortDay = (d) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
 // ---------------- Dashboard ----------------
@@ -21,11 +30,11 @@ route('/admin', 'admin', async () => {
     <div class="stat"><span>Tests created</span><strong>${o.testsCreated}</strong></div><div class="stat"><span>Tests completed</span><strong>${o.testsCompleted}</strong></div>
     <div class="stat"><span>Average score</span><strong>${pct(o.averageScore)}</strong></div><div class="stat"><span>Completion rate</span><strong>${pct(o.completionRate)}</strong></div>
   </section>
-  <section class="batch-grid">${d.batches.map((b) => `<a class="card batch" href="#/admin/students?batch=${esc(b.id)}"><h2 class="h3">${esc(b.name)}</h2>
+  <section class="batch-grid">${onlyBatch(d.batches).map((b) => `<a class="card batch" href="#/admin/students?batch=${esc(b.id)}"><h2 class="h3">${esc(b.name)}</h2>
     <p><strong>${b.studentCount}</strong> students · <strong>${pct(b.averageScore)}</strong> avg</p>
     <p class="small muted">${b.todaysTest ? `Today: ${esc(b.todaysTest.title)} · ${pct(b.todaysTest.completion)} done` : 'No test open today'}</p></a>`).join('')}</section>
   <div class="grid two"><section class="card"><h2 class="h3">Completions (14 days)</h2>${vbars(d.daily.map((x) => ({ label: shortDay(x.date), value: x.completions })))}</section>
-  <section class="card"><h2 class="h3">Weak topics (all batches)</h2>${hbars(d.weakTopics.map((t) => ({ label: t.name, value: t.percentage })))}</section></div>
+  <section class="card"><h2 class="h3">Weak topics</h2>${hbars(d.weakTopics.map((t) => ({ label: t.name, value: t.percentage })))}</section></div>
   <section class="card"><h2 class="h3">Recent results</h2>${d.recentResults.length ? `<ul class="list">${d.recentResults.map((r) => `<li><div><strong>${esc(r.name)}</strong><div class="small muted">${esc(r.batch)} · ${esc(r.title)} · ${esc(fmtDateTime(r.created_at))}</div></div>
     <div class="list-right"><span class="score ${scoreTone(r.percentage)}">${pct(r.percentage)}</span><a class="btn ghost sm" href="#/admin/results/${esc(r.attempt_id)}">View</a></div></li>`).join('')}</ul>` : empty('📭', 'No results yet')}</section>`);
 });
@@ -288,7 +297,8 @@ route('/admin/leaderboard', 'admin', async () => {
 
 // ---------------- Batches ----------------
 route('/admin/batches', 'admin', async () => {
-  const [{ batches }, m] = await Promise.all([get('/admin/batches'), meta(true)]);
+  const [{ batches: allBatches }, m] = await Promise.all([get('/admin/batches'), meta(true)]);
+  const batches = onlyBatch(allBatches);
   render(`<h1>Batches</h1>
   <p class="small muted">Set what each batch is learning now. Students see it on their dashboard, and the AI test generator uses it as the default topic.</p>
   <section class="batch-grid">${batches.map((b) => `<article class="card batch">
@@ -322,11 +332,11 @@ route('/admin/batches', 'admin', async () => {
 route('/admin/students', 'admin', async () => {
   const m = await meta();
   const params = new URLSearchParams(location.hash.split('?')[1] || '');
-  const filter = { batchId: params.get('batch') || '', mode: '', status: '', search: '' };
+  const filter = { batchId: params.get('batch') || ONLY_BATCH, mode: '', status: '', search: '' };
   render(`<div class="page-head"><h1>Students</h1><button class="btn primary" id="add">+ Add student</button></div>
   <p class="small muted">Students sign in from their batch portal. The first time they open Code Init they are added automatically to that portal's batch.</p>
   <div class="toolbar"><input type="search" id="s" placeholder="Search name or email" aria-label="Search students">
-    <select id="b" aria-label="Batch"><option value="">All batches</option>${m.batches.map((b) => `<option value="${esc(b.id)}" ${b.id === filter.batchId ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
+    <select id="b" aria-label="Batch">${m.batches.map((b) => `<option value="${esc(b.id)}" ${b.id === filter.batchId ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
     <select id="mo" aria-label="Mode"><option value="">All</option><option value="online">Online</option><option value="offline">Offline</option></select>
     <select id="st" aria-label="Status"><option value="">Any status</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
   <section class="card" id="slist"></section>`);
@@ -420,10 +430,10 @@ function resultsTable(results) {
 route('/admin/results', 'admin', async () => {
   const [m, { tests }] = await Promise.all([meta(), get('/admin/tests')]);
   const params = new URLSearchParams(location.hash.split('?')[1] || '');
-  const f = { testId: params.get('test') || '', batchId: '' };
+  const f = { testId: params.get('test') || '', batchId: ONLY_BATCH };
   render(`<h1>Results</h1><div class="toolbar">
     <select id="rt" aria-label="Test"><option value="">All tests</option>${tests.map((t) => `<option value="${esc(t.id)}" ${t.id === f.testId ? 'selected' : ''}>${esc(t.title)}</option>`).join('')}</select>
-    <select id="rb" aria-label="Batch"><option value="">All batches</option>${m.batches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select>
+    <select id="rb" aria-label="Batch">${m.batches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select>
     <button class="btn ghost" id="csv">Export CSV</button></div><section class="card" id="rl"></section>`);
   let rows = [];
   const load = async () => { rows = (await get(`/admin/results${qs(f)}`)).results; $('#rl').innerHTML = resultsTable(rows); };
@@ -446,10 +456,10 @@ route('/admin/results/:attemptId', 'admin', async ({ attemptId }) => {
 // ---------------- Analytics ----------------
 route('/admin/analytics', 'admin', async () => {
   const [m, { tests }] = await Promise.all([meta(), get('/admin/tests')]);
-  const f = { from: '', to: '', batchId: '', topic: '', testId: '' };
+  const f = { from: '', to: '', batchId: ONLY_BATCH, topic: '', testId: '' };
   render(`<h1>Analytics</h1><form class="toolbar" id="af">
     <label class="sm-label">From<input type="date" name="from"></label><label class="sm-label">To<input type="date" name="to"></label>
-    <select name="batchId" aria-label="Batch"><option value="">All batches</option>${m.batches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select>
+    <select name="batchId" aria-label="Batch">${m.batches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select>
     <select name="topic" aria-label="Topic"><option value="">All topics</option>${m.topics.map((t) => `<option>${esc(t)}</option>`).join('')}</select>
     <select name="testId" aria-label="Test"><option value="">All tests</option>${tests.map((t) => `<option value="${esc(t.id)}">${esc(t.title)}</option>`).join('')}</select></form><div id="ab"></div>`);
   async function load() {
@@ -464,7 +474,7 @@ route('/admin/analytics', 'admin', async () => {
       <section class="card"><h2 class="h3">Topic performance</h2>${hbars(a.topicPerformance.map((t) => ({ label: t.name, value: t.averageScore || 0, sub: `${t.attempts} attempts` })))}</section>
       <section class="card"><h2 class="h3">Difficulty</h2>${hbars(a.difficultyPerformance.map((t) => ({ label: cap(t.name), value: t.percentage })))}</section>
       <section class="card"><h2 class="h3">Weak concepts</h2>${hbars(a.weakTopics.map((t) => ({ label: t.name, value: t.percentage })))}</section></div>
-      <section class="card"><h2 class="h3">Batch weak topics</h2><div class="batch-grid">${a.batchWeakTopics.map((b) => `<div><h3 class="h4">${esc(b.batch)}</h3>${b.topics.length ? `<ul class="small">${b.topics.map((t) => `<li>${esc(t.name)} - ${pct(t.percentage)}</li>`).join('')}</ul>` : '<p class="small muted">None</p>'}</div>`).join('')}</div></section>
+      <section class="card"><h2 class="h3">Batch weak topics</h2><div class="batch-grid">${onlyBatch(a.batchWeakTopics).map((b) => `<div><h3 class="h4">${esc(b.batch)}</h3>${b.topics.length ? `<ul class="small">${b.topics.map((t) => `<li>${esc(t.name)} - ${pct(t.percentage)}</li>`).join('')}</ul>` : '<p class="small muted">None</p>'}</div>`).join('')}</div></section>
       <section class="card"><h2 class="h3">Hardest questions</h2>${a.hardestQuestions.length ? `<ul class="list">${a.hardestQuestions.map((q) => `<li><div><strong>${esc(q.question)}</strong><div class="small muted">${esc(q.test)} · ${esc(q.concept)} · ${q.attempts} attempts</div></div><span class="score ${scoreTone(q.successRate)}">${pct(q.successRate)}</span></li>`).join('')}</ul>` : empty('🧩', 'No data yet')}</section>
       <section class="card"><h2 class="h3">Students</h2>${a.studentPerformance.length ? `<div class="table-wrap"><table><thead><tr><th>Student</th><th>Batch</th><th>Tests</th><th>Average</th><th>Last activity</th></tr></thead><tbody>${a.studentPerformance.map((s) => `<tr><td><a href="#/admin/students/${esc(s.id)}">${esc(s.name)}</a></td><td>${esc(s.batch)}</td><td>${s.tests}</td><td>${pct(s.averageScore)}</td><td class="small">${esc(fmtDateTime(s.lastActivity))}</td></tr>`).join('')}</tbody></table></div>` : empty('👥', 'No data yet')}</section>`;
     } catch (e) { $('#ab').innerHTML = `<div class="alert error">${esc(e.message)}</div>`; }
@@ -494,7 +504,7 @@ route('/admin/settings', 'admin', async () => {
 
   <section class="card"><h2 class="h3">Batch portals (sign-in)</h2><p class="small muted">Students open Code Init from these portals. Only these Firebase projects are accepted.</p>
     <div class="table-wrap"><table><thead><tr><th>Batch</th><th>Mode</th><th>Firebase project</th><th>Portal</th><th></th></tr></thead><tbody>
-    ${fb.batches.flatMap((b) => b.slots.map((s) => `<tr><td>${esc(b.batch.name)}</td><td>${esc(cap(s.mode))}</td><td>${s.configured ? esc(s.projectId) : '<span class="muted">not connected</span>'}</td>
+    ${onlyBatch(fb.batches, (b) => b.batch.id).flatMap((b) => b.slots.filter((s) => s.configured).map((s) => `<tr><td>${esc(b.batch.name)}</td><td>${esc(cap(s.mode))}</td><td>${s.configured ? esc(s.projectId) : '<span class="muted">not connected</span>'}</td>
       <td>${s.portalUrl ? `<a href="${esc(s.portalUrl)}" rel="noopener" target="_blank">${esc(s.portalUrl.replace('https://', ''))}</a>` : '-'}</td>
       <td>${s.configured ? `<button class="btn ghost sm" data-fbt="${esc(b.batch.id)}/${esc(s.mode)}">Test</button>` : ''}</td></tr>`)).join('')}</tbody></table></div></section>
 
