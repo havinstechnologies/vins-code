@@ -50,6 +50,16 @@ const server = http.createServer(async (req, res) => {
   if (req.url === "/cli/me") return res.end(JSON.stringify({ email: "test@example.com", providers: { gemini: { available: true, default: "hidden-model", models: ["hidden-model"] }, groq: { available: false, default: null, models: [] } } }));
   if (req.url === "/cli/chat") {
     const last = body.messages.at(-1)?.content || "";
+    if (last.startsWith("flaky") && !calls.some((x, i) => i < calls.length - 1 && x.url === "/cli/chat")) { res.statusCode = 503; return res.end("{}"); }
+    if (last.startsWith("stream") || last.startsWith("flaky")) {
+      assert.equal(body.stream, true);
+      res.setHeader("Content-Type", "text/event-stream");
+      const pieces = ["## Plan\n", "First **step**", " done.\n\n```js\nconsole.log(1)\n```\n", 'Checking.\n[[terminal:{"command":"printf streamed-cmd","reason":"x"}]]'];
+      const parts = last.includes("cmd") ? pieces : pieces.slice(0, 3);
+      for (const t of parts) { res.write(`data: ${JSON.stringify({ t })}\n\n`); await new Promise((r) => setTimeout(r, 5)); }
+      return res.end(`data: ${JSON.stringify({ done: true, provider: "gemini", model: "hidden-model", truncated: false })}\n\n`);
+    }
+    if (last.startsWith("broken")) { res.setHeader("Content-Type", "text/event-stream"); res.write(`data: ${JSON.stringify({ t: "Half an ans" })}\n\n`); return res.end(`data: ${JSON.stringify({ error: "Gemini could not answer right now.", status: 502 })}\n\n`); }
     if (last.includes("executed")) return res.end(JSON.stringify({ text: "The terminal command completed successfully.", provider: "gemini", model: "hidden-model" }));
     return res.end(JSON.stringify({ text: 'I can inspect the project.\n[[terminal:{"command":"printf agent-command-output","reason":"Inspect safely"}]]', provider: "gemini", model: "hidden-model" }));
   }
@@ -141,6 +151,40 @@ await t("logged-in sessions default to automatic terminal access without approva
   assert.match(r.stdout, /terminal command completed successfully/i);
   assert.match(calls.find((x) => x.url === "/cli/chat").body.system, /Do not ask the user to approve/);
   fs.rmSync(home, { recursive: true, force: true });
+});
+
+await t("streamed answers render as they arrive and hide the terminal marker", async () => {
+  calls = [];
+  const r = await runCli("stream cmd please\n/exit\n");
+  assert.equal(r.code, 0);
+  assert.match(r.stdout, /Plan\n\s+First step done\./);
+  assert.match(r.stdout, /┌─ js[\s\S]*console\.log\(1\)[\s\S]*└─/);
+  assert.doesNotMatch(r.stdout, /\[\[terminal:/);
+  assert.match(r.stdout, /Auto-running[\s\S]*streamed-cmd/);
+  assert.match(r.stdout, /✓ \d+\.\ds/);
+  assert.doesNotMatch(r.stdout, /hidden-model/);
+});
+
+await t("a busy server is retried instead of failing", async () => {
+  calls = [];
+  const r = await runCli("flaky question\n/exit\n");
+  assert.equal(calls.filter((x) => x.url === "/cli/chat").length, 2);
+  assert.match(r.stdout, /First step done\./);
+  assert.equal(r.stderr, "");
+});
+
+await t("an answer that breaks mid-stream reports the error and keeps the chat usable", async () => {
+  const r = await runCli("broken question\n/whoami\n/exit\n");
+  assert.equal(r.code, 0);
+  assert.match(r.stdout, /Half an ans/);
+  assert.match(r.stderr, /could not answer/);
+  assert.match(r.stdout, /test@example\.com/);
+});
+
+await t("ask streams plain text to a pipe", async () => {
+  const r = await runCli("", ["ask", "stream it"]);
+  assert.equal(r.code, 0);
+  assert.equal(r.stdout, "## Plan\nFirst **step** done.\n\n```js\nconsole.log(1)\n```\n");
 });
 
 await new Promise((r) => server.close(r));

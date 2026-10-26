@@ -30,6 +30,11 @@ const fetcher = async (url, init = {}) => {
     if (said === "slow-first" && !url.includes("gemini-3.6-flash:")) { await new Promise((r) => setTimeout(r, 150)); }
     if (body.contents.at(-1).parts[0].text === "boom") return new Response("{}", { status: 400 });
     if (body.contents.at(-1).parts[0].text === "busy") { globalThis.busyHits = (globalThis.busyHits || 0) + 1; if (globalThis.busyHits === 1) return new Response("{}", { status: 503 }); }
+    if (url.includes(":streamGenerateContent")) {
+      const sse = (o) => `data: ${JSON.stringify(o)}\r\n\r\n`;
+      return new Response(sse({ candidates: [{ content: { parts: [{ text: "thinking", thought: true }, { text: "Hel" }] } }] })
+        + sse({ candidates: [{ content: { parts: [{ text: "lo **world**" }] }, finishReason: said === "long" ? "MAX_TOKENS" : "STOP" }] }), { headers: { "Content-Type": "text/event-stream" } });
+    }
     if (url.includes("gemma-")) return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "secret reasoning", thought: true }, { text: "gemma answer" }] } }] }));
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: `gemini says hi (${body.contents.length} turns)` }] } }], usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 4 } }));
   }
@@ -42,6 +47,10 @@ const fetcher = async (url, init = {}) => {
     const said = globalThis.lastGroq.body.messages.at(-1).content;
     if (said === "groq-busy") return new Response("{}", { status: 429 });
     if (said === "groq-down") return new Response("oops", { status: 503 });
+    if (globalThis.lastGroq.body.stream) {
+      return new Response(["groq ", "streams"].map((c) => `data: ${JSON.stringify({ choices: [{ delta: { content: c } }] })}\n\n`).join("")
+        + `data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`, { headers: { "Content-Type": "text/event-stream" } });
+    }
     return new Response(JSON.stringify({ choices: [{ message: { content: "groq says hi" }, finish_reason: "stop" }], usage: { prompt_tokens: 3, completion_tokens: 3 } }));
   }
   throw new Error("unexpected fetch " + url);
@@ -437,6 +446,30 @@ await t("cli: token chats and reads its account; bad tokens are refused", async 
   assert.equal((await run(cliReq("/cli/chat", { body: { messages: [] }, auth: cli.token }))).status, 400);
   assert.equal((await run(cliReq("/cli/chat", { body: { messages: [{ role: "user", content: "hi" }] }, auth: "cit_" + "0".repeat(64) }))).status, 401);
   assert.equal((await run(cliReq("/cli/chat", { body: { messages: [{ role: "user", content: "hi" }] }, auth: await token() }))).status, 401, "a site login is not a CLI token");
+});
+const events = async (res) => (await res.text()).split("\n\n").filter(Boolean).map((e) => JSON.parse(e.replace(/^data: /, "")));
+await t("cli: stream sends the answer piece by piece (gemini, thoughts hidden)", async () => {
+  const res = await handle(cliReq("/cli/chat", { body: { stream: true, messages: [{ role: "user", content: "hi" }] }, auth: cli.token }), env, fetcher);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("Content-Type"), /text\/event-stream/);
+  const ev = await events(res);
+  assert.deepEqual(ev.filter((e) => e.t).map((e) => e.t), ["Hel", "lo **world**"]);
+  assert.deepEqual(ev.at(-1), { done: true, provider: "gemini", model: "gemini-3.5-flash-lite", truncated: false });
+  assert.ok(calls.at(-1).url.endsWith(":streamGenerateContent?alt=sse"));
+});
+await t("cli: stream marks a cut-off answer and works for groq", async () => {
+  const cut = await events(await handle(cliReq("/cli/chat", { body: { stream: true, messages: [{ role: "user", content: "long" }] }, auth: cli.token }), env, fetcher));
+  assert.equal(cut.at(-1).truncated, true);
+  const groq = await events(await handle(cliReq("/cli/chat", { body: { stream: true, provider: "groq", model: "llama-3.1-8b-instant", messages: [{ role: "user", content: "hi" }] }, auth: cli.token }), env, fetcher));
+  assert.equal(groq.filter((e) => e.t).map((e) => e.t).join(""), "groq streams");
+  assert.equal(groq.at(-1).done, true);
+});
+await t("cli: stream errors before the answer starts are plain JSON", async () => {
+  const r = await run(cliReq("/cli/chat", { body: { stream: true, messages: [{ role: "user", content: "all-busy" }] }, auth: cli.token }));
+  assert.equal(r.status, 429);
+  assert.match(r.data.error, /quota/);
+  const g = await run(cliReq("/cli/chat", { body: { stream: true, provider: "groq", model: "llama-3.1-8b-instant", messages: [{ role: "user", content: "groq-busy" }] }, auth: cli.token }));
+  assert.equal(g.status, 429);
 });
 await t("cli: logout revokes the token", async () => {
   assert.equal((await run(cliReq("/cli/logout", { auth: cli.token }))).status, 200);

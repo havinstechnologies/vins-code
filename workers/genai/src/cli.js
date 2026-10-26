@@ -7,6 +7,7 @@
 // Then, with the CLI token (Authorization: Bearer cit_...):
 //   GET  /cli/me                          -> { email, providers }
 //   POST /cli/chat     { provider?, model?, messages[], system? } -> { text, model, provider }
+//                      with stream: true -> text/event-stream: {"t":"..."} pieces, then {"done":true,...} or {"error":...}
 //   POST /cli/logout                      -> revokes this token
 // Tokens are random, stored only as SHA-256 hashes in KV, and expire after TOKEN_DAYS.
 
@@ -58,7 +59,8 @@ export async function userFromCliToken(env, header) {
 
 /**
  * deps: { reply, cliReply, verifyFirebase(header) -> user|null, providers(env) -> info,
- *         chat(env, body) -> { text, model, provider } | { error, status }, validate(body) -> error|null, siteOrigin: bool }
+ *         chat(env, body) -> { text, model, provider } | { error, status },
+ *         chatStream(env, body) -> Response (event stream) | { error, status }, validate(body) -> error|null, siteOrigin: bool }
  */
 export async function handleCli(request, env, url, deps) {
   const path = url.pathname;
@@ -131,6 +133,10 @@ export async function handleCli(request, env, url, deps) {
     if (chatBody.system === undefined) delete chatBody.system;
     const problem = deps.validate(chatBody);
     if (problem) return out({ error: problem }, 400);
+    if (body?.stream === true && deps.chatStream) {
+      const streamed = await deps.chatStream(env, chatBody, account);
+      return streamed instanceof Response ? streamed : out({ error: streamed.error }, streamed.status || 502);
+    }
     const result = await deps.chat(env, chatBody, account);
     if (result.error) return out({ error: result.error }, result.status || 502);
     return out(result);

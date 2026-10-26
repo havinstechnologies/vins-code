@@ -285,6 +285,100 @@ async function callGroq(env, { model, system, messages, temperature, maxTokens }
   return { text, truncated: data.choices?.[0]?.finish_reason === "length", usage: data.usage ? { input: data.usage.prompt_tokens, output: data.usage.completion_tokens } : undefined };
 }
 
+// ---------- streaming answers (Code Init CLI) ----------
+// The CLI asks with { stream: true } and gets server-sent events while the model is still writing:
+//   data: {"t":"next piece of text"}   ...   data: {"done":true,"model":"...","truncated":false}
+// or data: {"error":"...","status":502} if the model fails part-way. Errors before the first piece
+// (busy, quota, bad model) are returned as normal JSON errors so the fallback models still apply.
+async function forEachSseData(body, onData) {
+  const reader = body.pipeThrough(new TextDecoderStream()).getReader();
+  let buf = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += value;
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i).replace(/\r$/, "");
+      buf = buf.slice(i + 1);
+      if (line.startsWith("data:")) await onData(line.slice(5).trim());
+    }
+  }
+  if (buf.startsWith("data:")) await onData(buf.slice(5).trim());
+}
+
+async function openGeminiStream(env, { model, system, messages, temperature, maxTokens }, fetcher) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
+  const body = {
+    contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+    generationConfig: { maxOutputTokens: maxTokens, temperature },
+  };
+  if (model.startsWith("gemini-")) body.generationConfig.thinkingConfig = { thinkingLevel: "low" };
+  if (system) body.systemInstruction = { parts: [{ text: system }] };
+  const send = () => fetcher(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body: JSON.stringify(body) });
+  let res = await send();
+  if (res.status === 503 || res.status === 500) { res.body?.cancel?.().catch?.(() => {}); await new Promise((r) => setTimeout(r, 800)); res = await send(); }
+  if (!res.ok || !res.body) {
+    res.body?.cancel?.().catch?.(() => {});
+    if (res.status === 429) return { error: "Gemini's free quota is used up for now. Try again later or switch to the other Gemini model.", status: 429 };
+    if (res.status === 503) return { error: "Gemini is very busy right now. Try again in a moment or switch model.", status: 503 };
+    return { error: "Gemini could not answer right now.", status: 502 };
+  }
+  return {
+    pump: (emit, cut) => forEachSseData(res.body, async (data) => {
+      let j; try { j = JSON.parse(data); } catch { return; }
+      const cand = j.candidates?.[0];
+      const text = (cand?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
+      if (text) await emit(text);
+      if (cand?.finishReason === "MAX_TOKENS") cut();
+    }),
+  };
+}
+
+async function openGroqStream(env, { model, system, messages, temperature, maxTokens }, fetcher) {
+  const msgs = system ? [{ role: "system", content: system }, ...messages] : messages;
+  const body = { model, messages: msgs, max_completion_tokens: maxTokens, temperature, stream: true };
+  if (model.startsWith("openai/gpt-oss")) { body.reasoning_effort = "low"; body.include_reasoning = false; }
+  const res = await fetcher("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.GROQ_API_KEY}` }, body: JSON.stringify(body),
+  });
+  if (!res.ok || !res.body) {
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 429) return { error: "Groq is busy (rate limit reached). Try again in a minute or switch model.", status: 429 };
+    if (res.status === 404 || res.status === 400 && /model/i.test(String(data?.error?.message || ""))) { _resetGroq(); return { error: "This Groq model isn't available right now. Pick another one.", status: 400 }; }
+    return { error: "Groq could not answer right now.", status: 502 };
+  }
+  return {
+    pump: (emit, cut) => forEachSseData(res.body, async (data) => {
+      if (data === "[DONE]") return;
+      let j; try { j = JSON.parse(data); } catch { return; }
+      const choice = j.choices?.[0];
+      if (choice?.delta?.content) await emit(choice.delta.content);
+      if (choice?.finish_reason === "length") cut();
+    }),
+  };
+}
+
+// Turns an opened upstream stream into the CLI's event stream.
+function cliEventStream(stream, meta, headers) {
+  const { readable, writable } = new TransformStream();
+  const writer = writable.getWriter();
+  const enc = new TextEncoder();
+  const send = (o) => writer.write(enc.encode(`data: ${JSON.stringify(o)}\n\n`));
+  (async () => {
+    let any = false, truncated = false;
+    try {
+      await stream.pump((t) => { any = true; return send({ t }); }, () => { truncated = true; });
+      await send(any ? { done: true, ...meta, truncated } : { error: `${meta.provider === "groq" ? "Groq" : "Gemini"} returned an empty answer.`, status: 502 });
+    } catch {
+      await send({ error: "The answer was cut off. Please try again.", status: 502 }).catch(() => {});
+    } finally {
+      await writer.close().catch(() => {});
+    }
+  })();
+  return new Response(readable, { status: 200, headers: { ...headers, "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" } });
+}
+
 // ---------- Jupyter notebooks (Gemini-compatible proxy) ----------
 //   GET  /notebook/quota
 //   POST /notebook/v1beta/models/{model}:generateContent
@@ -549,6 +643,19 @@ export async function handle(request, env, fetcher = fetch, opts = {}) {
         if (!(await groqModels(env, fetcher)).includes(input.model)) return { error: "This Groq model isn't available right now.", status: 400 };
         const out = await callGroq(env, input, fetcher);
         return out.error ? out : { provider: "groq", model: input.model, text: out.text, truncated: out.truncated };
+      },
+      // Same as chat, but the answer arrives piece by piece (server-sent events). Returns a Response or { error, status }.
+      chatStream: async (_env, body) => {
+        const input = { model: body.model ?? MODELS[body.provider].default, system: body.system, messages: body.messages, temperature: 0.7, maxTokens: MAX_OUTPUT_TOKENS };
+        if (body.provider === "gemini") {
+          if (!env.GEMINI_API_KEY) return { error: "Gemini is not set up yet.", status: 503 };
+          const out = await geminiWithFallback(input.model, (model) => openGeminiStream(env, { ...input, model }, fetcher));
+          return out.error ? out : cliEventStream(out, { provider: "gemini", model: out.model }, headers);
+        }
+        if (!env.GROQ_API_KEY) return { error: "Groq is not set up yet.", status: 503 };
+        if (!(await groqModels(env, fetcher)).includes(input.model)) return { error: "This Groq model isn't available right now.", status: 400 };
+        const out = await openGroqStream(env, input, fetcher);
+        return out.error ? out : cliEventStream(out, { provider: "groq", model: input.model }, headers);
       },
     });
   }
