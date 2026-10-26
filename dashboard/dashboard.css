@@ -1638,7 +1638,7 @@ body[data-auth="ready"].lab-page .app-shell { display: flex; flex-direction: col
 .lbp-toggle[aria-pressed="true"] .lbp-dot { background: #53e69d; box-shadow: 0 0 8px #53e69d; }
 
 /* list */
-.lbp-list-head, .lbp-row { display: grid; grid-template-columns: 52px minmax(0, 2.2fr) minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .8fr); align-items: center; gap: 12px; }
+.lbp-list-head, .lbp-row { display: grid; grid-template-columns: 52px minmax(0, 2.2fr) minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, .8fr); align-items: center; gap: 12px; }
 .lbp-list-head { padding: 0 16px; color: #6f655d; font: 750 .56rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; }
 .lbp-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .lbp-row { padding: 11px 16px; border: 1px solid rgba(255,255,255,.06); border-radius: 14px; background: #0d0a08; will-change: transform; transition: border-color .25s ease, background-color .25s ease, box-shadow .25s ease; }

@@ -29,6 +29,7 @@ const SORTS = {
   streak: { label: "Streak", get: (r) => r.currentStreak },
   tasks: { label: "Tasks", get: (r) => r.tasksDone },
   practice: { label: "Practice", get: (r) => r.practiceSolved },
+  tests: { label: "Tests", get: (r) => r.testPoints },
 };
 const MEDALS = ["🥇", "🥈", "🥉"];
 const EASE = "cubic-bezier(.22,.9,.24,1)";
@@ -103,7 +104,7 @@ ui.innerHTML = `
     <div class="lbp-seg" role="group" aria-label="Sort by" id="lbp-sort"><span class="lbp-seg-pill" aria-hidden="true"></span></div>
     <button class="lbp-toggle" type="button" id="lbp-online" aria-pressed="false"><span class="lbp-dot" aria-hidden="true"></span>Online only</button>
   </div>
-  <div class="lbp-list-head" aria-hidden="true"><span>#</span><span>Learner</span><span>Points</span><span>Streak</span><span>Tasks</span><span>Practice</span></div>
+  <div class="lbp-list-head" aria-hidden="true"><span>#</span><span>Learner</span><span>Points</span><span>Streak</span><span>Tasks</span><span>Practice</span><span>Tests</span></div>
   <ol class="lbp-list" id="lbp-list" aria-label="Leaderboard"></ol>`;
 host.querySelector(".leaderboard-head").after(ui);
 const $ = (id) => ui.querySelector(`#${id}`);
@@ -288,7 +289,10 @@ function createRow(id) {
   const practice = h("span", "lbp-cell");
   refs.practice = h("b", "", "0");
   practice.append(refs.practice, h("small", "", "solved"));
-  li.append(refs.rank, who, pts, streak, tasks, practice);
+  const tests = h("span", "lbp-cell");
+  refs.tests = h("b", "", "0");
+  tests.append(refs.tests, h("small", "", "test pts"));
+  li.append(refs.rank, who, pts, streak, tasks, practice, tests);
   li.addEventListener("click", (e) => { if (!e.target.closest("a")) location.href = profileHref(id); });
   li._refs = refs;
   li._id = id;
@@ -318,7 +322,8 @@ function updateRow(li, r, max, maxStreak) {
   x.ring.style.setProperty("--p", rate);
   x.ring.title = `${rate}% of tasks done`;
   tweenNumber(x.practice, r.practiceSolved);
-  setAttr(li, "aria-label", `Rank ${r.rank}, ${r.name}, ${r.points} points, streak ${r.currentStreak} days, tasks ${r.tasksDone} of ${r.tasksTotal}, practice ${r.practiceSolved}`);
+  tweenNumber(x.tests, r.testPoints);
+  setAttr(li, "aria-label", `Rank ${r.rank}, ${r.name}, ${r.points} points, streak ${r.currentStreak} days, tasks ${r.tasksDone} of ${r.tasksTotal}, practice ${r.practiceSolved}, test points ${r.testPoints}`);
   // A rank improvement gets a short glow so live changes are easy to follow.
   if (prevRank && r.rank < prevRank) animate(li, [{ boxShadow: "0 0 0 1px rgba(83,230,157,.7), 0 0 26px -6px rgba(83,230,157,.6)" }, { boxShadow: "0 0 0 0 rgba(83,230,157,0)" }], { duration: 1400, easing: "ease-out" });
 }
@@ -388,6 +393,26 @@ let pending = 0;
 const scheduleRender = () => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; renderAll(); }); };
 
 // ---------- live data ----------
+let learnRows = [];
+let testRows = new Map();
+function mergeRows() {
+  const seen = new Set();
+  rows = learnRows.map((r) => {
+    seen.add(r.id);
+    const testPoints = Number(testRows.get(r.id)?.points) || 0;
+    return { ...r, testPoints, points: r.learnPoints + testPoints };
+  });
+  for (const [id, x] of testRows) {
+    if (seen.has(id)) continue;
+    const testPoints = Number(x.points) || 0;
+    rows.push({
+      id, name: typeof x.name === "string" && x.name ? x.name : "Learner", learnPoints: 0, testPoints, points: testPoints,
+      currentStreak: 0, longestStreak: 0, tasksDone: 0, tasksTotal: 0, practiceSolved: 0,
+      lastSeen: x.updatedAt && typeof x.updatedAt.toDate === "function" ? x.updatedAt.toDate() : null,
+    });
+  }
+  scheduleRender();
+}
 let app;
 try { app = getApps().length ? getApp() : initializeApp(firebaseConfig); } catch { app = getApp(); }
 const db = getFirestore(app, "default");
@@ -397,23 +422,29 @@ onAuthStateChanged(getAuth(app), (user) => {
   me = user.uid;
   if (unsub) return;
   loadAllAvatars(db).then((m) => { avatars = m; if (rows.length) scheduleRender(); });
-  unsub = onSnapshot(query(collection(db, "leaderboard"), orderBy("points", "desc"), limit(200)), (snap) => {
-    rows = snap.docs.map((d) => {
-      const x = d.data();
-      return {
-        id: d.id, name: typeof x.name === "string" && x.name ? x.name : "Learner",
-        points: Number(x.points) || 0, currentStreak: Number(x.currentStreak) || 0, longestStreak: Number(x.longestStreak) || 0,
-        tasksDone: Number(x.tasksDone) || 0, tasksTotal: Number(x.tasksTotal) || 0, practiceSolved: Number(x.practiceSolved) || 0,
-        lastSeen: x.lastSeen && typeof x.lastSeen.toDate === "function" ? x.lastSeen.toDate() : null,
-      };
-    });
-    scheduleRender();
-  }, (err) => {
+  const onError = (err) => {
     console.error(err);
     emptyEl.className = "lbp-empty";
     emptyEl.replaceChildren("Could not load the leaderboard. Refresh to try again.");
     if (!emptyEl.isConnected) listEl.append(emptyEl);
-  });
+  };
+  unsub = onSnapshot(query(collection(db, "leaderboard"), orderBy("points", "desc"), limit(200)), (snap) => {
+    learnRows = snap.docs.map((d) => {
+      const x = d.data();
+      return {
+        id: d.id, name: typeof x.name === "string" && x.name ? x.name : "Learner",
+        learnPoints: Number(x.points) || 0, currentStreak: Number(x.currentStreak) || 0, longestStreak: Number(x.longestStreak) || 0,
+        tasksDone: Number(x.tasksDone) || 0, tasksTotal: Number(x.tasksTotal) || 0, practiceSolved: Number(x.practiceSolved) || 0,
+        lastSeen: x.lastSeen && typeof x.lastSeen.toDate === "function" ? x.lastSeen.toDate() : null,
+      };
+    });
+    mergeRows();
+  }, onError);
+  // Test points (written by the test backend): added to each learner's total.
+  onSnapshot(query(collection(db, "testLeaderboard"), orderBy("points", "desc"), limit(200)), (snap) => {
+    testRows = new Map(snap.docs.map((d) => [d.id, d.data()]));
+    mergeRows();
+  }, (err) => console.error(err));
 });
 // Refresh "Active Xm ago" labels and online state every 30s (in place — no animation replay).
 setInterval(() => { if (rows.length && !document.hidden) scheduleRender(); }, 30000);
