@@ -36,7 +36,8 @@ mkdir -p "$(dirname "$PW_FILE")"; chmod 700 "$(dirname "$PW_FILE")"
 if [ -s "$PW_FILE" ] && [ "$(auth signInWithPassword "$(cat "$PW_FILE")")" = "yes" ]; then
   echo "  ✔ Account already set up"
 else
-  PW=$(openssl rand -hex 24)
+  # The project's password policy allows at most 15 characters; include upper, lower, digit and symbol.
+  PW="Nb7_$(openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | cut -c1-11)"
   R=$(auth signUp "$PW")
   [ "$R" = "yes" ] || { echo "  Could not create the account ($R). If it says EMAIL_EXISTS, delete $BOT_EMAIL in Firebase Console → Authentication and run this again."; exit 1; }
   (umask 077; printf '%s' "$PW" > "$PW_FILE")
