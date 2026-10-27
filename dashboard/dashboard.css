@@ -835,6 +835,9 @@ header nav { justify-content: flex-start; }
   font-weight: 800;
 }
 .activity-feed li[data-type="login"] .activity-icon { color: #75cfa3; background: rgba(83,230,157,.08); }
+.activity-feed li[data-type="static"] .activity-icon { color: #ffc861; background: rgba(255,200,60,.1); }
+.activity-feed li[data-type="test"] .activity-icon { color: #8ab4ff; background: rgba(110,150,255,.1); }
+.activity-feed[hidden] { display: none; }
 .activity-text { min-width: 0; overflow: hidden; color: #d4c9be; font-size: .7rem; text-overflow: ellipsis; white-space: nowrap; }
 .activity-feed time { color: #7f746b; font: 650 .56rem ui-monospace,SFMono-Regular,Menlo,monospace; white-space: nowrap; }
 

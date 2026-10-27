@@ -498,6 +498,14 @@ html[data-theme="light"] .activity-feed li[data-type="login"] .activity-icon {
   color: #359767;
   background: rgba(83,230,157,0.072);
 }
+html[data-theme="light"] .activity-feed li[data-type="static"] .activity-icon {
+  color: #cc8500;
+  background: rgba(255,200,60,0.09);
+}
+html[data-theme="light"] .activity-feed li[data-type="test"] .activity-icon {
+  color: #0049cc;
+  background: rgba(110,150,255,0.09);
+}
 html[data-theme="light"] .activity-text {
   color: #3e3730;
 }
