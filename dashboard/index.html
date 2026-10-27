@@ -49,7 +49,7 @@
             <div class="system-title"><span id="score-title">Total points</span><span id="progress-rank">Rank —</span></div>
             <p class="score-total"><span id="progress-points">—</span><small>points</small></p>
             <p class="score-breakdown" id="progress-points-detail">Loading your points…</p>
-            <p class="score-static" id="score-static" hidden><a href="tasks/static/">Static tasks: <b>0</b> points</a> · added to your leaderboard total</p>
+            <p class="score-static" id="score-static" hidden><a href="tasks/static/">Static tasks: <b id="score-static-points">0</b></a> · <a href="test/">Tests: <b id="score-test-points">0</b></a> · added to your leaderboard total</p>
             <div class="score-streak">
               <div class="score-streak-head">
                 <span>Platform streak</span>
@@ -72,6 +72,7 @@
             <div class="progress-tile"><dt>Practice problems</dt><dd id="progress-practice">—</dd><small>solved</small></div>
             <div class="progress-tile" hidden><dt>Tasks pending</dt><dd id="progress-pending">—</dd><small>to do</small></div>
             <div class="progress-tile" hidden><dt>Tasks completed</dt><dd id="progress-done">—</dd><small id="progress-done-rate">—</small></div>
+            <div class="progress-tile progress-tile-points"><dt>Test points</dt><dd id="test-points-tile">—</dd><small id="test-points-detail">points</small></div>
             <div class="progress-tile progress-tile-points progress-tile-static"><dt>Static tasks</dt><dd id="static-points-tile">—</dd><small id="static-points-detail">points</small></div>
           </dl>
         </section>
@@ -167,7 +168,7 @@
   <script type="module" src="../dashboard/insights.js"></script>
   <script type="module" src="../dashboard/readiness.js"></script>
   <script type="module" src="../dashboard/rank-medal.js"></script>
-  <script type="module" src="../dashboard/static-points.js"></script>
+  <script type="module" src="../dashboard/extra-points.js"></script>
   <script type="module" src="../shared/session-limit.js"></script>
 </body>
 </html>
