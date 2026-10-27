@@ -36,16 +36,48 @@
       <div class="container">
         <div class="page-head">
           <span class="eyebrow">Games</span>
-          <h1 class="page-title">Coming soon</h1>
-          <p>We are working on this page. Check back soon.</p>
+          <h1 class="page-title">Learn by playing</h1>
+          <p>Quick games that test your Python and GenAI instincts. Each round explains the answer, so every miss teaches you something.</p>
         </div>
         <section class="page-body">
-          <article class="workspace-card" id="games-soon">
-            <div class="workspace-card-head"><span class="workspace-card-icon" aria-hidden="true">⏳</span><span class="workspace-card-label">Games</span></div>
-            <h3>Coming soon</h3>
-            <p>Games will be available here shortly.</p>
-            <a class="primary-action" href="../">Back to dashboard <span aria-hidden="true">→</span></a>
-          </article>
+          <div class="section-head gm-section-head"><h2>Python</h2><p>Read code like the interpreter does.</p></div>
+          <div class="workspace-grid tk-choice">
+            <a class="workspace-card tk-card gm-card" href="./output-oracle/" data-game="output-oracle">
+              <span class="tk-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m8 9-3 3 3 3M16 9l3 3-3 3M13.5 6l-3 12"/></svg></span>
+              <span class="gm-card-meta"><span class="gm-chip gm-chip-python">Python</span>10 rounds · 20s each</span>
+              <h3>Output Oracle</h3>
+              <p>Read a Python snippet and pick exactly what it prints. Lists, slicing, scope, closures and other classic gotchas.</p>
+              <span class="gm-card-best" data-best-for="output-oracle">Not played yet</span>
+              <span class="workspace-card-link">Play <span aria-hidden="true">→</span></span>
+            </a>
+            <a class="workspace-card tk-card gm-card" href="./bug-hunt/" data-game="bug-hunt">
+              <span class="tk-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="8" y="6" width="8" height="14" rx="4"/><path d="M12 20v-8M9 6l-1.5-2.5M15 6l1.5-2.5M8 11H4M20 11h-4M8 16H4.5M19.5 16H16"/></svg></span>
+              <span class="gm-card-meta"><span class="gm-chip gm-chip-python">Python</span>8 rounds · 2 tries</span>
+              <h3>Bug Hunt</h3>
+              <p>Each program has one broken line. Spot it before the clock runs out, then see the fix.</p>
+              <span class="gm-card-best" data-best-for="bug-hunt">Not played yet</span>
+              <span class="workspace-card-link">Play <span aria-hidden="true">→</span></span>
+            </a>
+          </div>
+          <div class="section-head gm-section-head"><h2>GenAI</h2><p>Make the calls a GenAI engineer makes every day.</p></div>
+          <div class="workspace-grid tk-choice">
+            <a class="workspace-card tk-card gm-card" href="./technique-match/" data-game="technique-match">
+              <span class="tk-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/></svg></span>
+              <span class="gm-card-meta"><span class="gm-chip gm-chip-genai">GenAI</span>10 rounds · 25s each</span>
+              <h3>Technique Match</h3>
+              <p>Real GenAI product problems. Choose RAG, fine-tuning, tools, embeddings, guardrails or the right temperature.</p>
+              <span class="gm-card-best" data-best-for="technique-match">Not played yet</span>
+              <span class="workspace-card-link">Play <span aria-hidden="true">→</span></span>
+            </a>
+            <a class="workspace-card tk-card gm-card" href="./temperature-lab/" data-game="temperature-lab">
+              <span class="tk-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/></svg></span>
+              <span class="gm-card-meta"><span class="gm-chip gm-chip-genai">GenAI</span>8 rounds · no timer</span>
+              <h3>Temperature Lab</h3>
+              <p>Drag the temperature and watch next-token probabilities change. Then work out what top-k and top-p leave behind.</p>
+              <span class="gm-card-best" data-best-for="temperature-lab">Not played yet</span>
+              <span class="workspace-card-link">Play <span aria-hidden="true">→</span></span>
+            </a>
+          </div>
         </section>
         <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
       </div>
@@ -57,5 +89,6 @@
   <script type="module" src="../../dashboard/dashboard.js"></script>
   <script type="module" src="../../dashboard/avatar-nav.js"></script>
 <script type="module" src="../../shared/session-limit.js"></script>
+  <script type="module" src="./hub.js"></script>
 </body>
 </html>
