@@ -3,6 +3,7 @@
 // A finished day gives 30 points, saved on the student's account (../task-sync.js); each day's code
 // and a copy of the progress are also kept in this browser (localStorage) so the page opens instantly.
 import { TOPICS, TOTAL_DAYS, taskForDay } from "./tasks-data.js";
+import { checkOutput } from "./check.js";
 import { finishedDays, recordDay, submittedCode, POINTS_PER_TASK } from "../task-sync.js";
 
 const app = document.getElementById("st-app");
@@ -69,35 +70,13 @@ async function runPython(code, { stdin = "", onOutput, onStatus } = {}) {
       if (data.type === "output") { if (data.stream === "out") out += data.text; else err += data.text; onOutput?.(data.stream, data.text); }
       else if (data.type === "echo") { out += data.text; onOutput?.("out", data.text); }
       else if (data.type === "status") onStatus?.(data.text);
-      else if (data.type === "needInput") fail("This task doesn't need input() — remove it and try again.\n");
+      else if (data.type === "needInput") fail(stdin ? "The program asked for more input() than this task gives it.\n" : "This task doesn't need input() — remove it and try again.\n");
       else if (data.type === "done") finish({ ok: data.ok, ms: data.ms });
       else if (data.type === "fatal") fail(`${data.text}\n`);
     };
     w.addEventListener("message", listen);
     w.postMessage({ type: "run", code, filename: "main.py", files: {}, stdin });
   });
-}
-
-// ---------- checking ----------
-const lines = (text) => text.replace(/\r/g, "").split("\n").map((l) => l.replace(/\s+$/, ""));
-export function checkOutput(check, result) {
-  const got = lines(result.out);
-  if (!result.ok) return { pass: false, items: [{ ok: false, label: "Program runs without errors" }] };
-  if (check.output !== undefined) {
-    const want = lines(check.output);
-    while (got.length && got.at(-1) === "") got.pop();
-    const items = want.map((w, i) => ({ ok: got[i] === w, label: `Line ${i + 1}: ${w}`, got: got[i] }));
-    if (got.length > want.length) items.push({ ok: false, label: `No extra lines (got ${got.length - want.length} more)` });
-    return { pass: items.every((x) => x.ok), items };
-  }
-  const items = check.rules.map((rule) => {
-    let hits = 0;
-    if (rule.line !== undefined) hits = got.filter((l) => l.trim() === rule.line).length;
-    else if (rule.regex !== undefined) { const re = new RegExp(rule.regex); hits = got.filter((l) => re.test(l.trim())).length; }
-    else if (rule.contains !== undefined) hits = result.out.includes(rule.contains) ? 1 : 0;
-    return { ok: hits >= (rule.count || 1), label: rule.label };
-  });
-  return { pass: items.every((x) => x.ok), items };
 }
 
 // ---------- "Submit?" pop-up ----------
@@ -109,7 +88,7 @@ function confirmSubmit(day) {
     const card = h("div", "st-confirm-card");
     const title = h("h2", "", "");
     title.id = "st-confirm-title";
-    const text = h("p", "", "Your code will be checked now. If it passes, this day is completed and your code is locked: you can't change it afterwards.");
+    const text = h("p", "", "Your code will be checked now. If it passes, the task is completed and your code is locked: you can't change it afterwards.");
     const row = h("div", "st-confirm-actions");
     const no = h("button", "secondary-action", "No, keep editing");
     const yes = h("button", "primary-action", "Yes, submit");
@@ -122,7 +101,7 @@ function confirmSubmit(day) {
     for (const b of [no, yes]) b.addEventListener("click", () => confirmDialog.close(b.value));
     confirmDialog.addEventListener("click", (e) => { if (e.target === confirmDialog) confirmDialog.close("no"); });
   }
-  confirmDialog.querySelector("h2").textContent = `Submit Day ${day}?`;
+  confirmDialog.querySelector("h2").textContent = "Submit this task?";
   confirmDialog.returnValue = "no";
   confirmDialog.showModal();
   confirmDialog.querySelector(".secondary-action").focus();
@@ -139,12 +118,12 @@ function renderList() {
   const progress = h("div", "st-progress");
   const pct = Math.round((done.size / TOTAL_DAYS) * 100);
   const label = h("div", "st-progress-label");
-  label.append(h("strong", "", `${done.size} / ${TOTAL_DAYS} days done`), h("span", "st-points-total", `⭐ ${done.size * POINTS_PER_TASK} points`));
+  label.append(h("strong", "", `${done.size} / ${TOTAL_DAYS} tasks done`), h("span", "st-points-total", `⭐ ${done.size * POINTS_PER_TASK} points`));
   progress.append(label, h("span", "st-progress-bar"));
   progress.lastChild.style.setProperty("--pct", `${pct}%`);
   progress.lastChild.setAttribute("role", "progressbar");
   progress.lastChild.setAttribute("aria-valuenow", String(pct));
-  progress.lastChild.setAttribute("aria-label", "Days done");
+  progress.lastChild.setAttribute("aria-label", "Tasks done");
   wrap.append(progress);
 
   TOPICS.forEach((topic, i) => {
@@ -158,7 +137,7 @@ function renderList() {
       card.href = `#day-${day}`;
       if (done.has(day)) card.dataset.done = "true";
       const top = h("div", "st-day-top");
-      top.append(html("span", "st-day-icon", done.has(day) ? ICON.tick : ICON[kind]), h("span", "st-day-num", `Day ${day}`));
+      top.append(html("span", "st-day-icon", done.has(day) ? ICON.tick : ICON[kind]));
       top.append(done.has(day) ? html("span", "st-done", `${ICON.check} Done · +${POINTS_PER_TASK}`) : h("span", "st-worth", `${POINTS_PER_TASK} pts`));
       card.append(top, h("h3", "", KIND[kind]), h("p", "", topic[kind].title), h("span", "workspace-card-link", done.has(day) ? "Open again →" : "Start →"));
       pair.append(card);
@@ -170,7 +149,7 @@ function renderList() {
   const next = TOPICS.length * 2 + 1;
   if (next <= TOTAL_DAYS) {
     const soon = h("div", "st-soon");
-    soon.append(h("strong", "", `Days ${next}–${TOTAL_DAYS}`), h("span", "", "More topics are coming soon."));
+    soon.append(h("strong", "", "More topics"), h("span", "", "are coming soon."));
     wrap.append(soon);
   }
   app.replaceChildren(wrap);
@@ -182,16 +161,16 @@ function renderTask(day) {
   if (!info) { location.hash = ""; return; }
   const { kind, topic, task, topicNumber } = info;
   head.hidden = true;
-  document.title = `Day ${day} · ${KIND[kind]} — Code Init`;
+  document.title = `${KIND[kind]} · ${topic.title} — Code Init`;
 
   const view = h("div", "st-task");
-  const back = h("a", "tk-back", "← All days");
+  const back = h("a", "tk-back", "← All tasks");
   back.href = "#";
 
   const titleRow = h("div", "st-task-head");
   const badge = html("span", `st-day-icon st-day-${kind}`, ICON[kind]);
   const titles = h("div");
-  titles.append(h("span", "eyebrow", `Day ${day} · Topic ${topicNumber} · ${topic.title}`), h("h1", "st-task-title", `${KIND[kind]}: ${task.title}`));
+  titles.append(h("span", "eyebrow", `Topic ${topicNumber} · ${topic.title}`), h("h1", "st-task-title", `${KIND[kind]}: ${task.title}`));
   titleRow.append(badge, titles);
 
   // Left: instructions
@@ -230,6 +209,15 @@ function renderTask(day) {
   const status = h("span", "st-status");
   bar.append(run, check, status, reset);
 
+  // Tasks that read input() get a box with what input() receives (one line per call). Submit always uses the task's own input.
+  let stdinBox = null;
+  if (task.check.stdin !== undefined) {
+    stdinBox = h("textarea", "st-stdin");
+    stdinBox.rows = 3;
+    stdinBox.spellcheck = false;
+    stdinBox.value = task.check.stdin.replace(/\n$/, "");
+    stdinBox.setAttribute("aria-label", "Program input");
+  }
   const output = h("pre", "st-output");
   output.setAttribute("aria-label", "Program output");
   output.append(h("span", "st-muted", "Output appears here. Press ▶ Run."));
@@ -238,7 +226,13 @@ function renderTask(day) {
   lockNote.append(html("span", "st-tick-big st-tick-sm", ICON.tick), "Completed: your submitted code is locked and can't be changed.");
   const result = h("div", "st-result");
   result.setAttribute("aria-live", "polite");
-  work.append(lockNote, editor, bar, output, result);
+  work.append(lockNote, editor, bar);
+  if (stdinBox) {
+    const label = h("label", "st-stdin-label", "Input for ▶ Run (one line per input() call)");
+    label.append(stdinBox);
+    work.append(label);
+  }
+  work.append(output, result);
 
   const layout = h("div", "st-layout");
   layout.append(brief, work);
@@ -272,12 +266,12 @@ function renderTask(day) {
     output.append(h("span", stream === "err" ? "st-err" : "", text));
     output.scrollTop = output.scrollHeight;
   };
-  const execute = async () => {
+  const execute = async (stdin = "") => {
     output.replaceChildren();
     result.replaceChildren();
     setBusy(true, "Starting Python…");
     try {
-      const res = await runPython(code.value, { onOutput: show, onStatus: (t) => { status.textContent = t; } });
+      const res = await runPython(code.value, { stdin, onOutput: show, onStatus: (t) => { status.textContent = t; } });
       if (!res.out && !res.err) show("out", "(no output)");
       status.textContent = res.ok ? `Finished${res.ms !== undefined ? ` in ${res.ms} ms` : ""}` : "Error";
       return res;
@@ -301,16 +295,16 @@ function renderTask(day) {
     submittedCode(day).then((c) => { if (c !== null && code.isConnected) lock(c); }).catch(() => {});
   }
 
-  run.addEventListener("click", () => { if (!busy) execute(); });
+  run.addEventListener("click", () => { if (!busy) execute(stdinBox ? stdinBox.value.replace(/\n?$/, "\n") : ""); });
   check.addEventListener("click", async () => {
     if (busy || code.readOnly) return;
     if (!(await confirmSubmit(day))) { code.focus(); return; }
-    const res = await execute();
+    const res = await execute(task.check.stdin || "");
     if (!res) return;
     const verdict = checkOutput(task.check, res);
     const box = h("div", `st-verdict ${verdict.pass ? "st-pass" : "st-fail"}`);
     const title = h("strong", "st-verdict-title");
-    if (verdict.pass) title.append(html("span", "st-tick-big", ICON.tick), `Day ${day} complete!`);
+    if (verdict.pass) title.append(html("span", "st-tick-big", ICON.tick), "Task complete!");
     else title.textContent = "Not yet — keep going";
     box.append(title);
     const list = h("ul", "st-checks");
@@ -342,7 +336,7 @@ function renderTask(day) {
         });
       save();
       const next = taskForDay(day + 1);
-      const go = h("a", "primary-action", next ? `Next: Day ${day + 1} →` : "Back to all days →");
+      const go = h("a", "primary-action", next ? "Next task →" : "Back to all tasks →");
       go.href = next ? `#day-${day + 1}` : "#";
       box.append(go);
     }

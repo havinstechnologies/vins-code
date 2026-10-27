@@ -1285,6 +1285,9 @@ a.tk-card > span.tk-icon[aria-hidden="true"] { display: grid; }
 .st-reset { padding: 8px 12px; border: 1px solid rgba(255,255,255,.12); border-radius: 10px; color: #a0948a; background: transparent; font: inherit; font-size: .72rem; font-weight: 700; cursor: pointer; }
 .st-reset:hover { color: #fff; border-color: rgba(255,255,255,.3); }
 .st-output { min-height: 90px; max-height: 260px; margin: 0; padding: 12px 14px; overflow: auto; border: 1px solid rgba(255,255,255,.08); border-radius: 14px; color: #e9ded4; background: #070504; font: .78rem/1.6 ui-monospace,SFMono-Regular,Menlo,monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.st-stdin-label { display: grid; gap: 6px; color: #b8aa9c; font-size: .78rem; font-weight: 600; }
+.st-stdin { width: 100%; box-sizing: border-box; padding: 10px 12px; resize: vertical; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; color: #e9ded4; background: #070504; font: .78rem/1.6 ui-monospace,SFMono-Regular,Menlo,monospace; }
+.st-stdin:focus { outline: 2px solid rgba(255,138,61,.5); outline-offset: 1px; }
 .st-output .st-err { color: #fca5a5; }
 .st-muted { color: #5c534c; }
 .st-verdict { display: grid; gap: 10px; padding: 16px 18px; border-radius: 16px; }

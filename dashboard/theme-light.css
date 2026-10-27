@@ -897,6 +897,17 @@ html[data-theme="light"] .st-output {
   color: #342b23;
   background: #f3f1ef;
 }
+html[data-theme="light"] .st-stdin-label {
+  color: #4f4841;
+}
+html[data-theme="light"] .st-stdin {
+  border: 1px solid rgba(60,38,20,0.125);
+  color: #342b23;
+  background: #f3f1ef;
+}
+html[data-theme="light"] .st-stdin:focus {
+  outline: 2px solid rgba(255,138,61,0.75);
+}
 html[data-theme="light"] .st-output .st-err {
   color: #c50707;
 }
