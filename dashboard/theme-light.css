@@ -764,7 +764,11 @@ html[data-theme="light"] .tk-card:focus-visible {
 }
 html[data-theme="light"] .tk-icon {
   border: 1px solid rgba(255,126,26,0.33);
+  color: #cc5d00;
   background: rgba(255,92,0,0.063);
+}
+html[data-theme="light"] .tk-card:hover .tk-icon {
+  background: rgba(255,92,0,0.117);
 }
 html[data-theme="light"] .tk-back {
   color: #cc5f00;

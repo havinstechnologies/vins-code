@@ -1220,7 +1220,13 @@ body[data-page="activity"] .page-body h3 + p { display: none; }
 .tk-choice .tk-card { min-height: 200px; color: inherit; text-decoration: none; cursor: pointer; }
 .page-body .tk-choice .tk-card:hover { transform: translateY(-3px); }
 .tk-card:focus-visible { outline: 2px solid #ffb000; outline-offset: 3px; }
-.tk-icon { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 18px; border: 1px solid rgba(255,126,26,.22); border-radius: 13px; background: rgba(255,92,0,.07); font-size: 1.35rem; }
+.tk-icon { display: grid; place-items: center; flex: none; width: 46px; height: 46px; margin-bottom: 18px; border: 1px solid rgba(255,126,26,.22); border-radius: 13px; color: #ff8d2e; background: rgba(255,92,0,.07); transition: transform .2s ease, background .2s ease; }
+/* ui.css makes aria-hidden spans inside links inline-block; keep the icon centred in its tile */
+a.tk-card > span.tk-icon[aria-hidden="true"] { display: grid; }
+.tk-icon svg { display: block; }
+.tk-card:hover .tk-icon { transform: scale(1.06); background: rgba(255,92,0,.13); }
+.tk-soon { display: flex; align-items: center; gap: 10px; }
+.tk-icon-sm { width: 34px; height: 34px; margin: 0; border-radius: 10px; }
 .tk-choice .tk-card h3 { font-size: 1.2rem; }
 .tk-back { display: table; margin-bottom: 14px; color: #ff9940; font-size: .78rem; font-weight: 700; text-decoration: none; }
 .tk-back:hover { text-decoration: underline; text-underline-offset: 4px; }
