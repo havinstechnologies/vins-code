@@ -8,7 +8,7 @@ import { initializeApp, getApp } from "https://www.gstatic.com/firebasejs/12.19.
 // Keep in sync with isNotesAdmin() in firestore.rules and storage.rules — the rules enforce this;
 // this list only decides which UI to show.
 export const ADMIN_DOMAIN = "admin.codeinit.site";
-export const ADMIN_EMAILS = [`notesadmin@${ADMIN_DOMAIN}`];
+export const ADMIN_EMAILS = [`notesadmin@${ADMIN_DOMAIN}`, `veera@${ADMIN_DOMAIN}`];
 export const toAdminEmail = (username) => {
   const u = String(username).trim().toLowerCase();
   return u.includes("@") ? u : `${u}@${ADMIN_DOMAIN}`;

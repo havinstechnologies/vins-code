@@ -2825,6 +2825,40 @@ html[data-theme="light"] .nt-file {
 html[data-theme="light"] .nt-file img {
   background: #f5f3f2;
 }
+html[data-theme="light"] .nt-viewer-back,
+html[data-theme="light"] .nt-viewer-dl {
+  border: 1px solid rgba(60,38,20,0.15);
+  color: #342b23;
+  background: #ffffff;
+}
+html[data-theme="light"] .nt-viewer-back:hover,
+html[data-theme="light"] .nt-viewer-dl:hover {
+  color: #1a1a1a;
+  border-color: rgba(255,126,26,0.675);
+}
+html[data-theme="light"] .nt-viewer-name {
+  color: #32210c;
+}
+html[data-theme="light"] .nt-viewer-media {
+  border: 1px solid rgba(60,38,20,0.1);
+  background: #f5f3f2;
+}
+html[data-theme="light"] .nt-viewer-media iframe {
+  background: #ffffff;
+}
+html[data-theme="light"] .nt-viewer-media:has(.nt-viewer-icon) {
+  color: #3c342d;
+}
+html[data-theme="light"] .nt-viewer-media p {
+  color: #635e5a;
+}
+html[data-theme="light"] .nt-pdf-page {
+  background: #ffffff;
+  box-shadow: 0 6px 20px -10px rgba(70,45,25,0.176);
+}
+html[data-theme="light"] .nt-viewer-loading {
+  color: #635e5a;
+}
 html[data-theme="light"] .nt-file-link {
   color: #342b23;
 }
