@@ -918,6 +918,34 @@ html[data-theme="light"] .st-tick-big {
   background: #22c55e;
   box-shadow: 0 0 18px -4px rgba(34,197,94,0.44);
 }
+html[data-theme="light"] .st-locked-note {
+  border: 1px solid rgba(134,239,172,0.45);
+  color: #18b450;
+  background: rgba(134,239,172,0.063);
+}
+html[data-theme="light"] .st-editor.st-locked {
+  border-color: rgba(134,239,172,0.375);
+}
+html[data-theme="light"] .st-editor.st-locked .st-code {
+  color: #403a33;
+}
+html[data-theme="light"] .st-confirm {
+  color: #2f261d;
+}
+html[data-theme="light"] .st-confirm::backdrop {
+  background: rgba(255,251,246,0.66);
+}
+html[data-theme="light"] .st-confirm-card {
+  border: 1px solid rgba(255,126,26,0.375);
+  background: #f9f8f7;
+  box-shadow: 0 40px 90px -30px rgba(70,45,25,0.198);
+}
+html[data-theme="light"] .st-confirm-card h2 {
+  color: #32210c;
+}
+html[data-theme="light"] .st-confirm-card p {
+  color: #403a33;
+}
 html[data-theme="light"] .st-award-ok {
   color: #cc7800;
 }

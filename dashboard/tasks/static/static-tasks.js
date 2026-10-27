@@ -3,7 +3,7 @@
 // A finished day gives 30 points, saved on the student's account (../task-sync.js); each day's code
 // and a copy of the progress are also kept in this browser (localStorage) so the page opens instantly.
 import { TOPICS, TOTAL_DAYS, taskForDay } from "./tasks-data.js";
-import { finishedDays, recordDay, POINTS_PER_TASK } from "../task-sync.js";
+import { finishedDays, recordDay, submittedCode, POINTS_PER_TASK } from "../task-sync.js";
 
 const app = document.getElementById("st-app");
 const head = document.querySelector(".page-head");
@@ -100,6 +100,35 @@ export function checkOutput(check, result) {
   return { pass: items.every((x) => x.ok), items };
 }
 
+// ---------- "Submit?" pop-up ----------
+let confirmDialog = null;
+function confirmSubmit(day) {
+  if (!confirmDialog) {
+    confirmDialog = h("dialog", "st-confirm");
+    confirmDialog.setAttribute("aria-labelledby", "st-confirm-title");
+    const card = h("div", "st-confirm-card");
+    const title = h("h2", "", "");
+    title.id = "st-confirm-title";
+    const text = h("p", "", "Your code will be checked now. If it passes, this day is completed and your code is locked: you can't change it afterwards.");
+    const row = h("div", "st-confirm-actions");
+    const no = h("button", "secondary-action", "No, keep editing");
+    const yes = h("button", "primary-action", "Yes, submit");
+    no.type = yes.type = "button";
+    no.value = "no"; yes.value = "yes";
+    row.append(no, yes);
+    card.append(title, text, row);
+    confirmDialog.append(card);
+    document.body.append(confirmDialog);
+    for (const b of [no, yes]) b.addEventListener("click", () => confirmDialog.close(b.value));
+    confirmDialog.addEventListener("click", (e) => { if (e.target === confirmDialog) confirmDialog.close("no"); });
+  }
+  confirmDialog.querySelector("h2").textContent = `Submit Day ${day}?`;
+  confirmDialog.returnValue = "no";
+  confirmDialog.showModal();
+  confirmDialog.querySelector(".secondary-action").focus();
+  return new Promise((resolve) => confirmDialog.addEventListener("close", () => resolve(confirmDialog.returnValue === "yes"), { once: true }));
+}
+
 // ---------- list view ----------
 function renderList() {
   head.hidden = false;
@@ -194,7 +223,7 @@ function renderTask(day) {
 
   const bar = h("div", "st-bar");
   const run = h("button", "secondary-action st-run", "▶ Run");
-  const check = h("button", "primary-action st-check", "Check");
+  const check = h("button", "primary-action st-check", "Submit");
   const reset = h("button", "st-reset", "Reset code");
   [run, check, reset].forEach((b) => { b.type = "button"; });
   run.title = "Run (Ctrl/⌘ + Enter)";
@@ -204,9 +233,12 @@ function renderTask(day) {
   const output = h("pre", "st-output");
   output.setAttribute("aria-label", "Program output");
   output.append(h("span", "st-muted", "Output appears here. Press ▶ Run."));
+  const lockNote = h("p", "st-locked-note");
+  lockNote.hidden = true;
+  lockNote.append(html("span", "st-tick-big st-tick-sm", ICON.tick), "Completed: your submitted code is locked and can't be changed.");
   const result = h("div", "st-result");
   result.setAttribute("aria-live", "polite");
-  work.append(editor, bar, output, result);
+  work.append(lockNote, editor, bar, output, result);
 
   const layout = h("div", "st-layout");
   layout.append(brief, work);
@@ -221,7 +253,7 @@ function renderTask(day) {
   code.addEventListener("input", () => { numbers(); store.set(codeKey(day), code.value); });
   code.addEventListener("keydown", (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); run.click(); return; }
-    if (e.key === "Tab" && !e.altKey) {
+    if (e.key === "Tab" && !e.altKey && !code.readOnly) {
       e.preventDefault();
       const { selectionStart: a, selectionEnd: b, value } = code;
       if (e.shiftKey) {
@@ -256,9 +288,23 @@ function renderTask(day) {
     } finally { busy = false; run.disabled = check.disabled = false; }
   };
 
+  // A finished day is read-only: the submitted code stays as it was (Run still works).
+  const lock = (submitted) => {
+    code.readOnly = true;
+    editor.classList.add("st-locked");
+    check.hidden = reset.hidden = true;
+    lockNote.hidden = false;
+    if (typeof submitted === "string") { code.value = submitted; numbers(); }
+  };
+  if (doneDays().has(day)) {
+    lock();
+    submittedCode(day).then((c) => { if (c !== null && code.isConnected) lock(c); }).catch(() => {});
+  }
+
   run.addEventListener("click", () => { if (!busy) execute(); });
   check.addEventListener("click", async () => {
-    if (busy) return;
+    if (busy || code.readOnly) return;
+    if (!(await confirmSubmit(day))) { code.focus(); return; }
     const res = await execute();
     if (!res) return;
     const verdict = checkOutput(task.check, res);
@@ -276,9 +322,11 @@ function renderTask(day) {
     box.append(list);
     if (verdict.pass) {
       markDone(day);
+      const submitted = code.value;
+      lock();
       const award = h("p", "st-award", "Saving your points…");
       box.append(award);
-      recordDay({ day, kind, topic: topic.title, title: task.title, code: code.value })
+      const save = () => recordDay({ day, kind, topic: topic.title, title: task.title, code: submitted })
         .then((r) => {
           award.className = "st-award st-award-ok";
           award.textContent = r.firstTime ? `+${r.points} points! Total task points: ${r.total}` : `Already finished before — your ${POINTS_PER_TASK} points were given then. Total: ${r.total}`;
@@ -286,8 +334,13 @@ function renderTask(day) {
         .catch((error) => {
           console.error("[tasks] save", error);
           award.className = "st-award st-award-err";
-          award.textContent = "Couldn't save your points (check your connection). Press Check again to retry.";
+          award.textContent = "Couldn't save your points (check your connection). ";
+          const retry = h("button", "st-reset", "Try again");
+          retry.type = "button";
+          retry.addEventListener("click", () => { award.className = "st-award"; award.textContent = "Saving your points…"; save(); });
+          award.append(retry);
         });
+      save();
       const next = taskForDay(day + 1);
       const go = h("a", "primary-action", next ? `Next: Day ${day + 1} →` : "Back to all days →");
       go.href = next ? `#day-${day + 1}` : "#";
@@ -317,7 +370,10 @@ window.addEventListener("hashchange", route);
 route();
 // Progress saved on the account (e.g. from another device) shows up once it has loaded.
 finishedDays().then((days) => {
-  const before = doneDays().size;
-  markDone(...days);
-  if (doneDays().size !== before && !location.hash.startsWith("#day-")) renderList();
+  const before = doneDays();
+  const added = [...days].filter((d) => !before.has(d));
+  if (!added.length) return;
+  markDone(...added);
+  const open = Number(location.hash.match(/^#day-(\d+)$/)?.[1]);
+  if (!open || added.includes(open)) route();   // the list, or the open day if it turned out to be finished
 }).catch((error) => console.warn("[tasks] progress", error));

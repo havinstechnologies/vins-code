@@ -30,6 +30,12 @@ export async function finishedDays() {
   return new Set(s.keys());
 }
 
+/** The code saved when the day was finished on this account, or null. */
+export async function submittedCode(day) {
+  const { saved: s } = await load();
+  return s.get(day)?.code ?? null;
+}
+
 /**
  * Records a finished day. Returns { points, total, firstTime }.
  * Points are only given the first time a day is finished.
