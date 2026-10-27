@@ -36,16 +36,24 @@
       <div class="container">
         <div class="page-head">
           <span class="eyebrow">Tasks</span>
-          <h1 class="page-title">Coming soon</h1>
-          <p>We are working on this page. Check back soon.</p>
+          <h1 class="page-title">Choose your tasks</h1>
+          <p>Pick a track to start practising.</p>
         </div>
         <section class="page-body">
-          <article class="workspace-card" id="tasks">
-            <div class="workspace-card-head"><span class="workspace-card-icon" aria-hidden="true">⏳</span><span class="workspace-card-label">Tasks</span></div>
-            <h3>Coming soon</h3>
-            <p>Tasks will be available here shortly.</p>
-            <a class="primary-action" href="../">Back to dashboard <span aria-hidden="true">→</span></a>
-          </article>
+          <div class="workspace-grid tk-choice">
+            <a class="workspace-card tk-card" href="./static/">
+              <span class="tk-icon" aria-hidden="true">📄</span>
+              <h3>Static</h3>
+              <p>Static tasks.</p>
+              <span class="workspace-card-link">Open <span aria-hidden="true">→</span></span>
+            </a>
+            <a class="workspace-card tk-card" href="./dynamic/">
+              <span class="tk-icon" aria-hidden="true">⚡</span>
+              <h3>Dynamic</h3>
+              <p>Dynamic tasks.</p>
+              <span class="workspace-card-link">Open <span aria-hidden="true">→</span></span>
+            </a>
+          </div>
         </section>
         <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
       </div>

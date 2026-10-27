@@ -866,7 +866,6 @@ header nav { justify-content: flex-start; }
 body[data-page="activity"] .activity-feed { max-height: none; }
 /* On single pages the page heading already names the card */
 .page-body .workspace-card-head { display: none; }
-body[data-page="tasks"] .page-body h3,
 body[data-page="practice"] .page-body h3,
 body[data-page="practice"] .page-body h3 + p,
 body[data-page="activity"] .page-body h3,
@@ -1216,6 +1215,15 @@ body[data-page="activity"] .page-body h3 + p { display: none; }
 /* Keep link + status on one row on phones too */
 .practice-path .track-footer { flex-direction: row !important; align-items: center !important; }
 .practice-path .track-link { padding: 0 !important; text-align: left !important; }
+
+/* Tasks page: Static / Dynamic choice cards (whole card is the link) */
+.tk-choice .tk-card { min-height: 200px; color: inherit; text-decoration: none; cursor: pointer; }
+.page-body .tk-choice .tk-card:hover { transform: translateY(-3px); }
+.tk-card:focus-visible { outline: 2px solid #ffb000; outline-offset: 3px; }
+.tk-icon { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 18px; border: 1px solid rgba(255,126,26,.22); border-radius: 13px; background: rgba(255,92,0,.07); font-size: 1.35rem; }
+.tk-choice .tk-card h3 { font-size: 1.2rem; }
+.tk-back { display: table; margin-bottom: 14px; color: #ff9940; font-size: .78rem; font-weight: 700; text-decoration: none; }
+.tk-back:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 /* Buttons inside cards size to their label instead of stretching */
 .workspace-card > .primary-action,

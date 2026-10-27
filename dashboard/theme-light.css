@@ -759,6 +759,16 @@ html[data-theme="light"] .lab-panel iframe {
 html[data-theme="light"] .track.colab {
   --track: #f9ab00;
 }
+html[data-theme="light"] .tk-card:focus-visible {
+  outline: 2px solid #ffb000;
+}
+html[data-theme="light"] .tk-icon {
+  border: 1px solid rgba(255,126,26,0.33);
+  background: rgba(255,92,0,0.063);
+}
+html[data-theme="light"] .tk-back {
+  color: #cc5f00;
+}
 html[data-theme="light"] .lab-stage {
   background: var(--ink, #f4f3f1);
 }
