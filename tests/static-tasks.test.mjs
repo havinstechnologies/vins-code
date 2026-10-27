@@ -1,5 +1,5 @@
 // Checks every Static task with local python3 and the same checker the page uses:
-// the starter must fail and the reference solution must pass.
+// the starter must fail and the reference solution must pass. Each topic quiz has 5 well-formed questions.
 //   node tests/static-tasks.test.mjs
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -38,6 +38,12 @@ TOPICS.forEach((topic, i) => {
       (solutionPasses ? "" : "  (solution fails)"));
     if (!solutionPasses) console.log(run(solutions[i][kind], task.check.stdin || "").out);
   }
+});
+TOPICS.forEach((topic, i) => {
+  const quiz = topic.quiz || [];
+  const ok = quiz.length === 5 && quiz.every((q) => q.q && q.why && q.options.length === 4 && new Set(q.options).size === 4 && q.answer >= 0 && q.answer < 4);
+  if (!ok) failures++;
+  console.log(`${ok ? "ok  " : "FAIL"} ${i + 1}. ${topic.title} / quiz`);
 });
 console.log(failures ? `\n${failures} failing` : "\nall tasks ok");
 process.exit(failures ? 1 : 0);

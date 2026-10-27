@@ -1,10 +1,10 @@
-// Static tasks page: the 40-day list (#) and one task with an editor (#day-N).
+// Static tasks page: the 20 topics (#), a topic's 3 steps (#topic-N), one task with an editor (#day-N) and a topic quiz (#quiz-N).
 // Code runs in the browser with the Python page's Pyodide worker; "Check" tests the program's output.
 // A finished day gives 30 points, saved on the student's account (../task-sync.js); each day's code
 // and a copy of the progress are also kept in this browser (localStorage) so the page opens instantly.
-import { TOPICS, TOTAL_DAYS, taskForDay } from "./tasks-data.js";
+import { TOPICS, taskForDay } from "./tasks-data.js";
 import { checkOutput } from "./check.js";
-import { finishedDays, recordDay, submittedCode, POINTS_PER_TASK } from "../task-sync.js";
+import { finishedDays, recordDay, submittedCode, quizResults, recordQuiz, POINTS_PER_TASK, POINTS_PER_ANSWER } from "../task-sync.js";
 
 const app = document.getElementById("st-app");
 const head = document.querySelector(".page-head");
@@ -19,6 +19,9 @@ const store = {
 };
 const doneDays = () => new Set(JSON.parse(store.get(DONE_KEY, "[]")));
 const markDone = (...days) => { const d = doneDays(); days.forEach((x) => d.add(x)); store.set(DONE_KEY, JSON.stringify([...d])); };
+const QUIZ_KEY = "ci-static-quiz";   // { topic: { answers, correct, points } }
+const quizDone = () => { try { return new Map(Object.entries(JSON.parse(store.get(QUIZ_KEY, "{}"))).map(([k, v]) => [Number(k), v])); } catch { return new Map(); } };
+const markQuiz = (t, r) => { const m = Object.fromEntries(quizDone()); m[t] = { answers: r.answers, correct: r.correct, points: r.points }; store.set(QUIZ_KEY, JSON.stringify(m)); };
 
 const h = (tag, cls, text) => {
   const el = document.createElement(tag);
@@ -32,9 +35,10 @@ const ICON = {
   write: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>',
   fix: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4M16 2v4"/><path d="M9 9h6a3 3 0 0 1 3 3v3a6 6 0 0 1-12 0v-3a3 3 0 0 1 3-3z"/><path d="M3 13h3M18 13h3M4 20l2.5-2M20 20l-2.5-2"/></svg>',
   tick: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
+  quiz: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>',
   check: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
 };
-const KIND = { write: "Write the code", fix: "Fix the error" };
+const KIND = { write: "Write the code", fix: "Fix the error", quiz: "Quiz" };
 
 // ---------- Python runner (shared worker from the Python page) ----------
 let worker = null, ready = null;
@@ -81,14 +85,14 @@ async function runPython(code, { stdin = "", onOutput, onStatus } = {}) {
 
 // ---------- "Submit?" pop-up ----------
 let confirmDialog = null;
-function confirmSubmit(day) {
+function confirmSubmit(heading = "Submit this task?", body = "Your code will be checked now. If it passes, the task is completed and your code is locked: you can't change it afterwards.") {
   if (!confirmDialog) {
     confirmDialog = h("dialog", "st-confirm");
     confirmDialog.setAttribute("aria-labelledby", "st-confirm-title");
     const card = h("div", "st-confirm-card");
     const title = h("h2", "", "");
     title.id = "st-confirm-title";
-    const text = h("p", "", "Your code will be checked now. If it passes, the task is completed and your code is locked: you can't change it afterwards.");
+    const text = h("p");
     const row = h("div", "st-confirm-actions");
     const no = h("button", "secondary-action", "No, keep editing");
     const yes = h("button", "primary-action", "Yes, submit");
@@ -101,58 +105,231 @@ function confirmSubmit(day) {
     for (const b of [no, yes]) b.addEventListener("click", () => confirmDialog.close(b.value));
     confirmDialog.addEventListener("click", (e) => { if (e.target === confirmDialog) confirmDialog.close("no"); });
   }
-  confirmDialog.querySelector("h2").textContent = "Submit this task?";
+  confirmDialog.querySelector("h2").textContent = heading;
+  confirmDialog.querySelector("p").textContent = body;
   confirmDialog.returnValue = "no";
   confirmDialog.showModal();
   confirmDialog.querySelector(".secondary-action").focus();
   return new Promise((resolve) => confirmDialog.addEventListener("close", () => resolve(confirmDialog.returnValue === "yes"), { once: true }));
 }
 
-// ---------- list view ----------
+// ---------- topic steps: 1 Fix the error, 2 Write the code, 3 Quiz ----------
+const stepsOf = (t) => [
+  { kind: "fix", hash: `#day-${t * 2}`, day: t * 2 },
+  { kind: "write", hash: `#day-${t * 2 - 1}`, day: t * 2 - 1 },
+  { kind: "quiz", hash: `#quiz-${t}`, quiz: t },
+];
+const stepDone = (step) => (step.kind === "quiz" ? quizDone().has(step.quiz) : doneDays().has(step.day));
+const stepPoints = (step) => (step.kind === "quiz" ? quizDone().get(step.quiz)?.points ?? 0 : POINTS_PER_TASK);
+// The step after this one: the next step of the topic, else the first step of the next topic.
+function nextStep(t, kind) {
+  const steps = stepsOf(t);
+  const i = steps.findIndex((s) => s.kind === kind);
+  if (steps[i + 1]) return { ...steps[i + 1], label: `Next: ${KIND[steps[i + 1].kind]} →` };
+  if (t < TOPICS.length) return { ...stepsOf(t + 1)[0], label: `Next topic: ${TOPICS[t].title} →` };
+  return { hash: "#", label: "Back to all topics →" };
+}
+const totalPoints = () => doneDays().size * POINTS_PER_TASK + [...quizDone().values()].reduce((n, q) => n + q.points, 0);
+
+// ---------- list view: the 20 topics ----------
 function renderList() {
   head.hidden = false;
   document.title = "Static tasks — Code Init";
-  const done = doneDays();
   const wrap = h("div", "st-list");
+  const all = TOPICS.length * 3;
+  const finished = TOPICS.reduce((n, _, i) => n + stepsOf(i + 1).filter(stepDone).length, 0);
 
   const progress = h("div", "st-progress");
-  const pct = Math.round((done.size / TOTAL_DAYS) * 100);
+  const pct = Math.round((finished / all) * 100);
   const label = h("div", "st-progress-label");
-  label.append(h("strong", "", `${done.size} / ${TOTAL_DAYS} tasks done`), h("span", "st-points-total", `⭐ ${done.size * POINTS_PER_TASK} points`));
+  label.append(h("strong", "", `${finished} / ${all} steps done`), h("span", "st-points-total", `⭐ ${totalPoints()} points`));
   progress.append(label, h("span", "st-progress-bar"));
   progress.lastChild.style.setProperty("--pct", `${pct}%`);
   progress.lastChild.setAttribute("role", "progressbar");
   progress.lastChild.setAttribute("aria-valuenow", String(pct));
-  progress.lastChild.setAttribute("aria-label", "Tasks done");
+  progress.lastChild.setAttribute("aria-label", "Steps done");
   wrap.append(progress);
 
+  const grid = h("div", "st-topics");
   TOPICS.forEach((topic, i) => {
-    const block = h("section", "st-topic");
-    const title = h("div", "st-topic-head");
-    title.append(h("span", "st-topic-num", `Topic ${i + 1}`), h("h2", "", topic.title), h("p", "", topic.about));
-    const pair = h("div", "st-pair");
-    for (const kind of ["write", "fix"]) {
-      const day = i * 2 + (kind === "write" ? 1 : 2);
-      const card = h("a", `workspace-card st-day st-day-${kind}`);
-      card.href = `#day-${day}`;
-      if (done.has(day)) card.dataset.done = "true";
-      const top = h("div", "st-day-top");
-      top.append(html("span", "st-day-icon", done.has(day) ? ICON.tick : ICON[kind]));
-      top.append(done.has(day) ? html("span", "st-done", `${ICON.check} Done · +${POINTS_PER_TASK}`) : h("span", "st-worth", `${POINTS_PER_TASK} pts`));
-      card.append(top, h("h3", "", KIND[kind]), h("p", "", topic[kind].title), h("span", "workspace-card-link", done.has(day) ? "Open again →" : "Start →"));
-      pair.append(card);
-    }
-    block.append(title, pair);
-    wrap.append(block);
+    const steps = stepsOf(i + 1);
+    const n = steps.filter(stepDone).length;
+    const card = h("a", "workspace-card st-topic-card");
+    card.href = `#topic-${i + 1}`;
+    if (n === steps.length) card.dataset.done = "true";
+    const top = h("div", "st-day-top");
+    top.append(n === steps.length ? html("span", "st-day-icon st-topic-badge", ICON.tick) : h("span", "st-day-icon st-topic-badge", String(i + 1)));
+    const dots = h("span", "st-dots");
+    dots.setAttribute("aria-label", `${n} of ${steps.length} steps done`);
+    for (const step of steps) { const d = h("span", "st-dot"); if (stepDone(step)) d.dataset.done = "true"; d.title = KIND[step.kind]; dots.append(d); }
+    top.append(dots);
+    card.append(top, h("span", "st-topic-num", `Topic ${i + 1}`), h("h3", "", topic.title), h("p", "", topic.about),
+      h("span", "workspace-card-link", n === steps.length ? "Completed · open →" : n ? `Continue (${n}/3) →` : "Start →"));
+    grid.append(card);
+  });
+  wrap.append(grid);
+  app.replaceChildren(wrap);
+}
+
+// ---------- topic view: its 3 steps ----------
+function renderTopic(t) {
+  const topic = TOPICS[t - 1];
+  if (!topic) { location.hash = ""; return; }
+  head.hidden = true;
+  document.title = `${topic.title} — Code Init`;
+  const view = h("div", "st-topic-view");
+  const back = h("a", "tk-back", "← All topics");
+  back.href = "#";
+  const titles = h("div", "st-topic-head");
+  titles.append(h("span", "eyebrow", `Topic ${t} of ${TOPICS.length}`), h("h1", "st-task-title", topic.title), h("p", "", topic.about));
+  const list = h("div", "st-steps");
+  stepsOf(t).forEach((step, i) => {
+    const done = stepDone(step);
+    const card = h("a", `workspace-card st-day st-day-${step.kind}`);
+    card.href = step.hash;
+    if (done) card.dataset.done = "true";
+    const top = h("div", "st-day-top");
+    top.append(html("span", "st-day-icon", done ? ICON.tick : ICON[step.kind]));
+    if (step.kind === "quiz") {
+      const r = quizDone().get(step.quiz);
+      top.append(r ? html("span", "st-done", `${ICON.check} ${r.correct}/5 · +${r.points}`) : h("span", "st-worth", `up to ${5 * POINTS_PER_ANSWER} pts`));
+    } else top.append(done ? html("span", "st-done", `${ICON.check} Done · +${POINTS_PER_TASK}`) : h("span", "st-worth", `${POINTS_PER_TASK} pts`));
+    const sub = step.kind === "quiz" ? "5 quick questions" : topic[step.kind].title;
+    card.append(top, h("span", "st-step-num", `Step ${i + 1}`), h("h3", "", KIND[step.kind]), h("p", "", sub),
+      h("span", "workspace-card-link", done ? (step.kind === "quiz" ? "See answers →" : "Open again →") : "Start →"));
+    list.append(card);
+  });
+  view.append(back, titles, list);
+  app.replaceChildren(view);
+  window.scrollTo({ top: 0 });
+}
+
+// ---------- quiz view ----------
+function renderQuiz(t) {
+  const topic = TOPICS[t - 1];
+  if (!topic) { location.hash = ""; return; }
+  head.hidden = true;
+  document.title = `Quiz · ${topic.title} — Code Init`;
+  const view = h("div", "st-task st-quiz");
+  const back = h("a", "tk-back", `← Topic ${t}`);
+  back.href = `#topic-${t}`;
+  const titleRow = h("div", "st-task-head");
+  const titles = h("div");
+  titles.append(h("span", "eyebrow", `Topic ${t} · ${topic.title}`), h("h1", "st-task-title", "Quiz: 5 questions"));
+  titleRow.append(html("span", "st-day-icon st-day-quiz", ICON.quiz), titles);
+  const intro = h("p", "st-intro", `Choose one answer per question. ${POINTS_PER_ANSWER} points for each correct answer. You can submit once.`);
+
+  const form = h("form", "st-quiz-form");
+  const picks = new Array(topic.quiz.length).fill(null);
+  const items = topic.quiz.map((q, qi) => {
+    const box = h("fieldset", "st-q");
+    const legend = h("legend");
+    legend.append(h("span", "st-q-num", `${qi + 1}.`), html("span", "", q.q));
+    box.append(legend);
+    const inputs = q.options.map((opt, oi) => {
+      const lab = h("label", "st-opt");
+      const input = h("input");
+      input.type = "radio"; input.name = `q${qi}`; input.value = String(oi);
+      input.addEventListener("change", () => { picks[qi] = oi; update(); });
+      lab.append(input, h("span", "st-opt-letter", "ABCD"[oi]), h("span", "st-opt-text", opt));
+      box.append(lab);
+      return { lab, input };
+    });
+    form.append(box);
+    return { box, inputs };
   });
 
-  const next = TOPICS.length * 2 + 1;
-  if (next <= TOTAL_DAYS) {
-    const soon = h("div", "st-soon");
-    soon.append(h("strong", "", "More topics"), h("span", "", "are coming soon."));
-    wrap.append(soon);
+  const bar = h("div", "st-bar");
+  const submit = h("button", "primary-action st-check", "Submit answers");
+  submit.type = "submit";
+  const status = h("span", "st-status");
+  bar.append(submit, status);
+  form.append(bar);
+  const result = h("div", "st-result");
+  result.setAttribute("aria-live", "polite");
+  view.append(back, titleRow, intro, form, result);
+  app.replaceChildren(view);
+  window.scrollTo({ top: 0 });
+
+  function update() {
+    const left = picks.filter((p) => p === null).length;
+    submit.disabled = left > 0;
+    status.textContent = left ? `${left} question${left === 1 ? "" : "s"} left` : "All answered";
   }
-  app.replaceChildren(wrap);
+  update();
+
+  // Shows the marked answers and locks the quiz.
+  function reveal(answers) {
+    let correct = 0;
+    topic.quiz.forEach((q, qi) => {
+      const { box, inputs } = items[qi];
+      inputs.forEach(({ lab, input }, oi) => {
+        input.disabled = true;
+        input.checked = answers[qi] === oi;
+        if (oi === q.answer) lab.dataset.state = "right";
+        else if (answers[qi] === oi) lab.dataset.state = "wrong";
+      });
+      if (answers[qi] === q.answer) correct++;
+      box.dataset.state = answers[qi] === q.answer ? "right" : "wrong";
+      if (!box.querySelector(".st-why")) box.append(h("p", "st-why", `${answers[qi] === q.answer ? "✓ Correct." : "✗ Not quite."} ${q.why}`));
+    });
+    bar.hidden = true;
+    return correct;
+  }
+
+  const saved = quizDone().get(t);
+  if (saved) {
+    const correct = reveal(saved.answers);
+    result.replaceChildren(scoreBox(correct, saved.points, null));
+  }
+  quizResults().then((m) => {
+    const r = m.get(t);
+    if (!r || !view.isConnected || bar.hidden) return;
+    markQuiz(t, r);
+    result.replaceChildren(scoreBox(reveal(r.answers), r.points, null));
+  }).catch(() => {});
+
+  function scoreBox(correct, points, award) {
+    const box = h("div", `st-verdict ${correct >= 3 ? "st-pass" : "st-fail"}`);
+    const title = h("strong", "st-verdict-title");
+    if (correct >= 3) title.append(html("span", "st-tick-big", ICON.tick));
+    title.append(`You scored ${correct} / ${topic.quiz.length}`);
+    box.append(title, award || h("p", "st-award st-award-ok", `+${points} points for this quiz`));
+    const next = nextStep(t, "quiz");
+    const go = h("a", "primary-action", next.label);
+    go.href = next.hash;
+    box.append(go);
+    return box;
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (picks.includes(null) || bar.hidden) return;
+    if (!(await confirmSubmit("Submit your answers?", "Your answers will be marked now. You can only submit this quiz once."))) return;
+    const answers = picks.slice();
+    const correct = reveal(answers);
+    const points = correct * POINTS_PER_ANSWER;
+    markQuiz(t, { answers, correct, points });
+    const award = h("p", "st-award", "Saving your points…");
+    result.replaceChildren(scoreBox(correct, points, award));
+    const save = () => recordQuiz({ quiz: t, topic: topic.title, answers, correct })
+      .then((r) => {
+        award.className = "st-award st-award-ok";
+        award.textContent = r.firstTime ? `+${r.points} points! Total task points: ${r.total}` : `Already answered before: ${r.record.correct}/5 (+${r.record.points}) was saved then. Total: ${r.total}`;
+        if (!r.firstTime) markQuiz(t, r.record);
+      })
+      .catch((error) => {
+        console.error("[tasks] quiz save", error);
+        award.className = "st-award st-award-err";
+        award.textContent = "Couldn't save your points (check your connection). ";
+        const retry = h("button", "st-reset", "Try again");
+        retry.type = "button";
+        retry.addEventListener("click", () => { award.className = "st-award"; award.textContent = "Saving your points…"; save(); });
+        award.append(retry);
+      });
+    save();
+    result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
 }
 
 // ---------- task view ----------
@@ -164,8 +341,8 @@ function renderTask(day) {
   document.title = `${KIND[kind]} · ${topic.title} — Code Init`;
 
   const view = h("div", "st-task");
-  const back = h("a", "tk-back", "← All tasks");
-  back.href = "#";
+  const back = h("a", "tk-back", `← Topic ${topicNumber}`);
+  back.href = `#topic-${topicNumber}`;
 
   const titleRow = h("div", "st-task-head");
   const badge = html("span", `st-day-icon st-day-${kind}`, ICON[kind]);
@@ -298,7 +475,7 @@ function renderTask(day) {
   run.addEventListener("click", () => { if (!busy) execute(stdinBox ? stdinBox.value.replace(/\n?$/, "\n") : ""); });
   check.addEventListener("click", async () => {
     if (busy || code.readOnly) return;
-    if (!(await confirmSubmit(day))) { code.focus(); return; }
+    if (!(await confirmSubmit())) { code.focus(); return; }
     const res = await execute(task.check.stdin || "");
     if (!res) return;
     const verdict = checkOutput(task.check, res);
@@ -335,9 +512,9 @@ function renderTask(day) {
           award.append(retry);
         });
       save();
-      const next = taskForDay(day + 1);
-      const go = h("a", "primary-action", next ? "Next task →" : "Back to all tasks →");
-      go.href = next ? `#day-${day + 1}` : "#";
+      const next = nextStep(topicNumber, kind);
+      const go = h("a", "primary-action", next.label);
+      go.href = next.hash;
       box.append(go);
     }
     result.replaceChildren(box);
@@ -357,17 +534,23 @@ function renderTask(day) {
 
 // ---------- routing ----------
 function route() {
-  const m = location.hash.match(/^#day-(\d+)$/);
-  if (m) renderTask(Number(m[1])); else renderList();
+  const m = location.hash.match(/^#(day|topic|quiz)-(\d+)$/);
+  if (!m) renderList();
+  else if (m[1] === "day") renderTask(Number(m[2]));
+  else if (m[1] === "topic") renderTopic(Number(m[2]));
+  else renderQuiz(Number(m[2]));
 }
 window.addEventListener("hashchange", route);
 route();
 // Progress saved on the account (e.g. from another device) shows up once it has loaded.
-finishedDays().then((days) => {
-  const before = doneDays();
+Promise.all([finishedDays(), quizResults()]).then(([days, quizzes]) => {
+  const before = doneDays(), beforeQuiz = quizDone();
   const added = [...days].filter((d) => !before.has(d));
-  if (!added.length) return;
+  const addedQuiz = [...quizzes.keys()].filter((t) => !beforeQuiz.has(t));
+  if (!added.length && !addedQuiz.length) return;
   markDone(...added);
-  const open = Number(location.hash.match(/^#day-(\d+)$/)?.[1]);
-  if (!open || added.includes(open)) route();   // the list, or the open day if it turned out to be finished
+  addedQuiz.forEach((t) => markQuiz(t, quizzes.get(t)));
+  const open = location.hash.match(/^#(day|topic|quiz)-(\d+)$/);
+  // Re-draw the list and topic pages; an open task only if it turned out to be finished (the quiz view updates itself).
+  if (!open || open[1] === "topic" || (open[1] === "day" && added.includes(Number(open[2])))) route();
 }).catch((error) => console.warn("[tasks] progress", error));

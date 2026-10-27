@@ -788,11 +788,100 @@ html[data-theme="light"] .st-progress-bar::after {
 html[data-theme="light"] .st-topic-num {
   color: #cc5f00;
 }
-html[data-theme="light"] .st-topic-head h2 {
-  color: #32210c;
-}
 html[data-theme="light"] .st-topic-head p {
   color: #635d58;
+}
+html[data-theme="light"] .st-topic-card:focus-visible {
+  outline: 2px solid #ffb000;
+}
+html[data-theme="light"] .st-topic-card[data-done="true"] {
+  border-color: rgba(134,239,172,0.375);
+}
+html[data-theme="light"] .st-topic-card[data-done="true"] .st-topic-badge {
+  border-color: rgba(74,222,128,0.675);
+  background: #22c55e;
+}
+html[data-theme="light"] .st-dot {
+  background: rgba(60,38,20,0.108);
+}
+html[data-theme="light"] .st-dot[data-done="true"] {
+  background: #22c55e;
+  box-shadow: 0 0 8px -1px rgba(34,197,94,0.385);
+}
+html[data-theme="light"] .st-step-num {
+  color: #59534f;
+}
+html[data-theme="light"] .st-day-quiz .st-day-icon,
+html[data-theme="light"] .st-day-icon.st-day-quiz {
+  border-color: rgba(147,197,253,0.45);
+  color: #0460c8;
+  background: rgba(147,197,253,0.072);
+}
+html[data-theme="light"] .st-quiz > .st-intro {
+  color: #4f4841;
+}
+html[data-theme="light"] .st-q {
+  border: 1px solid rgba(60,38,20,0.1);
+  background: rgba(60,38,20,0.018);
+}
+html[data-theme="light"] .st-q[data-state="right"] {
+  border-color: rgba(134,239,172,0.45);
+}
+html[data-theme="light"] .st-q[data-state="wrong"] {
+  border-color: rgba(252,165,165,0.42);
+}
+html[data-theme="light"] .st-q legend {
+  color: #32210c;
+}
+html[data-theme="light"] .st-q legend code {
+  color: #cc7800;
+  background: rgba(255,176,0,0.09);
+}
+html[data-theme="light"] .st-q-num {
+  color: #cc5f00;
+}
+html[data-theme="light"] .st-opt {
+  border: 1px solid rgba(60,38,20,0.088);
+  color: #342b23;
+}
+html[data-theme="light"] .st-opt:hover {
+  border-color: rgba(255,153,64,0.525);
+}
+html[data-theme="light"] .st-opt:has(input:checked) {
+  border-color: rgba(255,153,64,0.9);
+  background: rgba(255,92,0,0.072);
+}
+html[data-theme="light"] .st-opt:has(input:focus-visible) {
+  outline: 2px solid #ffb000;
+}
+html[data-theme="light"] .st-opt-letter {
+  color: #59534f;
+  background: rgba(60,38,20,0.054);
+}
+html[data-theme="light"] .st-opt:has(input:checked) .st-opt-letter {
+  background: #ff9940;
+}
+html[data-theme="light"] .st-opt:has(input:disabled):hover {
+  border-color: rgba(60,38,20,0.088);
+}
+html[data-theme="light"] .st-q .st-opt[data-state="right"],
+html[data-theme="light"] .st-q .st-opt[data-state="right"]:hover {
+  border-color: rgba(74,222,128,0.825);
+  background: rgba(34,197,94,0.09);
+}
+html[data-theme="light"] .st-q .st-opt[data-state="right"] .st-opt-letter {
+  background: #22c55e;
+}
+html[data-theme="light"] .st-q .st-opt[data-state="wrong"],
+html[data-theme="light"] .st-q .st-opt[data-state="wrong"]:hover {
+  border-color: rgba(248,113,113,0.75);
+  background: rgba(248,113,113,0.072);
+}
+html[data-theme="light"] .st-q .st-opt[data-state="wrong"] .st-opt-letter {
+  background: #ef4444;
+}
+html[data-theme="light"] .st-why {
+  color: #4f4841;
 }
 html[data-theme="light"] .st-day:focus-visible {
   outline: 2px solid #ffb000;
@@ -826,13 +915,6 @@ html[data-theme="light"] .st-day-num {
 html[data-theme="light"] .st-done {
   color: #18b450;
   background: rgba(134,239,172,0.09);
-}
-html[data-theme="light"] .st-soon {
-  border: 1px dashed rgba(60,38,20,0.125);
-  color: #635d58;
-}
-html[data-theme="light"] .st-soon strong {
-  color: #3c342d;
 }
 html[data-theme="light"] .st-task-title {
   color: #32210c;
