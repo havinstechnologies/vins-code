@@ -1,13 +1,17 @@
 // Saves finished practice tasks to the student's CodeInit account and keeps their task points on the leaderboard:
 //   users/{uid}/taskResults/static-day-N   one record per finished task (30 points, saved once, final)
 //   users/{uid}/taskResults/static-quiz-N  one record per answered topic quiz (6 points per correct answer, final)
-//   taskLeaderboard/{uid}                  { name, points, daysDone, quizzesDone, quizPoints } added to the leaderboard total
+//   users/{uid}/taskResults/static-D-S-K   one record per subtopic step (Day D, subtopic S, K = write | fix | test):
+//                                           write/fix 10 points, test 1 point per correct answer (final)
+//   taskLeaderboard/{uid}                  { name, points, daysDone, quizzesDone, quizPoints, subDone, testsDone, testPoints }
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { getFirestore, collection, doc, getDocs, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { firebaseApp, DB_NAME } from "../notes/notes-shared.js";
 
 export const POINTS_PER_TASK = 30;
 export const POINTS_PER_ANSWER = 6;
+export const POINTS_PER_SUB_TASK = 10;
+export const POINTS_PER_TEST_ANSWER = 1;
 const app = firebaseApp();
 const auth = getAuth(app);
 const db = getFirestore(app, DB_NAME);
@@ -16,30 +20,62 @@ const signedIn = new Promise((resolve) => {
   const stop = onAuthStateChanged(auth, (user) => { if (user) { stop(); resolve(user); } });
 });
 
-let saved = null, quizzes = null;   // Map day -> record and Map quiz -> record, loaded once
+let saved = null, quizzes = null, subs = null;   // Map day -> record, quiz -> record, "D-S-K" -> record, loaded once
 let loading = null;
 async function load() {
   const user = await signedIn;
   loading ??= getDocs(collection(db, "users", user.uid, "taskResults")).then((snap) => {
     const docs = snap.docs.map((d) => d.data()).filter((d) => d.track === "static");
-    saved = new Map(docs.filter((d) => d.kind !== "quiz").map((d) => [d.day, d]));
+    saved = new Map(docs.filter((d) => d.kind !== "quiz" && d.sub === undefined).map((d) => [d.day, d]));
     quizzes = new Map(docs.filter((d) => d.kind === "quiz").map((d) => [d.quiz, d]));
+    subs = new Map(docs.filter((d) => d.sub !== undefined).map((d) => [`${d.day}-${d.sub}-${d.kind}`, d]));
   });
   await loading;
-  return { user, saved, quizzes };
+  return { user, saved, quizzes, subs };
 }
 
-const total = () => saved.size * POINTS_PER_TASK + [...quizzes.values()].reduce((n, q) => n + q.points, 0);
+const sum = (records) => records.reduce((n, r) => n + r.points, 0);
+function totals() {
+  const quizPoints = sum([...quizzes.values()]);
+  const subTasks = [...subs.values()].filter((r) => r.kind !== "test");
+  const tests = [...subs.values()].filter((r) => r.kind === "test");
+  const testPoints = sum(tests);
+  return {
+    points: saved.size * POINTS_PER_TASK + quizPoints + subTasks.length * POINTS_PER_SUB_TASK + testPoints,
+    daysDone: saved.size, quizzesDone: quizzes.size, quizPoints,
+    subDone: subTasks.length, testsDone: tests.length, testPoints,
+  };
+}
+const total = () => totals().points;
 function saveTotal(user) {
-  const quizPoints = [...quizzes.values()].reduce((n, q) => n + q.points, 0);
   return setDoc(doc(db, "taskLeaderboard", user.uid), {
     name: String(user.displayName || user.email?.split("@")[0] || "Learner").slice(0, 120),
-    points: saved.size * POINTS_PER_TASK + quizPoints,
-    daysDone: saved.size,
-    quizzesDone: quizzes.size,
-    quizPoints,
+    ...totals(),
     updatedAt: serverTimestamp(),
   });
+}
+
+/** Finished subtopic steps on this account: Map "D-S-K" -> record ({ code } for write/fix, { correct, points, answers } for test). */
+export async function subResults() {
+  const { subs: m } = await load();
+  return new Map(m);
+}
+
+/**
+ * Records a finished subtopic step (once). kind: "write" | "fix" (with code) or "test" (with answers, correct).
+ * Returns { points, total, firstTime, record }.
+ */
+export async function recordSub({ day, sub, kind, topic, title, code, answers, correct }) {
+  const { user, subs: m } = await load();
+  const key = `${day}-${sub}-${kind}`;
+  if (m.has(key)) return { points: 0, total: total(), firstTime: false, record: m.get(key) };
+  const record = { track: "static", day, sub, kind, topic: String(topic).slice(0, 140), title: String(title).slice(0, 140), completedAt: serverTimestamp() };
+  if (kind === "test") Object.assign(record, { correct, answers, points: correct * POINTS_PER_TEST_ANSWER });
+  else Object.assign(record, { code: String(code).slice(0, 20000), points: POINTS_PER_SUB_TASK });
+  await setDoc(doc(db, "users", user.uid, "taskResults", `static-${key}`), record);
+  m.set(key, record);
+  await saveTotal(user);
+  return { points: record.points, total: total(), firstTime: true, record };
 }
 
 /** Answered quizzes on this account: Map quiz number -> { correct, points, answers }. */

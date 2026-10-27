@@ -3,6 +3,7 @@
 //   write  the student writes a program from the points (checked with output rules)
 //   fix    the student fixes a broken program (checked against the exact expected output)
 //   quiz   [{ q (html), options (text), answer (index), why }]
+//   subtopics  titles of the Day's subtopics; their tasks and tests are in subtopics/day-N.js
 // check.stdin is what input() reads; see check.js for how output is checked.
 
 export const TOPICS = [
@@ -131,6 +132,14 @@ export const TOPICS = [
         "answer": 2,
         "why": "It prints the version of the installed interpreter, e.g. Python 3.14.0."
       }
+    ],
+    "subtopics": [
+      "What is Python",
+      "Features",
+      "Applications",
+      "Installation",
+      "Interpreter",
+      "First program"
     ]
   },
   {
@@ -261,6 +270,17 @@ export const TOPICS = [
         "answer": 0,
         "why": "An expression produces a value; this one gives 50."
       }
+    ],
+    "subtopics": [
+      "Syntax",
+      "Indentation",
+      "Comments",
+      "Statements",
+      "Expressions",
+      "Keywords",
+      "Identifiers",
+      "Literals",
+      "Built-in functions"
     ]
   },
   {
@@ -398,6 +418,18 @@ export const TOPICS = [
         "answer": 1,
         "why": "Python has no const keyword; CAPITAL names signal that a value shouldn't change."
       }
+    ],
+    "subtopics": [
+      "Variables",
+      "Identifiers",
+      "Constants",
+      "int",
+      "float",
+      "complex",
+      "str",
+      "bool",
+      "None",
+      "Type conversion"
     ]
   },
   {
@@ -557,6 +589,16 @@ export const TOPICS = [
         "answer": 2,
         "why": "is compares identity; == compares values."
       }
+    ],
+    "subtopics": [
+      "Arithmetic",
+      "Comparison",
+      "Assignment",
+      "Logical",
+      "Bitwise",
+      "Membership",
+      "Identity",
+      "Operator precedence"
     ]
   },
   {
@@ -677,6 +719,13 @@ export const TOPICS = [
         "answer": 3,
         "why": "An f-string puts the variable's value in place of {name}."
       }
+    ],
+    "subtopics": [
+      "input()",
+      "print()",
+      "Type conversion",
+      "f-strings",
+      "Output formatting"
     ]
   },
   {
@@ -794,6 +843,13 @@ export const TOPICS = [
         "answer": 3,
         "why": "An even number leaves remainder 0 when divided by 2."
       }
+    ],
+    "subtopics": [
+      "if",
+      "elif",
+      "else",
+      "Nested conditions",
+      "Conditional expressions"
     ]
   },
   {
@@ -920,6 +976,15 @@ export const TOPICS = [
         "answer": 1,
         "why": "pass is an empty statement, handy for an empty block."
       }
+    ],
+    "subtopics": [
+      "for",
+      "while",
+      "range()",
+      "break",
+      "continue",
+      "pass",
+      "Nested loops"
     ]
   },
   {
@@ -1060,6 +1125,16 @@ export const TOPICS = [
         "answer": 2,
         "why": "Strings are immutable; build a new one instead, e.g. \"H\" + s[1:]."
       }
+    ],
+    "subtopics": [
+      "Indexing",
+      "Slicing",
+      "String methods",
+      "Formatting",
+      "Searching",
+      "Replacing",
+      "Splitting",
+      "Joining"
     ]
   },
   {
@@ -1186,6 +1261,15 @@ export const TOPICS = [
         "answer": 1,
         "why": "sort() sorts the list in place, smallest first."
       }
+    ],
+    "subtopics": [
+      "Creating",
+      "Accessing",
+      "Updating",
+      "Deleting",
+      "List methods",
+      "Tuple operations",
+      "Mutability"
     ]
   },
   {
@@ -1320,6 +1404,12 @@ export const TOPICS = [
         "answer": 3,
         "why": "Keys must be unchangeable (hashable); a list can change, so it can't be a key."
       }
+    ],
+    "subtopics": [
+      "Set operations",
+      "Unique elements",
+      "Dictionary keys and values",
+      "Dictionary methods"
     ]
   },
   {
@@ -1441,6 +1531,14 @@ export const TOPICS = [
         "answer": 2,
         "why": "Returning several values returns a tuple you can unpack."
       }
+    ],
+    "subtopics": [
+      "Function definition",
+      "Parameters",
+      "Arguments",
+      "Return values",
+      "Default arguments",
+      "Keyword arguments"
     ]
   },
   {
@@ -1572,6 +1670,14 @@ export const TOPICS = [
         "answer": 0,
         "why": "range(4) is 0..3, squared: 0, 1, 4, 9."
       }
+    ],
+    "subtopics": [
+      "Scope",
+      "lambda",
+      "*args",
+      "**kwargs",
+      "Recursion",
+      "Comprehensions"
     ]
   },
   {
@@ -1694,6 +1800,14 @@ export const TOPICS = [
         "answer": 0,
         "why": "Every .py file is a module; import greetings loads greetings.py."
       }
+    ],
+    "subtopics": [
+      "import",
+      "Built-in modules",
+      "Custom modules",
+      "Packages",
+      "pip",
+      "venv"
     ]
   },
   {
@@ -1811,6 +1925,15 @@ export const TOPICS = [
         "answer": 2,
         "why": "Create a class that inherits from Exception."
       }
+    ],
+    "subtopics": [
+      "Exceptions",
+      "try",
+      "except",
+      "else",
+      "finally",
+      "raise",
+      "Custom exceptions"
     ]
   },
   {
@@ -1932,6 +2055,15 @@ export const TOPICS = [
         "answer": 3,
         "why": "Reading needs an existing file; \"w\" or \"a\" would create it."
       }
+    ],
+    "subtopics": [
+      "Reading",
+      "Writing",
+      "Appending",
+      "File modes",
+      "Context managers",
+      "CSV",
+      "JSON"
     ]
   },
   {
@@ -2054,6 +2186,15 @@ export const TOPICS = [
         "answer": 0,
         "why": "Polymorphism: the same method name behaves differently per class."
       }
+    ],
+    "subtopics": [
+      "Classes",
+      "Objects",
+      "Constructors",
+      "self",
+      "Inheritance",
+      "Encapsulation",
+      "Polymorphism"
     ]
   },
   {
@@ -2180,6 +2321,14 @@ export const TOPICS = [
         "answer": 3,
         "why": "A dictionary comprehension: keys 1 and 2, values their squares."
       }
+    ],
+    "subtopics": [
+      "Iterators",
+      "Generators",
+      "yield",
+      "Decorators",
+      "Comprehensions",
+      "Shallow and deep copying"
     ]
   },
   {
@@ -2311,6 +2460,15 @@ export const TOPICS = [
         "answer": 1,
         "why": "Only WARNING and above (ERROR, CRITICAL) pass."
       }
+    ],
+    "subtopics": [
+      "os",
+      "pathlib",
+      "sys",
+      "subprocess",
+      "Environment variables",
+      "logging",
+      "Command-line arguments"
     ]
   },
   {
@@ -2442,6 +2600,14 @@ export const TOPICS = [
         "answer": 1,
         "why": "Stage the change, commit it, then push it to the remote."
       }
+    ],
+    "subtopics": [
+      "HTTP requests",
+      "REST APIs",
+      "Status codes",
+      "JSON processing",
+      "Authentication basics",
+      "Git workflows"
     ]
   },
   {
@@ -2554,6 +2720,13 @@ export const TOPICS = [
         "answer": 2,
         "why": "pytest runs test functions and reports which pass or fail."
       }
+    ],
+    "subtopics": [
+      "Python automation project",
+      "Testing",
+      "Debugging",
+      "Revision",
+      "Interview questions"
     ]
   }
 ];

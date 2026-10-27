@@ -1243,6 +1243,20 @@ a.tk-card > span.tk-icon[aria-hidden="true"] { display: grid; }
 .st-topic-num { color: #ff9940; font: 800 .62rem ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: .1em; text-transform: uppercase; }
 .st-topic-head p { margin: 0; color: #8f8378; font-size: .82rem; }
 .st-topics { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.st-subtopics { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.st-section-title { margin: 6px 0 -8px; color: #fff6eb; font-size: 1.05rem; letter-spacing: -.01em; }
+.page-body .st-sub-card { display: flex; flex-direction: column; min-height: 0; color: inherit; text-decoration: none; cursor: pointer; }
+.page-body .st-sub-card:hover { transform: translateY(-3px); }
+.st-sub-card:focus-visible { outline: 2px solid #ffb000; outline-offset: 3px; }
+.page-body .st-sub-card h3 { margin: 0 0 4px; }
+.page-body .st-sub-card p { flex: 1; margin-bottom: 14px; font-size: .74rem; }
+.st-sub-card[data-done="true"] { border-color: rgba(134,239,172,.25); }
+.st-sub-card[data-done="true"] .st-topic-badge { border-color: rgba(74,222,128,.45); color: #fff; background: #22c55e; }
+.st-sub-card .st-topic-badge { width: auto; min-width: 36px; padding: 0 8px; box-sizing: border-box; font-size: .78rem; }
+.st-count { margin-left: auto; color: #a0948a; font: 700 .68rem ui-monospace,SFMono-Regular,Menlo,monospace; }
+.st-meter { position: relative; width: 54px; height: 6px; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.09); }
+.st-meter::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--pct, 0%); border-radius: inherit; background: #22c55e; }
+.st-topic-parts { margin-bottom: 10px; color: #ffcf8a; font-size: .7rem; font-weight: 700; }
 .st-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .st-topic-view { display: grid; gap: 22px; }
 .page-body .st-topic-card { display: flex; flex-direction: column; min-height: 0; color: inherit; text-decoration: none; cursor: pointer; }

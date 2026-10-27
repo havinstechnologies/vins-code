@@ -791,6 +791,31 @@ html[data-theme="light"] .st-topic-num {
 html[data-theme="light"] .st-topic-head p {
   color: #635d58;
 }
+html[data-theme="light"] .st-section-title {
+  color: #32210c;
+}
+html[data-theme="light"] .st-sub-card:focus-visible {
+  outline: 2px solid #ffb000;
+}
+html[data-theme="light"] .st-sub-card[data-done="true"] {
+  border-color: rgba(134,239,172,0.375);
+}
+html[data-theme="light"] .st-sub-card[data-done="true"] .st-topic-badge {
+  border-color: rgba(74,222,128,0.675);
+  background: #22c55e;
+}
+html[data-theme="light"] .st-count {
+  color: #59534f;
+}
+html[data-theme="light"] .st-meter {
+  background: rgba(60,38,20,0.081);
+}
+html[data-theme="light"] .st-meter::after {
+  background: #22c55e;
+}
+html[data-theme="light"] .st-topic-parts {
+  color: #cc7800;
+}
 html[data-theme="light"] .st-topic-card:focus-visible {
   outline: 2px solid #ffb000;
 }

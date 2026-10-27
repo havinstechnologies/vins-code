@@ -1,0 +1,570 @@
+{
+  "1": [
+    {
+      "write": "language = \"Python\"\nyear = 1991\nprint(\"Language:\", language)\nprint(\"Created by: Guido van Rossum\")\nprint(\"First released:\", year)\nprint(\"Age in 2026:\", 2026 - year)\n",
+      "fix": "language = \"Python\"\nprint(\"Language:\", language)\nprint(\"Creator:\", \"Guido van Rossum\")\nprint(\"Released in\", 1991)\n"
+    },
+    {
+      "write": "import math\nx = 5\nprint(\"x is\", type(x).__name__)\nx = \"five\"\nprint(\"x is\", type(x).__name__)\nfor feature in [\"Simple\", \"Free\", \"Portable\"]:\n    print(\"Feature:\", feature)\nprint(2 ** 100)\nprint(\"sqrt(16) =\", math.sqrt(16))\n",
+      "fix": "features = [\"Simple\", \"Free\", \"Portable\"]\nfor f in features:\n    print(\"Feature:\", f)\ncount = len(features)\nprint(\"Total features: \" + str(count))\n"
+    },
+    {
+      "write": "apps = {\n    \"Web development\": \"Django\",\n    \"Data science\": \"pandas\",\n    \"Machine learning\": \"scikit-learn\",\n    \"Automation\": \"pathlib\",\n}\nfor area, library in apps.items():\n    print(area, \"->\", library)\nprint(\"Total areas:\", len(apps))\n",
+      "fix": "apps = [\"Web\", \"Data\", \"AI\"]\nprint(\"First area:\", apps[0])\nprint(\"Areas:\", len(apps))\napps.append(\"Games\")\nprint(\"Last area:\", apps[-1])\nfor app in apps:\n    print(\"-\", app)\n"
+    },
+    {
+      "write": "import sys\nv = sys.version_info\nprint(f\"Python version: {v.major}.{v.minor}.{v.micro}\")\nprint(\"Major version:\", v.major)\nprint(\"Version OK:\", v >= (3, 10))\nprint(\"Check with: python --version\")\n",
+      "fix": "import sys\nversion = sys.version_info\nprint(\"Major:\", version.major)\nprint(\"Minor is number:\", type(version.minor) == int)\nif version >= (3, 0):\n    print(\"Python 3 installed\")\nprint(\"Check:\", \"python\" + \" --version\")\n"
+    },
+    {
+      "write": "print(\"Step 1\")\nprint(\"Step 2\")\nprint(\"Step 3\")\nprint(\"eval:\", eval(\"6 * 7\"))\nprint(\"Running as:\", __name__)\ntry:\n    int(\"x\")\nexcept ValueError as e:\n    print(\"Interpreter caught:\", type(e).__name__)\n",
+      "fix": "print(\"Start\")\ntotal = 10 + 5\nprint(\"Total:\", total)\nprint(\"Double:\", total * 2)\nprint(\"End\")\n"
+    },
+    {
+      "write": "# My first program\nprint(\"Hello, World!\")\nname = \"Asha\"\nprint(f\"Hello, {name}!\")\nprint(\"*\" * 20)\nprint(\"Goodbye!\")\n",
+      "fix": "# My first program\nprint(\"Hello, World!\")\nname = \"Asha\"\nprint(f\"Hello, {name}!\")\nprint(\"*\" * 20)\n"
+    }
+  ],
+  "2": [
+    {
+      "write": "print(\"Hello\"); print(\"World\")\ntotal = (1 + 2 + 3\n         + 4 + 5)\nprint(\"Total:\", total)\nvalue = 1\nValue = 2\nprint(\"value + Value =\", value + Value)\n",
+      "fix": "numbers = [1, 2, 3]\nprint(\"Count:\", len(numbers))\nif len(numbers) == 3:\n    print(\"Three numbers\")\n"
+    },
+    {
+      "write": "score = 80\nif score > 50:\n    print(\"Passed\")\n    print(\"Well done\")\nprint(\"Done\")\nfor n in range(1, 6):\n    if n % 2 == 0:\n        print(\"Even:\", n)\n",
+      "fix": "for i in range(3):\n    print(\"Round\", i)\nif True:\n    print(\"Inside\")\n    print(\"Still inside\")\nprint(\"Outside\")\n"
+    },
+    {
+      "write": "# Comments and docstrings\nx = 5  # five\nprint(\"x =\", x)\n\ndef area(r):\n    \"\"\"Return the area of a circle.\"\"\"\n    return round(3.14159 * r * r, 2)\n\nprint(\"Doc:\", area.__doc__)\nprint(\"Area:\", area(2))\n",
+      "fix": "# calculate the total\ntotal = 10 + 20  # add two numbers\nprint(\"Total:\", total)\n# print the double\nprint(\"Double:\", total * 2)\n"
+    },
+    {
+      "write": "a, b = 1, 2\na, b = b, a\nprint(f\"a = {a}, b = {b}\")\nx = y = 0\nprint(f\"x = {x}, y = {y}\")\ncount = 5\ncount += 3\nprint(f\"count = {count}\")\nif True:\n    pass\nprint(\"pass works\")\n",
+      "fix": "a, b = 1, 2\na, b = b, a\nprint(\"a =\", a, \"b =\", b)\ncount = 5\ncount += 3\nprint(\"count =\", count)\nif count > 5:\n    print(\"Big\")\n"
+    },
+    {
+      "write": "print(\"7 + 3 * 2 =\", 7 + 3 * 2)\nprint(\"(7 + 3) * 2 =\", (7 + 3) * 2)\nprint(\"10 > 5 and 3 > 1:\", 10 > 5 and 3 > 1)\nprint('\"ab\" * 3 =', \"ab\" * 3)\nprice, qty = 250, 3\nprint(f\"Bill: {price * qty}\")\n",
+      "fix": "price = 250\nqty = \"3\"\nprint(\"Bill:\", price * int(qty))\nprint(\"Half:\", price / 2)\nprint(\"Average:\", (10 + 20) / 2)\n"
+    },
+    {
+      "write": "import keyword\nprint(\"Total keywords:\", len(keyword.kwlist))\nprint(\"True is a keyword:\", keyword.iskeyword(\"True\"))\nprint(\"print is a keyword:\", keyword.iskeyword(\"print\"))\nprint(\"First three:\", keyword.kwlist[:3])\nprint(\"match is soft:\", keyword.issoftkeyword(\"match\"))\n",
+      "fix": "import keyword\nlanguage = \"Python\"\nprint(\"Language:\", language)\nprint(\"if is keyword:\", keyword.iskeyword(\"if\"))\ncount = 3\nprint(\"Count:\", count)\n"
+    },
+    {
+      "write": "for name in [\"user_name\", \"2fast\", \"my-var\", \"_hidden\"]:\n    print(name, \"valid:\", name.isidentifier())\ntotal_marks = 450\nprint(\"total_marks =\", total_marks)\nMAX_SCORE = 500\nprint(\"Percent:\", total_marks / MAX_SCORE * 100)\n",
+      "fix": "first_score = 90\nstudent_name = \"Asha\"\ntotal_marks = 90 + 85\nprint(\"Score:\", first_score)\nprint(\"Name:\", student_name)\nprint(\"Total:\", total_marks)\n"
+    },
+    {
+      "write": "print(\"Binary 0b1010 =\", 0b1010)\nprint(\"Hex 0xFF =\", 0xFF)\nprint(\"Octal 0o17 =\", 0o17)\nprint(\"1.5e3 =\", 1.5e3)\nprint(\"1_000_000 =\", 1_000_000)\nprint(\"\"\"Line one\nLine two\"\"\")\n",
+      "fix": "big = 1_000_000\nprint(\"Big:\", big)\nhex_value = 0xFF\nprint(\"Hex:\", hex_value)\ntext = \"It's Python\"\nprint(text)\n"
+    },
+    {
+      "write": "nums = [4, 9, 1, 7]\nprint(\"len:\", len(nums))\nprint(\"sum:\", sum(nums))\nprint(\"min:\", min(nums))\nprint(\"max:\", max(nums))\nprint(\"sorted:\", sorted(nums))\nprint(\"round:\", round(3.14159, 2))\nprint(\"abs:\", abs(-12))\nprint(\"type:\", type(3.5).__name__)\n",
+      "fix": "nums = [4, 9, 1, 7]\nprint(\"Length:\", len(nums))\nprint(\"Total:\", sum(nums))\nprint(\"Largest:\", max(nums))\nprint(\"Sorted:\", sorted(nums))\n"
+    }
+  ],
+  "3": [
+    {
+      "write": "city = \"Pune\"\npopulation = 7\nprint(f\"{city} has {population} million people\")\npopulation += 1\nprint(f\"Now: {population} million\")\na, b, c = 1, 2, 3\nprint(\"Sum:\", a + b + c)\ncopy = city\ncity = \"Delhi\"\nprint(\"copy is still\", copy)\n",
+      "fix": "score = 10\nprint(\"Score:\", score)\nbonus = 5\nprint(\"Total:\", score + bonus)\nprint(\"Bonus:\", bonus)\n"
+    },
+    {
+      "write": "student_name = \"Asha\"\nmarks_obtained = 88\nprint(student_name, \"got\", marks_obtained)\nfor name in [\"first name\", \"first_name\"]:\n    print(f\"{name}:\", name.isidentifier())\nprint(\"_count is private by convention:\", \"_count\".startswith(\"_\"))\nMarks = 1\nmarks = 2\nprint(\"Marks == marks:\", Marks == marks)\n",
+      "fix": "price = 40\nitems = 3\ntotal = price * items\nprint(\"Price:\", price)\nprint(\"Items:\", items)\nprint(\"Total:\", total)\n"
+    },
+    {
+      "write": "import math\nPI = 3.14159\nGST_RATE = 0.18\nDAYS_IN_WEEK = 7\nprint(\"Circle area:\", round(PI * 5 ** 2, 2))\nprint(\"Price with GST:\", 1000 * (1 + GST_RATE))\nprint(\"Weeks in 28 days:\", 28 // DAYS_IN_WEEK)\nprint(\"math.pi:\", round(math.pi, 4))\n",
+      "fix": "MAX_USERS = 100\nprint(\"Limit:\", MAX_USERS)\nonline = 80\nprint(\"Free places:\", MAX_USERS - online)\nRATE = 2\nprint(\"Rate:\", RATE)\n"
+    },
+    {
+      "write": "print(\"17 // 5 =\", 17 // 5)\nprint(\"17 % 5 =\", 17 % 5)\nprint(\"2 ** 64 =\", 2 ** 64)\nprint('int(\"42\") + 1 =', int(\"42\") + 1)\nprint('int(\"1010\", 2) =', int(\"1010\", 2))\nprint(\"Digits in 2 ** 100:\", len(str(2 ** 100)))\n",
+      "fix": "total = 17\npeople = 5\nprint(\"Each gets:\", total // people)\nprint(\"Whole part:\", int(float(\"7.5\")))\nprint(\"Left over:\", total % people)\n"
+    },
+    {
+      "write": "print(\"7 / 2 =\", 7 / 2)\nprint(\"0.1 + 0.2 =\", 0.1 + 0.2)\nprint(\"Rounded:\", round(0.1 + 0.2, 2))\nprice = 49.5\nprint(f\"Price: {price:.2f}\")\nprint('float(\"2.5\") * 2 =', float(\"2.5\") * 2)\nprint(\"Is 3.0 an integer value?\", (3.0).is_integer())\n",
+      "fix": "height = \"1.75\"\nprint(\"Double:\", float(height) * 2)\naverage = 82.456\nprint(f\"Average: {average:.2f}\")\nprint(\"Equal:\", round(0.1 + 0.2, 2) == 0.3)\n"
+    },
+    {
+      "write": "z = 3 + 4j\nw = 1 + 2j\nprint(\"real:\", z.real)\nprint(\"imag:\", z.imag)\nprint(\"abs(z) =\", abs(z))\nprint(\"conjugate:\", z.conjugate())\nprint(\"z + w =\", z + w)\nprint(\"z * w =\", z * w)\nprint(\"complex(2, -1) =\", complex(2, -1))\n",
+      "fix": "z = 6 + 8j\nprint(\"Real part:\", z.real)\nprint(\"Size:\", abs(z))\nprint(\"Conjugate:\", z.conjugate())\n"
+    },
+    {
+      "write": "word = \"Python\"\nprint(\"Length:\", len(word))\nprint(\"First:\", word[0])\nprint(\"Last:\", word[-1])\nprint(\"Hello, \" + word + \"!\")\nprint(word.upper())\nprint(word.lower())\nprint(\"Tab:\\there\")\nprint(\"Quote: \\\"Hi\\\"\")\n",
+      "fix": "age = 21\nprint(\"Age: \" + str(age))\nprint('She said \"hello\"')\nname = \"asha\"\nname = \"A\" + name[1:]\nprint(name)\n"
+    },
+    {
+      "write": "print(\"5 > 3:\", 5 > 3)\nprint(\"5 == 3:\", 5 == 3)\nprint(\"True and False:\", True and False)\nprint(\"True or False:\", True or False)\nprint(\"not True:\", not True)\nfor value in [0, \"\", [], \"hi\", 7]:\n    print(f\"bool({value!r}) = {bool(value)}\")\nprint(\"True + True =\", True + True)\n",
+      "fix": "is_member = True\nhas_coupon = False\nprint(\"Member:\", is_member)\nprint(\"Both:\", is_member and has_coupon)\nprint(\"No coupon:\", not has_coupon)\n"
+    },
+    {
+      "write": "result = None\nprint(\"result is None:\", result is None)\nprint(\"type:\", type(None).__name__)\n\ndef say_hi():\n    print(\"Hi\")\n\nprint(\"Returned:\", say_hi())\n\ndef find(items, target):\n    for i, item in enumerate(items):\n        if item == target:\n            return i\n    return None\n\nprint(\"Found at:\", find([\"a\", \"b\"], \"b\"))\nif find([\"a\"], \"z\") is None:\n    print(\"Not found\")\n",
+      "fix": "middle_name = None\nif middle_name is None:\n    print(\"No middle name\")\n\ndef double(n):\n    return n * 2\n\nprint(\"Double:\", double(4))\n"
+    },
+    {
+      "write": "print('int(\"25\") + 5 =', int(\"25\") + 5)\nprint('float(\"2.5\") + 1 =', float(\"2.5\") + 1)\nprint('str(99) + \"%\" =', str(99) + \"%\")\nprint(\"int(7.9) =\", int(7.9))\nprint(\"round(7.9) =\", round(7.9))\nprint('list(\"abc\") =', list(\"abc\"))\nprint(\"tuple([1, 2]) =\", tuple([1, 2]))\nprint(\"3 + 2.0 =\", 3 + 2.0)\nprint(\"type:\", type(3 + 2.0).__name__)\n",
+      "fix": "a = \"10\"\nb = \"20\"\nprint(\"Sum:\", int(a) + int(b))\nprint(\"Count: \" + str(3))\nprint(\"Price:\", float(\"12.5\"))\nflag = \"False\"\nprint(\"Flag:\", flag == \"True\")\n"
+    }
+  ],
+  "4": [
+    {
+      "write": "a, b = 23, 4\nprint(f\"{a} + {b} =\", a + b)\nprint(f\"{a} - {b} =\", a - b)\nprint(f\"{a} * {b} =\", a * b)\nprint(f\"{a} / {b} =\", a / b)\nprint(f\"{a} // {b} =\", a // b)\nprint(f\"{a} % {b} =\", a % b)\nprint(\"4 ** 3 =\", 4 ** 3)\nminutes = 135\nprint(f\"{minutes} minutes = {minutes // 60} h {minutes % 60} min\")\n",
+      "fix": "side = 6\nprint(\"Area:\", side ** 2)\nprint(\"Odd?\", 7 % 2)\nprint(\"Teams of 4 from 18:\", 18 // 4)\n"
+    },
+    {
+      "write": "age = 20\nprint(\"age >= 18:\", age >= 18)\nprint(\"age == 21:\", age == 21)\nprint(\"age != 21:\", age != 21)\nprint(\"10 < age < 30:\", 10 < age < 30)\nprint('\"apple\" < \"banana\":', \"apple\" < \"banana\")\nprint('\"Zoo\" < \"apple\":', \"Zoo\" < \"apple\")\nprint(\"[1, 2] == [1, 2]:\", [1, 2] == [1, 2])\n",
+      "fix": "score = 75\nif score == 75:\n    print(\"Exactly 75\")\nprint(\"Not 80:\", score != 80)\nprint(\"Above 50:\", score > 50)\n"
+    },
+    {
+      "write": "balance = 1000\nbalance += 500\nprint(\"After deposit:\", balance)\nbalance -= 200\nprint(\"After withdrawal:\", balance)\nbalance *= 2\nprint(\"Doubled:\", balance)\nbalance //= 3\nprint(\"Split in 3:\", balance)\nif (n := len(\"Python\")) > 5:\n    print(f\"Long word: {n} letters\")\n",
+      "fix": "points = 10\npoints += 5\nprint(\"Points:\", points)\nlevel = 1\nlevel += 1\nprint(\"Level:\", level)\nbonus = 3\nbonus *= 2\nprint(\"Bonus:\", bonus)\n"
+    },
+    {
+      "write": "age, has_ticket = 25, True\nprint(\"Can enter:\", age >= 18 and has_ticket)\nday = \"Sunday\"\nprint(\"Weekend:\", day == \"Saturday\" or day == \"Sunday\")\nraining = False\nprint(\"Not raining:\", not raining)\nname = \"\"\nprint(\"Name:\", name or \"Guest\")\n",
+      "fix": "marks = 45\nattendance = 60\nprint(\"Pass:\", marks >= 40 and attendance >= 75)\ncolor = \"blue\"\nprint(\"Primary:\", color == \"red\" or color == \"blue\")\nprint(\"Absent:\", not True)\n"
+    },
+    {
+      "write": "print(\"bin(12) =\", bin(12))\nprint(\"bin(10) =\", bin(10))\nprint(\"12 & 10 =\", 12 & 10)\nprint(\"12 | 10 =\", 12 | 10)\nprint(\"12 ^ 10 =\", 12 ^ 10)\nprint(\"~12 =\", ~12)\nprint(\"3 << 2 =\", 3 << 2)\nprint(\"20 >> 2 =\", 20 >> 2)\nprint(\"14 is even:\", 14 & 1 == 0)\n",
+      "fix": "READ, WRITE = 4, 2\nperms = READ | WRITE\nprint(\"Perms:\", perms)\nprint(\"Can write:\", perms & WRITE == WRITE)\nprint(\"Double 5:\", 5 << 1)\n"
+    },
+    {
+      "write": "print('\"py\" in \"python\":', \"py\" in \"python\")\nfruits = [\"apple\", \"mango\"]\nprint(\"mango in fruits:\", \"mango\" in fruits)\nprint(\"kiwi not in fruits:\", \"kiwi\" not in fruits)\nages = {\"Asha\": 21}\nprint(\"Asha in ages:\", \"Asha\" in ages)\nprint(\"21 in ages:\", 21 in ages)\nprint(\"21 in ages.values():\", 21 in ages.values())\nletter = \"a\"\nif letter in \"aeiou\":\n    print(letter, \"is a vowel\")\n",
+      "fix": "colors = [\"red\", \"green\"]\nprint(\"Has red:\", \"red\" in colors)\nprint(\"No blue:\", \"blue\" not in colors)\nprint(\"Has Green:\", \"Green\".lower() in colors)\n"
+    },
+    {
+      "write": "a = [1, 2]\nb = a\nc = [1, 2]\nprint(\"a == c:\", a == c)\nprint(\"a is c:\", a is c)\nprint(\"a is b:\", a is b)\nb.append(3)\nprint(\"a after b.append(3):\", a)\nx = None\nprint(\"x is None:\", x is None)\nprint(\"c is not a:\", c is not a)\n",
+      "fix": "name = \"\".join([\"A\", \"sha\"])\nprint(\"Same name:\", name == \"Asha\")\noriginal = [1, 2]\nbackup = original.copy()\noriginal.append(3)\nprint(\"Backup:\", backup)\nvalue = None\nprint(\"Missing:\", value is None)\n"
+    },
+    {
+      "write": "print(\"2 + 3 * 4 =\", 2 + 3 * 4)\nprint(\"(2 + 3) * 4 =\", (2 + 3) * 4)\nprint(\"2 ** 3 ** 2 =\", 2 ** 3 ** 2)\nprint(\"-2 ** 2 =\", -2 ** 2)\nprint(\"10 - 4 - 3 =\", 10 - 4 - 3)\nprint(\"True or False and False =\", True or False and False)\n",
+      "fix": "a, b = 70, 90\nprint(\"Average:\", (a + b) / 2)\nprice, tax = 100, 20\nprint(\"After discount:\", (price + tax) * 0.9)\nprint(\"Square of -3:\", (-3) ** 2)\n"
+    }
+  ],
+  "5": [
+    {
+      "write": "name = input(\"Your name: \")\ncity = input(\"Your city: \")\ncolour = input(\"Favourite colour: \")\nprint(f\"Welcome, {name}!\")\nprint(name, \"lives in\", city)\nprint(\"Favourite colour:\", colour.upper())\nprint(\"Letters in name:\", len(name))\n",
+      "fix": "first = input(\"First word: \").strip()\nsecond = input(\"Second word: \")\nprint(\"First:\", first)\nprint(\"Joined:\", first + \" \" + second)\n"
+    },
+    {
+      "write": "print(2024, \"05\", \"01\", sep=\"-\")\nprint(\"Loading...\", end=\"\")\nprint(\"done\")\nprint(*[\"a\", \"b\", \"c\"])\nprint()\nprint(\"Total\", 100, sep=\" = \")\n",
+      "fix": "print(\"Start\")\nprint(10, 30, sep=\":\")\nprint(\"Progress: \", end=\"\")\nprint(\"50%\")\n"
+    },
+    {
+      "write": "qty = int(input(\"Quantity: \"))\nprice = float(input(\"Price: \"))\nwrap = input(\"Gift wrap (yes/no): \") == \"yes\"\nprint(\"Quantity x 2 =\", qty * 2)\nprint(\"Total:\", qty * price)\nprint(\"Gift wrap:\", wrap)\nprint(\"Types:\", type(qty).__name__, type(price).__name__, type(wrap).__name__)\n",
+      "fix": "a = int(input(\"First: \"))\nb = float(input(\"Second: \"))\nprint(\"Next:\", a + 1)\nprint(\"Product:\", a * b)\nprint(\"Done with \" + str(a))\n"
+    },
+    {
+      "write": "name, score, rank = \"Meena\", 92.456, 3\nprint(f\"{name} scored {score}\")\nprint(f\"Rounded: {score:.2f}\")\nprint(f\"Rank #{rank} of 50\")\nprint(f\"Next rank: {rank - 1}\")\nprint(f\"{name=}\")\nprint(f\"{{braces}}\")\n",
+      "fix": "item, price = \"Pen\", 12.5\nprint(f\"Item: {item}\")\nprint(f\"Price: {price:.2f}\")\nprint(f\"Double: {price * 2}\")\n"
+    },
+    {
+      "write": "items = [(\"Pen\", 5), (\"Notebook\", 45.5)]\nprint(f\"{'Item':<10}Price\")\nfor name, price in items:\n    print(f\"{name:<10}{price:>5.1f}\")\nprint(\"-\" * 15)\ntotal = sum(p for _, p in items)\nprint(f\"{'Total':<10}{total:>5.2f}\")\nprint(f\"{'Done':*^8}\")\n",
+      "fix": "print(f\"{'Name':<8}|\")\nprint(f\"{'Asha':<8}|\")\nprint(f\"Avg: {87.6666:.2f}\")\nprint(f\"Salary: {1500000:,}\")\n"
+    }
+  ],
+  "6": [
+    {
+      "write": "temperature = 38\nif temperature > 37.5:\n    print(\"Fever!\")\nstock = 0\nif stock == 0:\n    print(\"Out of stock\")\nname = \"Asha\"\nif name.startswith(\"A\"):\n    print(\"Name starts with A\")\nitems = []\nif not items:\n    print(\"Cart is empty\")\nprint(\"Checks done\")\n",
+      "fix": "balance = 500\nif balance == 500:\n    print(\"Exactly 500\")\nif balance > 100:\n    print(\"Enough money\")\nif balance < 1000:\n    print(\"Less than 1000\")\n"
+    },
+    {
+      "write": "def grade(marks):\n    if marks >= 90:\n        return \"A\"\n    elif marks >= 75:\n        return \"B\"\n    elif marks >= 60:\n        return \"C\"\n    elif marks >= 40:\n        return \"D\"\n    return \"F\"\n\nfor m in [95, 80, 65, 45, 20]:\n    print(f\"{m}: {grade(m)}\")\nhour = 14\nif hour < 12:\n    print(\"Good morning\")\nelif hour < 17:\n    print(\"Good afternoon\")\nelse:\n    print(\"Good evening\")\n",
+      "fix": "speed = 95\nif speed >= 100:\n    print(\"Too fast\")\nelif speed >= 80:\n    print(\"Fast\")\nelif speed >= 50:\n    print(\"Normal\")\n"
+    },
+    {
+      "write": "n = 17\nif n % 2 == 0:\n    print(n, \"is even\")\nelse:\n    print(n, \"is odd\")\npassword = \"python123\"\nif len(password) >= 8:\n    print(\"Strong password\")\nelse:\n    print(\"Too short\")\n\ndef check_age(age):\n    if age >= 18:\n        return \"Adult\"\n    else:\n        return \"Minor\"\n\nfor a in [16, 30]:\n    print(f\"{a}: {check_age(a)}\")\n",
+      "fix": "stock = 3\nif stock > 0:\n    print(\"Available\")\nelse:\n    print(\"Sold out\")\nlogged_in = False\nif logged_in:\n    print(\"Welcome back\")\nelse:\n    print(\"Please log in\")\nif stock > 5:\n    print(\"Plenty\")\nelse:\n    print(\"Few left\")\n"
+    },
+    {
+      "write": "age, has_licence = 22, True\nif age >= 18:\n    if has_licence:\n        print(\"Can drive\")\n    else:\n        print(\"Get a licence first\")\nelse:\n    print(\"Too young\")\nusername, password = \"admin\", \"1234\"\nif username == \"admin\":\n    if password == \"1234\":\n        print(\"Admin logged in\")\n    else:\n        print(\"Wrong password\")\nif age >= 18 and has_licence:\n    print(\"Same result: Can drive\")\n",
+      "fix": "marks, attendance = 72, 90\nif marks >= 40:\n    if attendance >= 75:\n        print(\"Pass\")\n    else:\n        print(\"Low attendance\")\nelse:\n    print(\"Fail\")\n"
+    },
+    {
+      "write": "n = 7\nprint(n, \"is\", \"even\" if n % 2 == 0 else \"odd\")\nmarks = 35\nresult = \"Pass\" if marks >= 40 else \"Fail\"\nprint(\"Result:\", result)\na, b = 12, 9\nprint(\"Max:\", a if a > b else b)\nfor count in [1, 3]:\n    print(f\"{count} item{'' if count == 1 else 's'}\")\n",
+      "fix": "age = 20\nstatus = \"adult\" if age >= 18 else \"minor\"\nprint(\"Status:\", status)\ntemp = 30\nfeel = \"hot\" if temp > 25 else \"cold\"\nprint(\"Feels:\", feel)\nsign = \"positive\" if age > 0 else \"negative\"\nprint(\"Sign:\", sign)\n"
+    }
+  ],
+  "7": [
+    {
+      "write": "for colour in [\"red\", \"green\", \"blue\"]:\n    print(\"Colour:\", colour)\nfor letter in \"abc\":\n    print(letter.upper())\nfor i, name in enumerate([\"Asha\", \"Ravi\"], start=1):\n    print(f\"{i}. {name}\")\ntotal = 0\nfor n in [12, 7, 30]:\n    total += n\nprint(\"Total:\", total)\n",
+      "fix": "prices = [10, 20, 30]\nfor p in prices:\n    print(\"Price:\", p)\ntotal = 0\nfor p in prices:\n    total += p\nprint(\"Total:\", total)\n"
+    },
+    {
+      "write": "n = 5\nwhile n > 0:\n    print(n)\n    n -= 1\nprint(\"Lift off!\")\nmoney, years = 100, 0\nwhile money <= 1000:\n    money *= 2\n    years += 1\nprint(\"Years:\", years)\nprint(\"Money:\", money)\nnumber, digits = 98765, 0\nwhile number > 0:\n    number //= 10\n    digits += 1\nprint(\"Digits:\", digits)\n",
+      "fix": "i = 1\nwhile i < 4:\n    print(\"Line\", i)\n    i += 1\ncount = 0\nwhile count < 3:\n    count += 1\nprint(\"Count:\", count)\nn, total = 1, 0\nwhile n <= 5:\n    total += n\n    n += 1\nprint(\"Sum 1-5:\", total)\n"
+    },
+    {
+      "write": "print(list(range(5)))\nprint(list(range(2, 7)))\nprint(list(range(0, 11, 2)))\nprint(list(range(5, 0, -1)))\nfor i in range(1, 4):\n    print(f\"5 x {i} = {5 * i}\")\nprint(\"len(range(0, 100, 7)) =\", len(range(0, 100, 7)))\n",
+      "fix": "print(list(range(1, 11)))\nprint(list(range(3, 0, -1)))\nfor i in range(0, 1, 1):\n    print(i)\n"
+    },
+    {
+      "write": "for n in [3, 8, 12, 5, 20]:\n    if n > 10:\n        print(\"First over 10:\", n)\n        break\ntotal = 0\nwhile True:\n    total += 7\n    if total > 50:\n        break\nprint(\"Stopped at:\", total)\nfor i, item in enumerate([\"pen\", \"book\", \"bag\"]):\n    if item == \"book\":\n        print(\"Found book at\", i)\n        break\nfor n in [1, 3, 5]:\n    if n % 2 == 0:\n        print(\"Even:\", n)\n        break\nelse:\n    print(\"No even number\")\n",
+      "fix": "for n in [4, 9, 15, 2]:\n    if n > 10:\n        print(\"Big:\", n)\n        break\nfor name in [\"Asha\", \"Ravi\", \"Meena\"]:\n    print(\"Checking\", name)\n    if name == \"Ravi\":\n        print(\"Found Ravi\")\n        break\nwhile True:\n    print(\"Once\")\n    break\n"
+    },
+    {
+      "write": "for n in range(1, 11):\n    if n % 3 == 0:\n        continue\n    print(n, end=\" \")\nprint()\nfor name in [\"Asha\", \"\", \"Ravi\", \"\"]:\n    if not name:\n        continue\n    print(\"Hello\", name)\ntotal = 0\nfor n in [5, -2, 8, -1, 3]:\n    if n < 0:\n        continue\n    total += n\nprint(\"Positive sum:\", total)\n",
+      "fix": "for word in [\"ok\", \"skip\", \"fine\"]:\n    if word == \"skip\":\n        continue\n    print(word)\ni = 0\nwhile i < 5:\n    i += 1\n    if i == 2:\n        continue\nprint(\"i:\", i)\nfor n in [1, 2, 3]:\n    if n == 2:\n        continue\n    print(\"n:\", n)\n"
+    },
+    {
+      "write": "def todo():\n    pass\n\nprint(\"todo returns:\", todo())\n\nclass Plan:\n    pass\n\nplan = Plan()\nprint(\"Plan object created\")\nfor i in range(1, 4):\n    pass\nprint(\"Loop finished\")\nn = -4\nif n >= 0:\n    pass\nelse:\n    print(\"Negative\")\n",
+      "fix": "def coming_soon():\n    pass\n\nclass Robot:\n    pass\n\nif True:\n    pass  # nothing yet\nprint(\"Ready\")\n"
+    },
+    {
+      "write": "for row in range(1, 4):\n    print(\"*\" * row)\nfor size in [\"S\", \"M\"]:\n    for colour in [\"red\", \"blue\"]:\n        print(f\"{size}-{colour}\")\nfor i in range(1, 4):\n    print(\" \".join(str(i * j) for j in range(1, 4)))\nrounds = 0\nfor i in range(4):\n    for j in range(5):\n        rounds += 1\nprint(\"Rounds:\", rounds)\n",
+      "fix": "for i in range(1, 3):\n    for j in range(1, 3):\n        print(i, j)\nfor i in range(2):\n    for j in range(3):\n        pass\n    print(\"Outer i:\", i)\nfor r in range(2):\n    for c in range(3):\n        print(\"#\", end=\"\")\n    print()\n"
+    }
+  ],
+  "8": [
+    {
+      "write": "word = \"Programming\"\nprint(\"First:\", word[0])\nprint(\"Last:\", word[-1])\nprint(\"Fourth:\", word[3])\nprint(\"Second last:\", word[-2])\nprint(\"Middle:\", word[len(word) // 2])\nprint(\"Index of first m:\", word.index(\"m\"))\n",
+      "fix": "code = \"PY2024\"\nprint(\"First:\", code[0])\nprint(\"Last:\", code[-1])\nprint(\"Third:\", code[2])\n"
+    },
+    {
+      "write": "text = \"Hello, World\"\nprint(text[:5])\nprint(text[-5:])\nprint(text[3:8])\nprint(text[::2])\nprint(text[::-1])\nword = \"level\"\nprint(word, \"is a palindrome:\", word == word[::-1])\n",
+      "fix": "date = \"2024-05-17\"\nprint(\"Year:\", date[0:4])\nprint(\"Month:\", date[5:7])\nprint(\"Backwards:\", date[::-1])\n"
+    },
+    {
+      "write": "s = \"  python is FUN  \"\nprint(f\"[{s.strip()}]\")\nprint(s.strip().capitalize())\nprint(s.strip().title())\nprint(\"starts with py:\", s.strip().startswith(\"py\"))\nprint(\"Is digit:\", \"2024\".isdigit())\nprint(\"Is alpha:\", \"abc1\".isalpha())\nprint(\"Count of n:\", \"connection\".count(\"n\"))\n",
+      "fix": "name = \"  meena  \"\nprint(\"Clean:\", name.strip())\nname = name.strip()\nprint(f\"[{name}]\")\nprint(\"Loud:\", \"hi\".upper())\n"
+    },
+    {
+      "write": "name, score = \"Ravi\", 87.456\nprint(f\"{name} scored {score:.2f}\")\nprint(\"{} scored {:.1f}\".format(name, score))\nprint(\"Name: {n} | Score: {s:.0f}\".format(n=name, s=score))\nprint(\"%s: %.3f%%\" % (name, score))\nprint(f\"Roll no: {7:03d}\")\n",
+      "fix": "city = \"Pune\"\ntemp = 31.75\nprint(\"City: {}\".format(city))\nprint(\"{} is {} degrees on {}\".format(city, temp, \"Monday\"))\nprint(\"Rounded: %.1f\" % temp)\n"
+    },
+    {
+      "write": "sentence = \"Python is easy and Python is fun\"\nprint(\"Contains easy:\", \"easy\" in sentence)\nfirst = sentence.find(\"Python\")\nprint(\"First Python at:\", first)\nprint(\"Second Python at:\", sentence.find(\"Python\", first + 1))\nprint(\"Last is at:\", sentence.rfind(\"is\"))\nprint(\"Python appears\", sentence.count(\"Python\"), \"times\")\nprint(\"find java:\", sentence.find(\"java\"))\nprint(\"Ends with fun:\", sentence.endswith(\"fun\"))\n",
+      "fix": "email = \"Asha@Example.com\"\nif email.find(\"Asha\") != -1:\n    print(\"Name found\")\nprint(\"Has example:\", \"example\" in email.lower())\nprint(\"Position of #:\", email.find(\"#\"))\n"
+    },
+    {
+      "write": "print(\"I love Python\".replace(\"Python\", \"Java\"))\nprint(\"9 8 7 6\".replace(\" \", \"\"))\nprint(\"banana\".replace(\"a\", \"A\", 1))\ny, m, d = \"2024/05/17\".split(\"/\")\nprint(f\"{d}-{m}-{y}\")\nphone = \"(987) 654-3210\"\nfor ch in \"()- \":\n    phone = phone.replace(ch, \"\")\nprint(phone)\n",
+      "fix": "msg = \"Hello World\"\nmsg = msg.replace(\"World\", \"Python\")\nprint(msg)\nprint(\"cat\".replace(\"cat\", \"dog\"))\nprint(\"a-b-c\".replace(\"-\", \"+\", 1))\n"
+    },
+    {
+      "write": "print(\"Python is fun\".split())\nname, age, city = \"Asha,21,Pune\".split(\",\")\nprint(f\"{name} from {city} is {age}\")\nprint(\"Words:\", len(\"  many   spaces here  ok \".split()))\nprint(\"a-b-c-d\".split(\"-\", 2))\nprint(\"Lines:\", len(\"one\\ntwo\\nthree\".splitlines()))\n",
+      "fix": "row = \"Pen,10,2\"\nparts = row.split(\",\")\nprint(\"Item:\", parts[0])\nwords = \"big red ball\".split()\nprint(\"Words:\", len(words))\na, b, _ = \"x:y:z\".split(\":\")\nprint(a, b)\n"
+    },
+    {
+      "write": "print(\" \".join([\"Python\", \"is\", \"fun\"]))\nprint(\"-\".join([\"2024\", \"05\", \"17\"]))\nprint(\", \".join(str(n) for n in [1, 2, 3]))\nprint(\"\".join([\"a\", \"b\", \"c\"]))\nprint(\"\\n\".join([\"first\", \"second\"]))\n",
+      "fix": "words = [\"clean\", \"code\"]\nprint(\" \".join(words))\nnums = [4, 5, 6]\nprint(\"+\".join(str(n) for n in nums))\nletters = [\"P\", \"y\"]\nprint(\"\".join(letters))\n"
+    }
+  ],
+  "9": [
+    {
+      "write": "marks = [78, 92, 85]\nprint(marks)\nprint(\"Empty:\", [])\nprint(list(range(1, 6)))\nprint([0] * 3)\npoint = (4, 5)\nsingle = (9,)\nprint(point, single)\nmixed = [\"Asha\", 21, True]\nprint(\"Types:\", *[type(x).__name__ for x in mixed])\n",
+      "fix": "colors = [\"red\", \"green\", \"blue\"]\nprint(\"Colors:\", len(colors))\nonly = (\"solo\",)\nprint(\"Is tuple:\", type(only) == tuple)\nnums = list(range(3))\nprint(nums)\n"
+    },
+    {
+      "write": "team = [\"Asha\", \"Ravi\", \"Meena\", \"John\"]\nprint(\"Captain:\", team[0])\nprint(\"Last:\", team[-1])\nprint(\"Middle two:\", team[1:3])\nprint(\"Ravi is at index\", team.index(\"Ravi\"))\nfirst, second, *rest = team\nprint(\"Rest:\", rest)\ngrid = [[1, 2], [3, 4]]\nprint(\"grid[1][0] =\", grid[1][0])\n",
+      "fix": "scores = [70, 85, 90]\nprint(\"Top:\", scores[2])\nmatrix = [[1, 2], [3, 4]]\nprint(\"Bottom right:\", matrix[1][1])\na, b, _ = scores\nprint(a, b)\n"
+    },
+    {
+      "write": "prices = [100, 250, 80, 40]\nprices[1] = 200\nprint(prices)\nprices[-1] += 10\nprint(prices)\nprices[0:2] = [90, 190]\nprint(prices)\nfor i in range(len(prices)):\n    prices[i] = round(prices[i] * 0.9)\nprint(prices)\nprint([p * 2 for p in prices])\n",
+      "fix": "nums = [1, 2, 3]\nfor i in range(len(nums)):\n    nums[i] = nums[i] * 10\nprint(nums)\nsizes = [\"S\", \"M\", \"L\"]\nsizes[0] = \"XS\"\nprint(sizes)\nletters = [\"a\", \"b\"]\nletters[1] = \"z\"\nprint(letters)\n"
+    },
+    {
+      "write": "tasks = [\"read\", \"code\", \"test\", \"sleep\", \"code\"]\ntasks.remove(\"code\")\nprint(tasks)\nprint(\"Popped:\", tasks.pop())\nprint(\"Popped first:\", tasks.pop(0))\ndel tasks[0]\nprint(tasks)\nprint([x for x in [\"x\", \"a\", \"x\", \"b\"] if x != \"x\"])\ntasks.clear()\nprint(\"After clear:\", tasks)\n",
+      "fix": "items = [\"a\", \"b\", \"c\"]\nitems.pop(0)\nprint(items)\nif \"z\" in items:\n    items.remove(\"z\")\nprint(\"Still:\", items)\ndel items[0]\nprint(items)\n"
+    },
+    {
+      "write": "nums = [5, 3, 8]\nnums.append(1)\nnums.insert(0, 9)\nprint(nums)\nnums.extend([7, 3])\nprint(nums)\nprint(\"Count of 3:\", nums.count(3))\nnums.sort()\nprint(nums)\nnums.reverse()\nprint(nums)\nwords = [\"kiwi\", \"fig\", \"banana\"]\nwords.sort(key=len)\nprint(words)\nbackup = nums.copy()\nnums.clear()\nprint(\"Backup length:\", len(backup))\n",
+      "fix": "a = [1, 2]\na.extend([3, 4])\nprint(a)\nb = [3, 1, 2]\nb.sort()\nprint(b)\nprint(sorted([5, 9, 7], reverse=True))\n"
+    },
+    {
+      "write": "rgb = (255, 128, 0)\nprint(\"Red:\", rgb[0])\nprint(\"Last two:\", rgb[1:])\nr, g, b = rgb\nprint(f\"r={r} g={g} b={b}\")\nprint(\"(1, 2) + (3,) =\", (1, 2) + (3,))\nt = (1, 2, 1, 1)\nprint(\"Count of 1:\", t.count(1))\nprint(\"Index of 2:\", t.index(2))\na, b = \"x\", \"y\"\na, b = b, a\nprint(f\"a={a} b={b}\")\nplaces = {(0, 0): \"origin\"}\nprint((0, 0), \"is\", places[(0, 0)])\n",
+      "fix": "days = (\"Mon\", \"Tue\")\ndays = days + (\"Wed\",)\nprint(days)\nx, y, _ = (1, 2, 3)\nprint(x, y)\nprint((1, 2, 3) + (4,))\n"
+    },
+    {
+      "write": "a = [1, 2]\nb = a\nb.append(3)\nprint(\"a:\", a)\nc = a.copy()\nc.append(4)\nprint(\"a still:\", a)\ns = \"hi\"\nt = s\ns += \"!\"\nprint(\"t:\", t)\npair = (1, [2])\npair[1].append(99)\nprint(\"Tuple items can be mutable:\", pair)\n\ndef add_item(lst):\n    lst.append(\"new\")\n\nitems = []\nadd_item(items)\nprint(\"items after call:\", items)\n",
+      "fix": "a = [1, 2]\nb = a.copy()\nb.append(3)\nprint(\"a:\", a)\ngrid = [[0] * 2 for _ in range(2)]\ngrid[0][0] = 1\nprint(\"grid:\", grid)\n\ndef add(x, bag=None):\n    if bag is None:\n        bag = []\n    bag.append(x)\n    return bag\n\nadd(1)\nprint(\"second call:\", add(2))\n"
+    }
+  ],
+  "10": [
+    {
+      "write": "python = {\"Asha\", \"Ravi\", \"Meena\"}\njava = {\"Ravi\", \"John\"}\nprint(\"Both:\", sorted(python & java))\nprint(\"Any:\", sorted(python | java))\nprint(\"Only Python:\", sorted(python - java))\nprint(\"Exactly one:\", sorted(python ^ java))\nprint(\"{'Ravi'} is a subset of java:\", {\"Ravi\"} <= java)\njava.add(\"Zara\")\nprint(\"java now has\", len(java))\n",
+      "fix": "seen = set()\nseen.add(\"x\")\nseen.add(\"y\")\nprint(\"Seen:\", sorted(seen))\na, b = {1, 2, 3}, {2, 3, 4}\nprint(\"Common:\", sorted(a & b))\n"
+    },
+    {
+      "write": "votes = [\"red\", \"blue\", \"red\", \"green\", \"blue\", \"red\"]\nprint(\"Unique colours:\", len(set(votes)))\nprint(\"Sorted unique:\", sorted(set(votes)))\nprint(\"In order:\", list(dict.fromkeys(votes)))\nprint(\"Has duplicates:\", len(votes) != len(set(votes)))\nprint(\"Unique letters:\", len(set(\"mississippi\")))\n",
+      "fix": "tags = set([\"py\", \"web\", \"py\"])\nprint(\"Tags:\", len(tags))\nnums = [3, 1, 3, 2]\nprint(\"Unique:\", sorted(set(nums)))\nprint(\"Distinct count:\", len(set(nums)))\n"
+    },
+    {
+      "write": "student = {\"name\": \"Asha\", \"age\": 21}\nprint(\"Name:\", student[\"name\"])\nstudent[\"city\"] = \"Pune\"\nstudent[\"age\"] = 22\nprint(student)\nprint(\"Keys:\", list(student.keys()))\nprint(\"Values:\", list(student.values()))\nprint(\"Has email:\", \"email\" in student)\ndel student[\"city\"]\nprint(\"Fields:\", len(student))\nprint(dict(zip([\"a\", \"b\"], [1, 2])))\n",
+      "fix": "stock = {\"pen\": 10, \"pencil\": 5, \"book\": 3}\nprint(\"Items:\", len(stock))\nprint(\"Book:\", stock[\"book\"])\nprint(\"First:\", stock[\"pen\"])\n"
+    },
+    {
+      "write": "prices = {\"tea\": 20, \"coffee\": 35}\nprint(\"Juice:\", prices.get(\"juice\", 0))\nfor item, price in prices.items():\n    print(item, \"costs\", price)\nprices.update({\"coffee\": 40, \"juice\": 50})\nprint(prices)\nprint(\"Removed tea:\", prices.pop(\"tea\"))\ncounts = {}\nfor word in \"a b a c a b\".split():\n    counts[word] = counts.get(word, 0) + 1\nprint(counts)\nprint(\"Most expensive:\", max(prices, key=prices.get))\n",
+      "fix": "ages = {\"Asha\": 21, \"Ravi\": 19}\nprint(\"Meena:\", ages.get(\"Meena\"))\nfor name, age in ages.items():\n    print(name, age)\nages.update({\"Meena\": 23})\nprint(\"People:\", len(ages))\n"
+    }
+  ],
+  "11": [
+    {
+      "write": "def welcome():\n    print(\"Welcome to Code Init\")\n\ndef line():\n    print(\"-\" * 10)\n\ndef show_menu():\n    \"\"\"Print the menu.\"\"\"\n    print(\"1. Start\")\n    print(\"2. Quit\")\n\nwelcome()\nwelcome()\nline()\nshow_menu()\nprint(\"show_menu has a docstring:\", show_menu.__doc__ is not None)\nprint(\"Function name:\", welcome.__name__)\n",
+      "fix": "def greet():\n    print(\"Hello\")\n\ndef farewell():\n    print(\"Bye\")\n\ngreet()\nfarewell()\n"
+    },
+    {
+      "write": "def greet(name):\n    print(f\"Hello, {name}\")\n\ndef rectangle(width, height):\n    print(\"Area:\", width * height)\n\ndef repeat(text, times):\n    print(text * times)\n\ndef describe(name, age, city):\n    print(f\"{name}, {age}, {city}\")\n\ngreet(\"Asha\")\nrectangle(4, 6)\nrepeat(\"ha\", 3)\ndescribe(\"Ravi\", 19, \"Chennai\")\nprint(\"rectangle has\", rectangle.__code__.co_argcount, \"parameters\")\n",
+      "fix": "def add(a, b):\n    print(\"Sum:\", a + b)\n\ndef shout(word):\n    print(word.upper())\n\ndef pair(x, y):\n    print(x, y)\n\nadd(2, 3)\nshout(\"python\")\npair(1, 2)\n"
+    },
+    {
+      "write": "def power(base, exp):\n    return base ** exp\n\ndef apply(func, value):\n    return func(value)\n\nprint(\"power(2, 5) =\", power(2, 5))\nprint(\"power(5, 2) =\", power(5, 2))\nprint(\"power(1 + 1, 3) =\", power(1 + 1, 3))\nprint(\"power(*[3, 2]) =\", power(*[3, 2]))\nprint(\"power(**{'base': 10, 'exp': 3}) =\", power(**{\"base\": 10, \"exp\": 3}))\nprint(\"apply(len, 'code') =\", apply(len, \"code\"))\n",
+      "fix": "def divide(total, parts):\n    return total / parts\n\nprint(\"Each:\", divide(20, 4))\nprint(\"Half:\", divide(10, 2))\nvalues = [9, 3]\nprint(\"Third:\", divide(*values))\n"
+    },
+    {
+      "write": "def square(n):\n    return n * n\n\ndef stats(nums):\n    return min(nums), max(nums), sum(nums) / len(nums)\n\ndef is_adult(age):\n    return age >= 18\n\ndef sign(n):\n    if n == 0:\n        return \"zero\"\n    return \"positive\" if n > 0 else \"negative\"\n\nprint(\"square(7) =\", square(7))\nprint(\"square(3) + square(4) =\", square(3) + square(4))\nlow, high, avg = stats([2, 4, 9, 5])\nprint(f\"Min: {low}, Max: {high}, Avg: {avg}\")\nprint(\"is_adult(16) =\", is_adult(16))\nprint(\"sign(-3) =\", sign(-3))\n",
+      "fix": "def double(n):\n    return n * 2\n\nresult = double(5)\nprint(\"Result:\", result)\n\ndef total(items):\n    t = 0\n    for x in items:\n        t += x\n    return t\n\nprint(\"Total:\", total([1, 2, 3]))\n\ndef min_max(nums):\n    return min(nums), max(nums)\n\nlow, high = min_max([4, 8, 1])\nprint(low, high)\n"
+    },
+    {
+      "write": "def greet(name, greeting=\"Hello\"):\n    print(f\"{greeting}, {name}\")\n\ndef price_with_tax(price, rate=0.18):\n    return round(price * (1 + rate), 2)\n\ndef power(base, exp=2):\n    return base ** exp\n\ndef add_tag(tag, tags=None):\n    if tags is None:\n        tags = []\n    tags.append(tag)\n    return tags\n\ngreet(\"Asha\")\ngreet(\"Ravi\", \"Hi\")\nprint(\"100 ->\", price_with_tax(100))\nprint(\"100 ->\", price_with_tax(100, 0.05))\nprint(\"power(9) =\", power(9))\nprint(\"Defaults:\", greet.__defaults__)\nprint(add_tag(\"a\"))\nprint(add_tag(\"b\"))\n",
+      "fix": "def order(item, qty=1):\n    return f\"{qty} x {item}\"\n\ndef log(msg, history=None):\n    if history is None:\n        history = []\n    history.append(msg)\n    return history\n\nprint(order(\"coffee\", 2))\nlog(\"start\")\nprint(log(\"stop\"))\nprint(order(\"juice\", 3))\n"
+    },
+    {
+      "write": "def book(title, author, year):\n    return f\"{title} by {author} ({year})\"\n\ndef connect(host, *, port=80):\n    return f\"{host}:{port}\"\n\nprint(book(year=1999, author=\"A. P. J. Abdul Kalam\", title=\"Wings of Fire\"))\nprint(book(\"Godan\", year=1936, author=\"Premchand\"))\nprint(sorted([3, 1, 2], reverse=True))\nprint(connect(\"example.com\", port=8080))\n",
+      "fix": "def ticket(name, seat, coach):\n    return f\"{name}: coach {coach}, seat {seat}\"\n\nprint(ticket(\"Asha\", seat=12, coach=\"B2\"))\nprint(ticket(\"Ravi\", seat=5, coach=\"A1\"))\nprint(ticket(\"Meena\", seat=7, coach=\"C3\"))\n"
+    }
+  ],
+  "12": [
+    {
+      "write": "import builtins\nx = \"global\"\n\ndef show():\n    x = \"local\"\n    print(\"inside:\", x)\n\nshow()\nprint(\"outside:\", x)\nscore = 0\n\ndef add_point():\n    global score\n    score += 1\n\nfor _ in range(3):\n    add_point()\nprint(\"score:\", score)\n\ndef counter():\n    count = 0\n    def step():\n        nonlocal count\n        count += 1\n        return count\n    return step\n\ntick = counter()\nprint(tick(), tick(), tick())\nprint(\"len is built-in:\", hasattr(builtins, \"len\"))\n",
+      "fix": "visits = 0\n\ndef visit():\n    global visits\n    visits += 1\n\nvisit()\nprint(\"Visits:\", visits)\n\ndef make_total():\n    total = 10 + 20\n    return total\n\ntotal = make_total()\nprint(\"Total:\", total)\n\ndef outer():\n    n = 0\n    def inner():\n        nonlocal n\n        n += 5\n    inner()\n    return n\n\nprint(\"n:\", outer())\n"
+    },
+    {
+      "write": "double = lambda x: x * 2\nadd = lambda a, b: a + b\nprint(\"double(21) =\", double(21))\nprint(\"add(3, 4) =\", add(3, 4))\nstudents = [(\"Asha\", 88), (\"Ravi\", 95), (\"Meena\", 79)]\nprint(\"By mark:\", [name for name, _ in sorted(students, key=lambda s: s[1])])\nprint(\"Top:\", max(students, key=lambda s: s[1])[0])\nprint(list(filter(lambda n: n > 10, [5, 12, 8, 20])))\nprint(list(map(lambda n: n * n, [1, 2, 3])))\n",
+      "fix": "triple = lambda x: x * 3\nprint(\"Triple:\", triple(4))\nmul = lambda a, b: a * b\nprint(\"Product:\", mul(3, 5))\nwords = [\"pear\", \"fig\", \"banana\"]\nprint(sorted(words, key=lambda w: len(w)))\n"
+    },
+    {
+      "write": "def total(*nums):\n    return sum(nums)\n\ndef check(*args):\n    print(\"args is a tuple:\", isinstance(args, tuple))\n\ndef average(*nums):\n    return sum(nums) / len(nums) if nums else 0\n\ndef tag(label, *items):\n    print(f\"{label}: {', '.join(items)}\")\n\nprint(\"total(1, 2, 3) =\", total(1, 2, 3))\nprint(\"total() =\", total())\ncheck(1, 2)\nprint(\"average(4, 8, 6) =\", average(4, 8, 6))\ntag(\"fruits\", \"apple\", \"mango\")\nprint(\"total(*[10, 20]) =\", total(*[10, 20]))\n",
+      "fix": "def biggest(*args):\n    return max(args)\n\nprint(\"Biggest:\", biggest(4, 9, 2))\n\ndef add_all(*args):\n    return sum(args)\n\nprint(\"Sum:\", add_all(1, 2, 3))\nnums = [5, 5]\nprint(\"Sum of list:\", add_all(*nums))\n"
+    },
+    {
+      "write": "def profile(**info):\n    for key, value in info.items():\n        print(f\"{key}: {value}\")\n\ndef check(**kwargs):\n    print(\"kwargs is a dict:\", isinstance(kwargs, dict))\n\ndef build_url(base, **params):\n    return base + \"?\" + \"&\".join(f\"{k}={v}\" for k, v in params.items())\n\ndef show(*args, **kwargs):\n    print(args, kwargs)\n\nprofile(name=\"Asha\", city=\"Pune\")\ncheck(a=1)\nprint(build_url(\"site.com\", q=\"python\", page=2))\nprofile(**{\"name\": \"Ravi\"})\nshow(1, 2, x=3)\n",
+      "fix": "def settings(**options):\n    return len(options)\n\nprint(\"Count:\", settings(theme=\"dark\", size=14))\n\ndef show(**kwargs):\n    for k, v in kwargs.items():\n        print(k, \"=\", v)\n\nshow(lang=\"py\")\nconfig = {\"lang\": \"en\"}\nshow(**config)\n"
+    },
+    {
+      "write": "def factorial(n):\n    if n <= 1:\n        return 1\n    return n * factorial(n - 1)\n\ndef countdown(n):\n    if n == 0:\n        print(\"Go!\")\n        return\n    print(n)\n    countdown(n - 1)\n\ndef fib(n):\n    return n if n < 2 else fib(n - 1) + fib(n - 2)\n\ndef sum_digits(n):\n    return n if n < 10 else n % 10 + sum_digits(n // 10)\n\ndef flatten(items):\n    out = []\n    for x in items:\n        out.extend(flatten(x) if isinstance(x, list) else [x])\n    return out\n\nprint(\"5! =\", factorial(5))\ncountdown(3)\nprint(\"fib(10) =\", fib(10))\nprint(\"sum_digits(4096) =\", sum_digits(4096))\nprint(flatten([1, [2, [3, 4]]]))\n",
+      "fix": "def power(base, exp):\n    if exp == 0:\n        return 1\n    return base * power(base, exp - 1)\n\nprint(\"2^3:\", power(2, 3))\n\ndef total(n):\n    if n == 0:\n        return 0\n    return n + total(n - 1)\n\nprint(\"Sum to 4:\", total(4))\n\ndef length(s):\n    if s == \"\":\n        return 0\n    return 1 + length(s[1:])\n\nprint(\"Length:\", length(\"abc\"))\n"
+    },
+    {
+      "write": "print(\"Squares:\", [n * n for n in range(1, 6)])\nprint(\"Evens:\", [n for n in range(1, 11) if n % 2 == 0])\nprint(\"Upper:\", [c.upper() for c in [\"a\", \"b\", \"c\"]])\nprint({w: len(w) for w in [\"apple\", \"kiwi\"]})\nprint(sorted({w[0] for w in [\"apple\", \"avocado\", \"banana\"]}))\nprint([\"even\" if n % 2 == 0 else \"odd\" for n in range(1, 4)])\n",
+      "fix": "nums = [1, 2, 3]\nprint([x * 2 for x in nums])\nprint([x for x in nums if x > 1])\nprint({x: x * x for x in nums})\n"
+    }
+  ],
+  "13": [
+    {
+      "write": "import math\nfrom math import sqrt\nimport statistics as st\nfrom datetime import date\n\nprint(\"Pi:\", round(math.pi, 2))\nprint(\"sqrt(81) =\", sqrt(81))\nprint(\"Median:\", st.median([1, 5, 9]))\nprint(\"Republic Day:\", date(2025, 1, 26))\nprint(\"math is a module:\", type(math).__name__ == \"module\")\n",
+      "fix": "import math\nprint(\"Floor:\", math.floor(7.8))\nfrom statistics import mean\nprint(\"Mean:\", mean([2, 4, 6]))\nimport datetime as dt\nprint(\"Year:\", dt.date(2024, 1, 1).year)\n"
+    },
+    {
+      "write": "import math\nimport random\nimport datetime\nimport collections\nimport string\n\nprint(\"6! =\", math.factorial(6))\nprint(\"GCD of 12 and 18 =\", math.gcd(12, 18))\ncolours = [\"red\", \"green\", \"blue\"]\nprint(\"Valid choice:\", random.choice(colours) in colours)\nstart = datetime.date(2025, 1, 1)\nprint(\"Due date:\", start + datetime.timedelta(days=45))\nprint(\"Most common:\", collections.Counter(\"banana\").most_common(1))\nprint(\"Letters:\", string.ascii_uppercase[:5])\n",
+      "fix": "import math\nimport datetime\nimport string\nfrom collections import Counter\nprint(\"Root:\", math.sqrt(16))\nprint(\"Most:\", Counter(\"banana\").most_common(1))\nprint(\"Next:\", datetime.date(2025, 1, 31) + datetime.timedelta(days=1))\nprint(\"Digits:\", string.digits)\n"
+    },
+    {
+      "write": "code = '''\"\"\"Small helpers for shapes.\"\"\"\nPI = 3.14159\n\ndef circle_area(r):\n    return round(PI * r * r, 2)\n\ndef square_area(side):\n    return side * side\n\nif __name__ == \"__main__\":\n    print(\"Running shapes directly\")\n'''\nwith open(\"shapes.py\", \"w\") as f:\n    f.write(code)\n\nimport importlib\nimportlib.invalidate_caches()\nimport shapes\nfrom shapes import PI\n\nprint(\"Circle:\", shapes.circle_area(2))\nprint(\"Square:\", shapes.square_area(5))\nprint(\"PI:\", PI)\nprint(\"Doc:\", shapes.__doc__)\nprint(\"Module name:\", shapes.__name__)\n",
+      "fix": "module = '''def add(a, b):\n    return a + b\n\ndef shout(text):\n    return text.upper() + \"!\"\n'''\nwith open(\"tools.py\", \"w\") as f:\n    f.write(module)\n\nimport importlib\nimportlib.invalidate_caches()\nimport tools\nprint(\"Add:\", tools.add(2, 3))\nprint(\"Shout:\", tools.shout(\"hi\"))\nprint(\"Name:\", tools.__name__)\n"
+    },
+    {
+      "write": "import os\nimport importlib\n\nos.makedirs(\"shop\", exist_ok=True)\nwith open(\"shop/__init__.py\", \"w\") as f:\n    f.write('NAME = \"Code Init Shop\"\\n')\nwith open(\"shop/prices.py\", \"w\") as f:\n    f.write(\"def with_gst(price):\\n    return round(price * 1.18, 2)\\n\")\nwith open(\"shop/cart.py\", \"w\") as f:\n    f.write(\"from .prices import with_gst\\n\\ndef total(items):\\n    return round(sum(with_gst(p) for p in items), 2)\\n\")\nimportlib.invalidate_caches()\n\nimport shop\nfrom shop import prices\nfrom shop.cart import total\n\nprint(\"Package:\", shop.NAME)\nprint(\"With GST:\", prices.with_gst(100))\nprint(\"Cart total:\", total([100, 50]))\nprint(\"Is a package:\", hasattr(shop, \"__path__\"))\n",
+      "fix": "import os\nimport importlib\n\nos.makedirs(\"games\", exist_ok=True)\nwith open(\"games/__init__.py\", \"w\") as f:\n    f.write('VERSION = \"1.0\"\\n')\nwith open(\"games/dice.py\", \"w\") as f:\n    f.write(\"def faces():\\n    return 6\\n\")\nimportlib.invalidate_caches()\n\nimport games\nfrom games.dice import faces\nfrom games import dice\nprint(\"Version:\", games.VERSION)\nprint(\"Faces:\", faces())\nprint(\"Module:\", dice.__name__)\n"
+    },
+    {
+      "write": "import re\nimport importlib.util\n\nwith open(\"requirements.txt\", \"w\") as f:\n    f.write(\"requests==2.32.3\\nflask>=3.0\\n# tools\\nrich\\n\")\n\nfor line in open(\"requirements.txt\"):\n    line = line.strip()\n    if not line or line.startswith(\"#\"):\n        continue\n    name, rule = re.match(r\"([A-Za-z0-9_.-]+)(.*)\", line).groups()\n    print(name, \"->\", rule or \"any version\")\n\nprint(\" \".join([\"pip\", \"install\", \"-r\", \"requirements.txt\"]))\nfor name in [\"json\", \"notarealpackage\"]:\n    print(name, \"installed:\", importlib.util.find_spec(name) is not None)\n",
+      "fix": "import importlib.util\n\nwith open(\"requirements.txt\", \"w\") as f:\n    f.write(\"requests==2.32.3\\nrich==13.7.1\\n\")\n\npins = {}\nfor line in open(\"requirements.txt\"):\n    name, version = line.strip().split(\"==\")\n    pins[name] = version\nprint(pins)\nprint(\" \".join([\"pip\", \"install\", \"-r\", \"requirements.txt\"]))\nprint(\"json available:\", importlib.util.find_spec(\"json\") is not None)\n"
+    },
+    {
+      "write": "import sys\nfrom pathlib import PurePosixPath, PureWindowsPath\n\nenv = \".venv\"\nprint(\"Create: python -m venv\", env)\nprint(\"macOS/Linux: source\", PurePosixPath(env) / \"bin\" / \"activate\")\nprint(\"Windows:\", PureWindowsPath(env) / \"Scripts\" / \"activate\")\nprint(\"In a virtual environment:\", sys.prefix != sys.base_prefix)\nprint(f\"Python {sys.version_info.major}.{sys.version_info.minor}\")\n",
+      "fix": "from pathlib import PurePosixPath, PureWindowsPath\n\nenv = \".venv\"\nprint(\"Create:\", \"python -m venv \" + env)\nprint(\"Activate (mac/Linux):\", \"source\", PurePosixPath(env) / \"bin\" / \"activate\")\nprint(\"Activate (Windows):\", PureWindowsPath(env) / \"Scripts\" / \"activate\")\nprint(\"Deactivate:\", \"deactivate\")\n"
+    }
+  ],
+  "14": [
+    {
+      "write": "tests = {\n    'int(\"abc\")': lambda: int(\"abc\"),\n    \"10 / 0\": lambda: 10 / 0,\n    \"[1, 2][5]\": lambda: [1, 2][5],\n    '{}[\"key\"]': lambda: {}[\"key\"],\n    '\"a\" + 1': lambda: \"a\" + 1,\n}\nfor label, action in tests.items():\n    try:\n        action()\n    except Exception as e:\n        print(label, \"->\", type(e).__name__)\n\nprint(\"ZeroDivisionError is an Exception:\", issubclass(ZeroDivisionError, Exception))\n",
+      "fix": "marks = [80, 90, 70]\nprint(\"Third:\", marks[2])\nage = int(\"20\")\nprint(\"Age:\", age)\nprint(\"Avg:\", sum(marks) / len(marks))\n"
+    },
+    {
+      "write": "def safe_int(text):\n    try:\n        return int(text)\n    except ValueError:\n        return None\n\ndef safe_divide(a, b):\n    try:\n        return a / b\n    except ZeroDivisionError:\n        return \"Cannot divide by zero\"\n\nnumbers = [safe_int(t) for t in [\"10\", \"x\", \"30\"]]\nprint(\"Valid numbers:\", [n for n in numbers if n is not None])\nprint(\"10 / 4 =\", safe_divide(10, 4))\nprint(\"10 / 0 =\", safe_divide(10, 0))\ntry:\n    open(\"missing.txt\")\nexcept FileNotFoundError:\n    print(\"File not found: missing.txt\")\nprint(\"Program continues\")\n",
+      "fix": "values = [\"4\", \"zero\", \"2\"]\ntotal = 0\nfor v in values:\n    try:\n        total += int(v)\n    except ValueError:\n        print(\"Skipped:\", v)\nprint(\"Total:\", total)\n\ntry:\n    print(10 / 0)\nexcept ZeroDivisionError:\n    print(\"Cannot divide by zero\")\nprint(\"Done\")\n"
+    },
+    {
+      "write": "def convert(value):\n    try:\n        return int(value)\n    except ValueError:\n        return \"not a number\"\n    except TypeError:\n        return \"wrong type\"\n\nprint(\"convert('42') =\", convert(\"42\"))\nprint(\"convert('hi') =\", convert(\"hi\"))\nprint(\"convert(None) =\", convert(None))\ntry:\n    {}[\"id\"]\nexcept (KeyError, IndexError) as e:\n    print(\"Lookup failed:\", type(e).__name__)\ntry:\n    int(\"abc\")\nexcept ValueError as e:\n    print(\"Message:\", e)\n",
+      "fix": "data = {\"a\": 1}\ntry:\n    print(data[\"b\"])\nexcept KeyError:\n    print(\"Missing key\")\nexcept Exception:\n    print(\"Some error\")\n\ntry:\n    int(\"4.5\")\nexcept ValueError as e:\n    print(\"Problem:\", e)\n\ntry:\n    int([1, 2])\nexcept TypeError:\n    print(\"Bad type\")\n"
+    },
+    {
+      "write": "def parse_age(text):\n    try:\n        age = int(text)\n    except ValueError:\n        print(\"Not a number:\", text)\n    else:\n        print(\"Age ok:\", age)\n\nfor text in [\"20\", \"abc\", \"35\"]:\n    parse_age(text)\n\ndef divide(a, b):\n    try:\n        result = a / b\n    except ZeroDivisionError:\n        return \"undefined\"\n    else:\n        return round(result, 2)\n\nprint(\"10 / 4 =\", divide(10, 4))\nprint(\"1 / 0 =\", divide(1, 0))\n",
+      "fix": "def load(n):\n    try:\n        value = 100 // n\n    except ZeroDivisionError:\n        print(\"Cannot use 0\")\n    else:\n        print(\"Result:\", value)\n\nload(5)\nload(0)\n\ndef check(text):\n    try:\n        number = float(text)\n    except ValueError:\n        print(\"Invalid:\", text)\n    else:\n        print(\"Valid:\", number)\n\ncheck(\"2.5\")\ncheck(\"abc\")\n"
+    },
+    {
+      "write": "def risky(n):\n    try:\n        print(\"Trying\", n)\n        return 10 // n\n    except ZeroDivisionError:\n        print(\"Oops\")\n        return None\n    finally:\n        print(\"Cleanup for\", n)\n\nprint(\"Result:\", risky(2))\nprint(\"Result:\", risky(0))\n\nf = open(\"log.txt\", \"w\")\ntry:\n    f.write(\"hello\")\nfinally:\n    f.close()\nprint(\"File closed:\", f.closed)\n",
+      "fix": "with open(\"notes.txt\", \"w\") as out:\n    out.write(\"Python\")\n\ndef read_file(name):\n    f = None\n    try:\n        f = open(name)\n        return f.read()\n    except FileNotFoundError:\n        return \"missing\"\n    finally:\n        if f:\n            f.close()\n        print(\"Closed\", name)\n\nprint(read_file(\"notes.txt\"))\nprint(read_file(\"nope.txt\"))\n\ncount = 0\ntry:\n    count += 1\nfinally:\n    count += 1\nprint(\"Count:\", count)\n"
+    },
+    {
+      "write": "def set_age(age):\n    if not isinstance(age, int):\n        raise TypeError(\"age must be a whole number\")\n    if age < 0:\n        raise ValueError(\"age cannot be negative\")\n    return age\n\nfor value in [21, -5, \"ten\"]:\n    try:\n        print(\"Age set:\", set_age(value))\n    except (ValueError, TypeError) as e:\n        print(f\"{type(e).__name__}: {e}\")\n\ndef withdraw(balance, amount):\n    if amount > balance:\n        raise ValueError(f\"Insufficient funds: balance {balance}, asked {amount}\")\n    return balance - amount\n\ntry:\n    withdraw(500, 800)\nexcept ValueError as e:\n    print(e)\n",
+      "fix": "def check_marks(m):\n    if m > 100:\n        raise ValueError(\"marks too high\")\n    return m\n\ndef check_name(name):\n    if name == \"\":\n        raise ValueError(\"name is empty\")\n    return name\n\nfor m in [90, 150]:\n    try:\n        print(\"Marks:\", check_marks(m))\n    except ValueError as e:\n        print(\"Error:\", e)\n\ntry:\n    check_name(\"\")\nexcept ValueError as e:\n    print(\"Error:\", e)\n\ntry:\n    raise ValueError(\"PIN must be 4 digits\")\nexcept ValueError as e:\n    print(\"Error:\", e)\n"
+    },
+    {
+      "write": "class InsufficientFundsError(Exception):\n    def __init__(self, balance, amount):\n        super().__init__(f\"Cannot withdraw {amount}; balance is {balance}\")\n        self.balance = balance\n        self.amount = amount\n\nclass InvalidPinError(ValueError):\n    pass\n\ndef withdraw(balance, amount):\n    if amount > balance:\n        raise InsufficientFundsError(balance, amount)\n    return balance - amount\n\ntry:\n    withdraw(500, 700)\nexcept InsufficientFundsError as e:\n    print(e)\n    print(\"Short by:\", e.amount - e.balance)\n\ntry:\n    raise InvalidPinError(\"PIN must be 4 digits\")\nexcept ValueError as e:\n    print(\"Caught as ValueError:\", isinstance(e, InvalidPinError))\n\nprint(\"Is an Exception:\", issubclass(InsufficientFundsError, Exception))\n",
+      "fix": "class AgeError(Exception):\n    pass\n\ndef check(age):\n    if age < 18:\n        raise AgeError(\"must be 18 or older\")\n    return \"ok\"\n\ntry:\n    check(15)\nexcept AgeError as e:\n    print(\"AgeError:\", e)\n\nclass EmptyCartError(Exception):\n    pass\n\ntry:\n    raise EmptyCartError(\"cart is empty\")\nexcept EmptyCartError as e:\n    print(\"Cart:\", e)\n\nclass PinError(Exception):\n    def __init__(self, digits):\n        super().__init__(f\"PIN needs 4 digits, got {digits}\")\n\ntry:\n    raise PinError(3)\nexcept PinError as e:\n    print(\"Pin:\", e)\n"
+    }
+  ],
+  "15": [
+    {
+      "write": "with open(\"poem.txt\", \"w\") as f:\n    f.write(\"Roses are red\\nViolets are blue\\nPython is fun\\n\")\n\nwith open(\"poem.txt\") as f:\n    print(\"First line:\", f.readline().strip())\n\nwith open(\"poem.txt\") as f:\n    print(\"Lines:\", len(f.readlines()))\n\nwith open(\"poem.txt\") as f:\n    for number, line in enumerate(f, 1):\n        if number == 2:\n            print(\"Line 2:\", line.strip())\n\nwith open(\"poem.txt\") as f:\n    print(\"Contains Python:\", \"Python\" in f.read())\n",
+      "fix": "with open(\"poem.txt\", \"w\") as f:\n    f.write(\"Roses are red\\nViolets are blue\\n\")\n\nf = open(\"poem.txt\", \"r\")\ntext = f.read()\nf.close()\nprint(\"Characters:\", len(text))\n\nwith open(\"poem.txt\") as f:\n    for line in f:\n        print(line.strip())\n\nwith open(\"poem.txt\") as f:\n    first = f.readline()\nprint(\"First:\", first.strip())\n"
+    },
+    {
+      "write": "items = [\"Milk\", \"Bread\", \"Eggs\"]\nwith open(\"shopping.txt\", \"w\") as f:\n    for number, item in enumerate(items, 1):\n        f.write(f\"{number}. {item}\\n\")\n\nwith open(\"shopping.txt\") as f:\n    lines = f.read().splitlines()\nprint(\"Saved\", len(lines), \"items\")\nfor line in lines:\n    print(line)\n\nwith open(\"hello.txt\", \"w\") as f:\n    print(\"write() returned\", f.write(\"Hello\"))\n\nwith open(\"colours.txt\", \"w\") as f:\n    f.writelines([\"red\\n\", \"green\\n\"])\nwith open(\"colours.txt\") as f:\n    print(\"Colours:\", \", \".join(f.read().split()))\n\nwith open(\"report.txt\", \"w\") as f:\n    print(\"Total: 3\", file=f)\nwith open(\"report.txt\") as f:\n    print(\"Report says:\", f.read().strip())\n",
+      "fix": "with open(\"notes.txt\", \"w\") as f:\n    f.write(\"Line one\\n\")\n    f.write(\"Line two\")\n\nwith open(\"notes.txt\") as f:\n    print(f.read())\n\nwith open(\"count.txt\", \"w\") as f:\n    f.write(str(3))\n\nwith open(\"count.txt\") as f:\n    print(\"Count:\", f.read())\n"
+    },
+    {
+      "write": "import os\n\nwith open(\"log.txt\", \"w\") as f:\n    f.write(\"Started\\n\")\nfor event in [\"Logged in\", \"Logged out\"]:\n    with open(\"log.txt\", \"a\") as f:\n        f.write(event + \"\\n\")\n\nwith open(\"log.txt\") as f:\n    lines = f.read().splitlines()\nfor line in lines:\n    print(line)\nprint(\"Log has\", len(lines), \"lines\")\n\nif os.path.exists(\"new_log.txt\"):\n    os.remove(\"new_log.txt\")\nwith open(\"new_log.txt\", \"a\") as f:\n    f.write(\"first entry\\n\")\nprint(\"Created by append:\", os.path.exists(\"new_log.txt\"))\n",
+      "fix": "with open(\"diary.txt\", \"w\") as f:\n    f.write(\"Day 1\\n\")\nwith open(\"diary.txt\", \"a\") as f:\n    f.write(\"Day 2\\n\")\nwith open(\"diary.txt\", \"a\") as f:\n    f.write(\"Day 3\\n\")\nwith open(\"diary.txt\", \"a\") as f:\n    f.write(\"Day 4\\n\")\n\nwith open(\"diary.txt\") as f:\n    print(f.read().strip())\nprint(\"Entries:\", len(open(\"diary.txt\").readlines()))\n"
+    },
+    {
+      "write": "import os\n\nif os.path.exists(\"new.txt\"):\n    os.remove(\"new.txt\")\nwith open(\"new.txt\", \"x\") as f:\n    f.write(\"fresh\")\ntry:\n    open(\"new.txt\", \"x\")\nexcept FileExistsError as e:\n    print(\"x mode on an existing file:\", type(e).__name__)\n\nwith open(\"hi.txt\", \"w\") as f:\n    f.write(\"Hi\")\nwith open(\"hi.txt\", \"rb\") as f:\n    print(\"Bytes:\", f.read())\n\nwith open(\"word.txt\", \"w\") as f:\n    f.write(\"hello\")\nwith open(\"word.txt\", \"r+\") as f:\n    f.seek(0)\n    f.write(\"J\")\nwith open(\"word.txt\") as f:\n    print(\"r+ result:\", f.read())\n\nwith open(\"word.txt\", \"a\") as f:\n    print(\"Mode:\", f.mode)\n\ntry:\n    open(\"nothing.txt\", \"r\")\nexcept FileNotFoundError as e:\n    print(\"r mode on a missing file:\", type(e).__name__)\n",
+      "fix": "with open(\"data.bin\", \"wb\") as f:\n    f.write(b\"\\x01\\x02\\x03\")\nwith open(\"data.bin\", \"rb\") as f:\n    print(\"Bytes:\", list(f.read()))\n\nwith open(\"score.txt\", \"w\") as f:\n    f.write(\"10\")\nwith open(\"score.txt\", \"r+\") as f:\n    old = int(f.read())\n    f.seek(0)\n    f.write(str(old + 5))\nprint(\"Score:\", open(\"score.txt\").read())\n\nwith open(\"note.txt\", \"w\") as f:\n    f.write(\"hi\")\nwith open(\"note.txt\", \"r\") as f:\n    print(\"Mode:\", f.mode, \"-\", f.read())\n"
+    },
+    {
+      "write": "from contextlib import contextmanager\n\nwith open(\"a.txt\", \"w\") as f:\n    f.write(\"Python\")\nprint(\"Closed after with:\", f.closed)\n\nclass Section:\n    def __init__(self, name):\n        self.name = name\n\n    def __enter__(self):\n        print(\"Start\", self.name)\n        return self\n\n    def __exit__(self, exc_type, exc, tb):\n        print(\"End\", self.name)\n        return False\n\nwith Section(\"report\"):\n    print(\"Working...\")\n\n@contextmanager\ndef tag(name):\n    print(\"BEGIN\", name)\n    yield\n    print(\"END\", name)\n\nwith tag(\"p\"):\n    print(\"Hello\")\n\nwith open(\"a.txt\") as src, open(\"b.txt\", \"w\") as dst:\n    dst.write(src.read())\nwith open(\"b.txt\") as f:\n    print(\"Copied:\", f.read())\n\ntry:\n    with Section(\"risky\"):\n        raise ValueError(\"boom\")\nexcept ValueError:\n    print(\"Error handled\")\n",
+      "fix": "with open(\"data.txt\", \"w\") as f:\n    f.write(\"42\")\n\nwith open(\"data.txt\") as f:\n    value = f.read()\nprint(\"Value:\", value)\nprint(\"Closed:\", f.closed)\n\nclass Quiet:\n    def __enter__(self):\n        print(\"enter\")\n\n    def __exit__(self, *args):\n        print(\"exit\")\n\nwith Quiet():\n    print(\"inside\")\n"
+    },
+    {
+      "write": "import csv\n\nrows = [[\"name\", \"marks\"], [\"Asha\", 88], [\"Ravi\", 95], [\"Meena\", 79]]\nwith open(\"marks.csv\", \"w\", newline=\"\") as f:\n    csv.writer(f).writerows(rows)\n\nwith open(\"marks.csv\", newline=\"\") as f:\n    reader = csv.reader(f)\n    print(\"Header:\", next(reader))\n    print(\"Rows:\", len(list(reader)))\n\nwith open(\"marks.csv\", newline=\"\") as f:\n    students = list(csv.DictReader(f))\nprint(\"First:\", students[0][\"name\"], students[0][\"marks\"])\naverage = sum(int(s[\"marks\"]) for s in students) / len(students)\nprint(\"Average:\", round(average, 2))\nprint(\"Top:\", max(students, key=lambda s: int(s[\"marks\"]))[\"name\"])\n",
+      "fix": "import csv\n\nwith open(\"cities.csv\", \"w\", newline=\"\") as f:\n    writer = csv.writer(f)\n    writer.writerow([\"city\", \"people\"])\n    writer.writerow([\"Pune\", 7])\n    writer.writerow([\"Delhi\", 33])\n\nwith open(\"cities.csv\", newline=\"\") as f:\n    rows = list(csv.DictReader(f))\ntotal = sum(int(r[\"people\"]) for r in rows)\nprint(\"Cities:\", [r[\"city\"] for r in rows])\nprint(\"Total:\", total)\n"
+    },
+    {
+      "write": "import json\n\nstudent = {\"name\": \"Asha\", \"age\": 20, \"skills\": [\"Python\", \"SQL\"], \"active\": True}\nprint(\"JSON:\", json.dumps(student))\n\nwith open(\"student.json\", \"w\") as f:\n    json.dump(student, f, indent=2)\nwith open(\"student.json\") as f:\n    loaded = json.load(f)\nprint(\"Loaded name:\", loaded[\"name\"])\nprint(\"Second skill:\", loaded[\"skills\"][1])\n\ndata = json.loads('{\"price\": 99.5, \"tags\": null}')\nprint(\"Price:\", data[\"price\"], \"Tags:\", data[\"tags\"])\nprint(\"Same after round trip:\", loaded == student)\n",
+      "fix": "import json\n\nconfig = {\"theme\": \"dark\", \"size\": 14}\nwith open(\"config.json\", \"w\") as f:\n    json.dump(config, f)\n\nwith open(\"config.json\") as f:\n    settings = json.load(f)\nprint(\"Theme:\", settings[\"theme\"])\n\nraw = '{\"debug\": true}'\nprint(\"Debug:\", json.loads(raw)[\"debug\"])\n"
+    }
+  ],
+  "16": [
+    {
+      "write": "class Dog:\n    \"\"\"A simple dog.\"\"\"\n    species = \"Canis familiaris\"\n\n    def bark(self):\n        return \"Woof!\"\n\nd = Dog()\nprint(\"Bark:\", d.bark())\nprint(\"Species:\", Dog.species)\nprint(\"Type:\", type(d).__name__)\nprint(\"Is a Dog:\", isinstance(d, Dog))\nprint(\"Doc:\", Dog.__doc__)\n",
+      "fix": "class Car:\n    wheels = 4\n\n    def honk(self):\n        return \"Beep!\"\n\nprint(\"Wheels:\", Car.wheels)\nmy_car = Car()\nprint(\"Honk:\", my_car.honk())\n"
+    },
+    {
+      "write": "class Student:\n    pass\n\na = Student()\na.name = \"Asha\"\na.marks = 88\nb = Student()\nb.name = \"Ravi\"\nb.marks = 95\n\nprint(a.name, a.marks)\nprint(b.name, b.marks)\nb.marks += 2\nprint(\"Ravi now:\", b.marks)\nprint(\"Different objects:\", a is not b)\nprint(\"Attributes:\", vars(a))\nstudents = [a, b]\nprint(\"Names:\", [s.name for s in students])\n",
+      "fix": "class Book:\n    def __init__(self, title):\n        self.title = title\n\nb1 = Book(\"Godan\")\nb2 = Book(\"Gitanjali\")\nprint(\"First:\", b1.title)\nb3 = Book(\"Malgudi Days\")\nprint(\"Third:\", b3.title)\ncopy = Book(b1.title)\ncopy.title = \"Nirmala\"\nprint(\"First still:\", b1.title)\n"
+    },
+    {
+      "write": "class Account:\n    count = 0\n\n    def __init__(self, owner, balance=0):\n        if balance < 0:\n            raise ValueError(\"balance cannot be negative\")\n        self.owner = owner\n        self.balance = balance\n        Account.count += 1\n\n    @classmethod\n    def from_string(cls, text):\n        owner, balance = text.split(\",\")\n        return cls(owner, int(balance))\n\na = Account(\"Asha\", 500)\nb = Account(\"Ravi\")\nprint(f\"{a.owner}: {a.balance}\")\nprint(f\"{b.owner}: {b.balance}\")\ntry:\n    Account(\"Test\", -5)\nexcept ValueError as e:\n    print(\"Error:\", e)\nprint(\"Accounts made:\", Account.count)\nm = Account.from_string(\"Meena,300\")\nprint(f\"{m.owner}: {m.balance}\")\n",
+      "fix": "class Point:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n\nclass Circle:\n    def __init__(self, radius):\n        self.radius = radius\n\n    def area(self):\n        return round(3.14 * self.radius ** 2, 2)\n\nclass User:\n    def __init__(self, name, role=\"student\"):\n        self.name = name\n        self.role = role\n\np = Point(2, 3)\nprint(\"Point:\", p.x, p.y)\nprint(\"Area:\", Circle(10).area())\nu = User(\"Asha\")\nprint(\"User:\", u.name, u.role)\n"
+    },
+    {
+      "write": "class Counter:\n    def __init__(self):\n        self.count = 0\n\n    def increment(self, by=1):\n        self.count += by\n        return self\n\n    def reset(self):\n        self.count = 0\n\n    def show(self):\n        print(\"Count:\", self.count)\n\nc = Counter()\nc.increment()\nc.increment(5)\nc.show()\nc.increment().increment().show()\nCounter.increment(c)\nc.show()\nCounter().show()\nprint(\"Returns itself:\", c.increment(0) is c)\n",
+      "fix": "class Wallet:\n    def __init__(self, amount):\n        self.amount = amount\n\n    def add(self, value):\n        self.amount += value\n\n    def spend(self, value):\n        self.amount -= value\n\n    def report(self):\n        print(\"Balance:\", self.amount)\n\n    def add_and_report(self, value):\n        self.add(value)\n        self.report()\n\nw = Wallet(100)\nw.add(50)\nw.spend(30)\nw.report()\nw.add_and_report(10)\n"
+    },
+    {
+      "write": "class Animal:\n    def __init__(self, name):\n        self.name = name\n\n    def speak(self):\n        return \"...\"\n\n    def describe(self):\n        return f\"{self.name} says {self.speak()}\"\n\nclass Dog(Animal):\n    def speak(self):\n        return \"Woof\"\n\nclass Cat(Animal):\n    def speak(self):\n        return \"Meow\"\n\nclass Puppy(Dog):\n    def __init__(self, name, age_months):\n        super().__init__(name)\n        self.age_months = age_months\n\n    def describe(self):\n        return super().describe() + f\" ({self.age_months} months)\"\n\nprint(Dog(\"Tommy\").describe())\nprint(Cat(\"Kitty\").describe())\nprint(Puppy(\"Bruno\", 4).describe())\nprint(\"Puppy is an Animal:\", issubclass(Puppy, Animal))\nprint(\"MRO:\", [c.__name__ for c in Puppy.__mro__])\n",
+      "fix": "class Vehicle:\n    def __init__(self, wheels):\n        self.wheels = wheels\n\n    def info(self):\n        return f\"{self.wheels} wheels\"\n\nclass Bike(Vehicle):\n    def __init__(self, brand):\n        super().__init__(2)\n        self.brand = brand\n\n    def info(self):\n        return self.brand + \": \" + super().info()\n\nprint(Bike(\"Hero\").info())\nprint(\"Bike is a Vehicle:\", issubclass(Bike, Vehicle))\n"
+    },
+    {
+      "write": "class BankAccount:\n    def __init__(self, owner, balance):\n        self.owner = owner\n        self.__balance = balance\n\n    @property\n    def balance(self):\n        return self.__balance\n\n    def deposit(self, amount):\n        if amount <= 0:\n            raise ValueError(\"deposit must be positive\")\n        self.__balance += amount\n\nacc = BankAccount(\"Asha\", 1000)\nacc.deposit(500)\nprint(\"Balance:\", acc.balance)\ntry:\n    acc.balance = 5\nexcept AttributeError:\n    print(\"Cannot set balance directly\")\ntry:\n    print(acc.__balance)\nexcept AttributeError:\n    print(\"Private attribute hidden\")\nprint(\"Mangled name exists:\", hasattr(acc, \"_BankAccount__balance\"))\n\nclass Temperature:\n    def __init__(self, celsius):\n        self.celsius = celsius\n\n    @property\n    def celsius(self):\n        return self._celsius\n\n    @celsius.setter\n    def celsius(self, value):\n        if value < -273.15:\n            raise ValueError(f\"Too cold: {value}\")\n        self._celsius = value\n\nt = Temperature(25)\nt.celsius = 30\nprint(\"Celsius:\", t.celsius)\ntry:\n    t.celsius = -300\nexcept ValueError as e:\n    print(e)\n",
+      "fix": "class Student:\n    def __init__(self, name, marks):\n        self.name = name\n        self.__marks = marks\n\n    @property\n    def marks(self):\n        return self.__marks\n\n    @marks.setter\n    def marks(self, value):\n        if not 0 <= value <= 100:\n            raise ValueError(\"marks must be 0-100\")\n        self.__marks = value\n\ns = Student(\"Asha\", 80)\nprint(\"Marks:\", s.marks)\ns.marks = 95\nprint(\"Updated:\", s.marks)\ntry:\n    s.marks = 150\nexcept ValueError as e:\n    print(\"Error:\", e)\n"
+    },
+    {
+      "write": "class Square:\n    def __init__(self, side):\n        self.side = side\n\n    def area(self):\n        return self.side * self.side\n\nclass Circle:\n    def __init__(self, r):\n        self.r = r\n\n    def area(self):\n        return round(3.14 * self.r * self.r, 2)\n\nclass Rectangle:\n    def __init__(self, w, h):\n        self.w, self.h = w, h\n\n    def area(self):\n        return self.w * self.h\n\nfor shape in [Square(4), Circle(1), Rectangle(2, 5)]:\n    print(f\"{type(shape).__name__}: {shape.area()}\")\n\nclass Duck:\n    def speak(self):\n        return \"Quack\"\n\nclass Robot:\n    def speak(self):\n        return \"Beep boop\"\n\nfor thing in [Duck(), Robot()]:\n    print(thing.speak())\n\nclass Money:\n    def __init__(self, amount):\n        self.amount = amount\n\n    def __add__(self, other):\n        return Money(self.amount + other.amount)\n\n    def __str__(self):\n        return f\"Rs {self.amount}\"\n\nprint(Money(100) + Money(50))\n\nclass Playlist:\n    def __init__(self, songs):\n        self.songs = songs\n\n    def __len__(self):\n        return len(self.songs)\n\nprint(\"Playlist length:\", len(Playlist([\"a\", \"b\", \"c\"])))\n",
+      "fix": "class Cat:\n    def sound(self):\n        return \"Meow\"\n\nclass Cow:\n    def sound(self):\n        return \"Moo\"\n\nclass Fish:\n    def sound(self):\n        return \"...\"\n\nfor animal in [Cat(), Cow(), Fish()]:\n    print(animal.sound())\n\nclass Vector:\n    def __init__(self, x, y):\n        self.x, self.y = x, y\n\n    def __add__(self, other):\n        return Vector(self.x + other.x, self.y + other.y)\n\n    def __str__(self):\n        return f\"({self.x}, {self.y})\"\n\nprint(Vector(1, 2) + Vector(3, 4))\n"
+    }
+  ],
+  "17": [
+    {
+      "write": "it = iter([10, 20, 30])\nprint(\"next:\", next(it))\nprint(\"next:\", next(it))\nprint(\"next:\", next(it))\ntry:\n    next(it)\nexcept StopIteration as e:\n    print(\"No more items:\", type(e).__name__)\n\nclass Countdown:\n    def __init__(self, start):\n        self.current = start\n\n    def __iter__(self):\n        return self\n\n    def __next__(self):\n        if self.current <= 0:\n            raise StopIteration\n        self.current -= 1\n        return self.current + 1\n\nprint(\"Countdown:\", list(Countdown(3)))\nprint(\"Default:\", next(iter([]), \"empty\"))\nprint(\"Is iterable:\", hasattr(\"abc\", \"__iter__\"))\n",
+      "fix": "letters = iter(\"ab\")\nprint(next(letters))\nprint(next(letters))\n\nclass Steps:\n    def __init__(self, limit):\n        self.limit = limit\n        self.n = 0\n\n    def __iter__(self):\n        return self\n\n    def __next__(self):\n        if self.n >= self.limit:\n            raise StopIteration\n        self.n += 1\n        return self.n - 1\n\nprint(list(Steps(3)))\n"
+    },
+    {
+      "write": "from itertools import islice\n\ndef squares(n):\n    for i in range(1, n + 1):\n        yield i * i\n\ndef naturals():\n    n = 1\n    while True:\n        yield n\n        n += 1\n\nprint(\"Squares:\", list(squares(5)))\nprint(\"Type:\", type(squares(3)).__name__)\nprint(\"Sum of squares to 100:\", sum(i * i for i in range(1, 101)))\nprint(\"First 5:\", list(islice(naturals(), 5)))\ng = squares(2)\nlist(g)\nprint(\"Second pass:\", list(g))\nevens = (n for n in range(10) if n % 2 == 0)\nprint(\"Evens:\", list(evens))\n",
+      "fix": "def evens(limit):\n    for n in range(limit):\n        if n % 2 == 0:\n            yield n\n\nprint(list(evens(7)))\ngen = (c.upper() for c in \"abc\")\nprint(next(gen))\nnums = [n for n in range(3)]\nprint(sum(nums))\nprint(sum(nums))\n"
+    },
+    {
+      "write": "from itertools import islice\n\ndef steps():\n    print(\"Step 1\")\n    yield 1\n    print(\"Step 2\")\n    yield 2\n    print(\"Done\")\n\ng = steps()\nprint(\"Got\", next(g))\nprint(\"Got\", next(g))\nfor _ in g:\n    pass\n\ndef chain(*lists):\n    for items in lists:\n        yield from items\n\nprint(\"Chained:\", list(chain([1, 2], [3])))\n\ndef read_lines():\n    yield from [\"10\", \"x\", \"20\"]\n\ndef numbers(lines):\n    for text in lines:\n        if text.isdigit():\n            yield int(text)\n\nprint(\"Pipeline total:\", sum(numbers(read_lines())))\n\ndef fib():\n    a, b = 0, 1\n    while True:\n        yield a\n        a, b = b, a + b\n\nprint(\"Fibonacci:\", list(islice(fib(), 8)))\n",
+      "fix": "def letters():\n    yield \"a\"\n    yield \"b\"\n\ng = letters()\nprint(next(g))\nprint(next(g))\n\ndef both(a, b):\n    yield from a\n    yield from b\n\nprint(list(both([1, 2], [3])))\n\ndef first_two(items):\n    count = 0\n    for x in items:\n        if count == 2:\n            return\n        yield x\n        count += 1\n\nprint(list(first_two(\"xyz\")))\n"
+    },
+    {
+      "write": "import functools\n\ndef shout(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        return func(*args, **kwargs).upper()\n    return wrapper\n\ndef log_calls(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        print(\"Calling\", func.__name__)\n        return func(*args, **kwargs)\n    return wrapper\n\ndef repeat(times):\n    def decorator(func):\n        @functools.wraps(func)\n        def wrapper(*args, **kwargs):\n            for _ in range(times):\n                func(*args, **kwargs)\n        return wrapper\n    return decorator\n\ndef count_calls(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        wrapper.calls += 1\n        return func(*args, **kwargs)\n    wrapper.calls = 0\n    return wrapper\n\n@shout\ndef greet(name):\n    return f\"hello, {name}\"\n\n@log_calls\ndef add(a, b):\n    return a + b\n\n@repeat(3)\ndef cheer():\n    print(\"Go!\")\n\n@count_calls\ndef ping():\n    return \"pong\"\n\nprint(greet(\"asha\"))\nprint(\"Name kept:\", greet.__name__)\nprint(\"Result:\", add(2, 3))\ncheer()\nping()\nping()\nprint(\"Calls:\", ping.calls)\n",
+      "fix": "def bold(func):\n    def wrapper():\n        return \"**\" + func() + \"**\"\n    return wrapper\n\n@bold\ndef title():\n    return \"Python\"\n\nprint(title())\n\ndef twice(func):\n    def wrapper(*args):\n        func(*args)\n        func(*args)\n    return wrapper\n\n@twice\ndef hi(name):\n    print(\"Hi\", name)\n\nhi(\"Ravi\")\n\ndef stars(func):\n    def wrapper(text):\n        return \"* \" + func(text)\n    return wrapper\n\n@stars\ndef echo(text):\n    return text\n\nprint(echo(\"done\"))\n"
+    },
+    {
+      "write": "matrix = [[1, 2, 3], [4, 5, 6]]\nprint(\"Flattened:\", [x for row in matrix for x in row])\nprint(\"Transposed:\", [[row[i] for row in matrix] for i in range(3)])\nprices = {\"tea\": 10, \"coffee\": 25, \"juice\": 40}\nprint(\"Inverted:\", {v: k for k, v in prices.items()})\nprint(\"Expensive:\", {k: v for k, v in prices.items() if v > 20})\nnames = [\"Asha\", \"Ravi\"]\nmarks = [88, 95]\nprint(\"Paired:\", {n: m for n, m in zip(names, marks)})\nprint(\"Doubled over 5:\", [y for x in [1, 3, 5] if (y := x * 2) > 5])\n",
+      "fix": "matrix = [[1, 2], [3, 4]]\nprint([x for row in matrix for x in row])\nwords = [\"hi\", \"hello\", \"hey\"]\nprint({w: len(w) for w in words if len(w) > 2})\npairs = [(1, \"a\"), (2, \"b\")]\nprint({k: v for k, v in pairs})\n"
+    },
+    {
+      "write": "import copy\n\noriginal = [[1, 2], [3, 4]]\nalias = original\nshallow = copy.copy(original)\ndeep = copy.deepcopy(original)\noriginal[0].append(99)\nprint(\"Alias:\", alias)\nprint(\"Shallow:\", shallow)\nprint(\"Deep:\", deep)\nprint(\"Shallow outer is new:\", shallow is not original)\nprint(\"Shallow inner shared:\", shallow[0] is original[0])\n\nflat = [1, 2, 3]\nclone = flat[:]\nclone.append(4)\nprint(\"Flat original:\", flat)\n\nsettings = {\"theme\": \"dark\", \"sizes\": [12, 14]}\nmine = settings.copy()\nmine[\"theme\"] = \"light\"\nmine[\"sizes\"].append(16)\nprint(\"Settings:\", settings)\n",
+      "fix": "import copy\n\nteam = [\"Asha\", \"Ravi\"]\nbackup = team.copy()\nteam.append(\"Meena\")\nprint(\"Backup:\", backup)\n\nboard = [[0, 0], [0, 0]]\nsaved = copy.deepcopy(board)\nboard[0][0] = 1\nprint(\"Saved:\", saved)\n\ngrid = [[0] * 2 for _ in range(2)]\ngrid[0][0] = 5\nprint(\"Grid:\", grid)\n"
+    }
+  ],
+  "18": [
+    {
+      "write": "import os\n\nos.makedirs(os.path.join(\"project\", \"data\"), exist_ok=True)\nfor name in [\"notes.txt\", \"photo.jpg\", \"report.txt\"]:\n    with open(os.path.join(\"project\", name), \"w\") as f:\n        f.write(\"x\" * 10)\n\ndef files_in(folder):\n    return sorted(f for f in os.listdir(folder) if os.path.isfile(os.path.join(folder, f)))\n\nfiles = files_in(\"project\")\nprint(\"Files:\", files)\nprint(\"Text files:\", [f for f in files if os.path.splitext(f)[1] == \".txt\"])\nprint(\"Size of notes.txt:\", os.path.getsize(os.path.join(\"project\", \"notes.txt\")), \"bytes\")\nos.replace(os.path.join(\"project\", \"photo.jpg\"), os.path.join(\"project\", \"data\", \"photo.jpg\"))\nprint(\"Moved:\", os.path.exists(os.path.join(\"project\", \"data\", \"photo.jpg\")))\nos.remove(os.path.join(\"project\", \"report.txt\"))\nprint(\"After delete:\", files_in(\"project\"))\n",
+      "fix": "import os\n\nos.makedirs(\"out\", exist_ok=True)\npath = os.path.join(\"out\", \"report.txt\")\nwith open(path, \"w\") as f:\n    f.write(\"ok\")\nprint(\"Files in out:\", os.listdir(\"out\"))\nname, ext = os.path.splitext(\"photo.jpg\")\nprint(\"Extension:\", ext)\nprint(\"Exists:\", os.path.exists(path))\n"
+    },
+    {
+      "write": "from pathlib import Path\n\nbase = Path(\"site\")\n(base / \"pages\").mkdir(parents=True, exist_ok=True)\n(base / \"pages\" / \"home.md\").write_text(\"# Home\")\n(base / \"pages\" / \"about.md\").write_text(\"# About\")\n(base / \"style.css\").write_text(\"body {}\")\n\np = base / \"pages\" / \"home.md\"\nprint(\"Path:\", p.as_posix())\nprint(\"Name:\", p.name, \"Stem:\", p.stem, \"Suffix:\", p.suffix)\nprint(\"Parent:\", p.parent.as_posix())\nprint(\"Content:\", p.read_text())\nprint(\"Markdown files:\", sorted(f.name for f in base.rglob(\"*.md\")))\nprint(\"CSS exists:\", (base / \"style.css\").exists())\n",
+      "fix": "from pathlib import Path\n\nfolder = Path(\"docs\")\nfolder.mkdir(exist_ok=True)\nnote = folder / \"note.txt\"\nnote.write_text(\"hello\")\nprint(\"Read:\", note.read_text())\nprint(\"Suffix:\", note.suffix)\n"
+    },
+    {
+      "write": "import sys\nimport fractions\n\nprint(\"Python 3:\", sys.version_info.major == 3)\nsys.stdout.write(\"Written with sys.stdout\\n\")\nprint(\"fractions loaded:\", \"fractions\" in sys.modules)\nprint(\"Has import paths:\", len(sys.path) > 0)\ntry:\n    sys.exit(2)\nexcept SystemExit as e:\n    print(\"Exit code:\", e.code)\nprint(\"Recursion limit set:\", sys.getrecursionlimit() > 100)\n",
+      "fix": "import sys\nimport fractions\n\nsys.stdout.write(\"Start\\n\")\nprint(\"Version ok:\", sys.version_info >= (3,))\ntry:\n    sys.exit(1)\nexcept SystemExit as e:\n    print(\"Exit code:\", e.code)\nprint(\"Imported fractions:\", \"fractions\" in sys.modules)\n"
+    },
+    {
+      "write": "import shlex\nimport subprocess\n\ncmd = [\"git\", \"commit\", \"-m\", \"first commit\"]\nprint(\"As text:\", shlex.join(cmd))\nprint(\"Split back:\", shlex.split(\"python app.py --name 'Asha K'\"))\n\n# On your computer: result = subprocess.run(cmd, capture_output=True, text=True)\nresult = subprocess.CompletedProcess(args=cmd, returncode=0, stdout=\"1 file changed\\n\", stderr=\"\")\nprint(\"Return code:\", result.returncode)\nprint(\"Output:\", result.stdout.strip())\nprint(\"Succeeded:\", result.returncode == 0)\n\nfailed = subprocess.CompletedProcess(args=[\"ls\", \"missing\"], returncode=2, stdout=\"\", stderr=\"No such file\")\ntry:\n    failed.check_returncode()\nexcept subprocess.CalledProcessError as e:\n    print(\"Failed with code\", e.returncode)\n",
+      "fix": "import shlex\nimport subprocess\n\ncmd = shlex.split(\"pip install requests\")\nprint(\"Second word:\", cmd[1])\nprint(\"Joined:\", \" \".join(cmd))\nresult = subprocess.CompletedProcess(cmd, 1, \"\", \"error\")\nif result.returncode == 0:\n    print(\"OK\")\nelse:\n    print(\"Failed:\", result.stderr)\ntry:\n    result.check_returncode()\n    print(\"No exception?\")\nexcept subprocess.CalledProcessError:\n    print(\"Raised CalledProcessError\")\n"
+    },
+    {
+      "write": "import os\n\nos.environ[\"CODEINIT_MODE\"] = \"development\"\nprint(\"Mode:\", os.environ[\"CODEINIT_MODE\"])\nprint(\"Debug:\", os.environ.get(\"CODEINIT_DEBUG\", \"off\"))\nos.environ[\"CODEINIT_PORT\"] = \"8080\"\nport = int(os.getenv(\"CODEINIT_PORT\"))\nprint(\"Port + 1:\", port + 1)\nprint(\"Values are strings:\", isinstance(os.environ[\"CODEINIT_PORT\"], str))\ndel os.environ[\"CODEINIT_MODE\"]\nprint(\"After delete:\", os.getenv(\"CODEINIT_MODE\"))\napi_key = os.getenv(\"CODEINIT_API_KEY\")\nprint(\"API key set:\", api_key is not None)\n",
+      "fix": "import os\n\nos.environ[\"CODEINIT_LEVEL\"] = \"3\"\nlevel = os.environ[\"CODEINIT_LEVEL\"]\nprint(\"Next level:\", int(level) + 1)\nprint(\"Theme:\", os.environ.get(\"CODEINIT_THEME\", \"light\"))\n"
+    },
+    {
+      "write": "import logging\nimport sys\n\nlogging.basicConfig(stream=sys.stdout, level=logging.INFO,\n                    format=\"%(levelname)s:%(name)s:%(message)s\", force=True)\nlog = logging.getLogger(\"shop\")\nlog.debug(\"Hidden debug\")\nlog.info(\"Shop opened\")\nlog.warning(\"Stock low: %s\", \"milk\")\ntry:\n    price = 100 / 0\nexcept ZeroDivisionError:\n    log.error(\"Bad price calculation\")\nlogging.getLogger().setLevel(logging.DEBUG)\nlog.debug(\"Now visible\")\nprint(\"Level name:\", logging.getLevelName(logging.WARNING))\n",
+      "fix": "import logging\nimport sys\n\nlogging.basicConfig(stream=sys.stdout, level=logging.INFO, format=\"%(levelname)s: %(message)s\", force=True)\nlog = logging.getLogger(\"app\")\nlog.info(\"Started\")\nlog.warning(\"Disk almost full\")\nlog.error(\"Failed: %d files\", 3)\n"
+    },
+    {
+      "write": "import argparse\n\nparser = argparse.ArgumentParser(description=\"Greet someone\")\nparser.add_argument(\"name\")\nparser.add_argument(\"--times\", type=int, default=1)\nparser.add_argument(\"--shout\", action=\"store_true\")\n\nargs = parser.parse_args([\"Asha\", \"--times\", \"2\", \"--shout\"])\nfor _ in range(args.times):\n    message = f\"Hello, {args.name}\"\n    print(message.upper() if args.shout else message)\n\ndefaults = parser.parse_args([\"Ravi\"])\nprint(\"Defaults:\", defaults.times, defaults.shout)\n\nargv = [\"calc.py\", \"4\", \"5\"]  # what sys.argv holds for: python calc.py 4 5\nprint(\"Script name:\", argv[0])\nprint(\"Sum:\", int(argv[1]) + int(argv[2]))\n",
+      "fix": "import argparse\n\nparser = argparse.ArgumentParser()\nparser.add_argument(\"file\")\nparser.add_argument(\"--lines\", type=int, default=10)\nparser.add_argument(\"--verbose\", action=\"store_true\")\nargs = parser.parse_args(\"data.txt --lines 5 --verbose\".split())\nprint(\"File:\", args.file)\nprint(\"Lines x 2:\", args.lines * 2)\nprint(\"Verbose:\", args.verbose)\n"
+    }
+  ],
+  "19": [
+    {
+      "write": "from urllib.parse import urlencode, urlparse, parse_qs\nfrom urllib.request import Request\n\nbase = \"https://api.example.com/search\"\nurl = base + \"?\" + urlencode({\"q\": \"python books\", \"page\": 2})\nprint(\"URL:\", url)\nparts = urlparse(url)\nprint(\"Host:\", parts.netloc)\nprint(\"Path:\", parts.path)\nprint(\"Query:\", parse_qs(parts.query))\n\nreq = Request(url, headers={\"Accept\": \"application/json\"})\nprint(\"GET method:\", req.get_method())\nprint(\"Accept:\", req.get_header(\"Accept\"))\n\npost = Request(base, data=b'{\"title\": \"Notes\"}', method=\"POST\")\nprint(\"POST method:\", post.get_method())\n# On your computer: urllib.request.urlopen(req) or requests.get(url) sends it.\n",
+      "fix": "from urllib.parse import urlencode, urlparse\nfrom urllib.request import Request\n\nparams = {\"city\": \"Pune\", \"units\": \"metric\"}\nurl = \"https://api.example.com/weather?\" + urlencode(params)\nprint(url)\nprint(\"Host:\", urlparse(url).netloc)\nreq = Request(url, data=b\"{}\", method=\"POST\")\nprint(\"Method:\", req.get_method())\n"
+    },
+    {
+      "write": "books = {1: {\"id\": 1, \"title\": \"Godan\"}}\nNOT_FOUND = (404, {\"error\": \"not found\"})\n\ndef api(method, path, body=None):\n    parts = path.strip(\"/\").split(\"/\")\n    if parts[0] != \"books\":\n        return NOT_FOUND\n    if len(parts) == 1:\n        if method == \"GET\":\n            return 200, list(books.values())\n        if method == \"POST\":\n            new_id = max(books, default=0) + 1\n            books[new_id] = {\"id\": new_id, **body}\n            return 201, books[new_id]\n        return 405, {\"error\": \"method not allowed\"}\n    book_id = int(parts[1])\n    if book_id not in books:\n        return NOT_FOUND\n    if method == \"GET\":\n        return 200, books[book_id]\n    if method == \"PUT\":\n        books[book_id].update(body)\n        return 200, books[book_id]\n    if method == \"DELETE\":\n        del books[book_id]\n        return 204, None\n    return 405, {\"error\": \"method not allowed\"}\n\nprint(\"GET /books ->\", api(\"GET\", \"/books\"))\nprint(\"POST /books ->\", api(\"POST\", \"/books\", {\"title\": \"Gitanjali\"}))\nprint(\"PUT /books/2 ->\", api(\"PUT\", \"/books/2\", {\"title\": \"Gitanjali (2nd ed)\"}))\nprint(\"DELETE /books/1 ->\", api(\"DELETE\", \"/books/1\"))\nprint(\"GET /books/1 ->\", api(\"GET\", \"/books/1\"))\n",
+      "fix": "actions = {\"GET\": \"read\", \"POST\": \"create\", \"PUT\": \"update\", \"DELETE\": \"delete\"}\nprint(\"POST means:\", actions[\"POST\"])\nendpoint = \"/users/\" + str(7)\nprint(\"Endpoint:\", endpoint)\n\nusers = {7: \"Asha\"}\n\ndef get_user(user_id):\n    if user_id in users:\n        return 200, users[user_id]\n    return 404, \"not found\"\n\nprint(get_user(7))\nprint(get_user(9))\n"
+    },
+    {
+      "write": "from http import HTTPStatus\n\nfor code in [200, 201, 301, 404, 500]:\n    print(code, HTTPStatus(code).phrase)\n\ndef category(code):\n    if 200 <= code < 300:\n        return \"Success\"\n    if 300 <= code < 400:\n        return \"Redirect\"\n    if 400 <= code < 500:\n        return \"Client error\"\n    if 500 <= code < 600:\n        return \"Server error\"\n    return \"Informational\"\n\nprint(\"Category of 403:\", category(403))\nprint(\"Category of 503:\", category(503))\nprint(\"NOT_FOUND value:\", HTTPStatus.NOT_FOUND.value)\nprint(\"CREATED is success:\", category(HTTPStatus.CREATED) == \"Success\")\n",
+      "fix": "from http import HTTPStatus\n\ndef describe(code):\n    if code >= 200 and code < 300:\n        return \"success\"\n    elif code >= 400 and code < 500:\n        return \"client error\"\n    elif code >= 500:\n        return \"server error\"\n    return \"other\"\n\nprint(describe(201), describe(404), describe(503))\nprint(\"Phrase:\", HTTPStatus(500).phrase)\nprint(\"Created is\", HTTPStatus.CREATED.value)\n"
+    },
+    {
+      "write": "import json\n\nresponse = \"\"\"{\"status\": \"ok\", \"data\": {\"users\": [\n  {\"id\": 1, \"name\": \"Asha\", \"city\": \"Pune\", \"orders\": [250, 400]},\n  {\"id\": 2, \"name\": \"Ravi\", \"city\": \"Delhi\", \"orders\": []},\n  {\"id\": 3, \"name\": \"Meena\", \"city\": \"Pune\", \"orders\": [120]}\n]}}\"\"\"\n\ndata = json.loads(response)\nusers = data[\"data\"][\"users\"]\nprint(\"Users:\", len(users))\nprint(\"Names:\", [u[\"name\"] for u in users])\nprint(\"In Pune:\", [u[\"name\"] for u in users if u[\"city\"] == \"Pune\"])\nprint(\"Total spent:\", {u[\"name\"]: sum(u[\"orders\"]) for u in users})\nprint(\"No orders:\", [u[\"name\"] for u in users if not u[\"orders\"]])\nprint(\"Email:\", users[0].get(\"email\", \"not given\"))\nsummary = {\"count\": len(users), \"cities\": sorted({u[\"city\"] for u in users})}\nprint(json.dumps(summary, sort_keys=True))\n",
+      "fix": "import json\n\ntext = '{\"product\": {\"name\": \"Pen\", \"prices\": [10, 12, 15]}}'\ndata = json.loads(text)\nprint(\"Name:\", data[\"product\"][\"name\"])\nprint(\"Cheapest:\", min(data[\"product\"][\"prices\"]))\n"
+    },
+    {
+      "write": "import base64\nimport hashlib\nimport hmac\nimport secrets\n\ncredentials = base64.b64encode(b\"asha:s3cret\").decode()\nprint(\"Basic header:\", \"Basic \" + credentials)\nprint(\"Decoded:\", base64.b64decode(credentials).decode())\n\ntoken = secrets.token_hex(16)\nprint(\"Token length:\", len(token))\nheaders = {\"Authorization\": f\"Bearer {token}\"}\nprint(\"Uses Bearer:\", headers[\"Authorization\"].startswith(\"Bearer \"))\n\nsalt = secrets.token_bytes(16)\n\ndef hash_password(password):\n    return hashlib.sha256(salt + password.encode()).hexdigest()\n\nstored = hash_password(\"s3cret\")\nprint(\"Hash length:\", len(stored))\n\ndef check(password):\n    return hmac.compare_digest(hash_password(password), stored)\n\nprint(\"Correct password:\", check(\"s3cret\"))\nprint(\"Wrong password:\", check(\"guess\"))\n",
+      "fix": "import base64\nimport hashlib\nimport hmac\n\ncreds = \"ravi:pass123\"\nencoded = base64.b64encode(creds.encode())\nprint(\"Header:\", \"Basic \" + encoded.decode())\nstored = hashlib.sha256(b\"pass123\").hexdigest()\nattempt = hashlib.sha256(b\"pass123\").hexdigest()\nprint(\"Match:\", hmac.compare_digest(stored, attempt))\nheaders = {\"Authorization\": \"Bearer \" + \"abc123\"}\nprint(headers[\"Authorization\"])\n"
+    },
+    {
+      "write": "status = \"\"\" M app.py\nA  utils.py\n?? notes.txt\n D old.py\"\"\"\ncodes = {\"M\": \"modified\", \"A\": \"added\", \"??\": \"untracked\", \"D\": \"deleted\"}\nfor line in status.splitlines():\n    code, name = line[:2].strip(), line[3:]\n    print(f\"{name}: {codes[code]}\")\n\nlog = \"\"\"a1b2c3d Add login page\ne4f5a6b Fix typo in README\nc7d8e9f Initial commit\"\"\"\ncommits = [line.split(\" \", 1) for line in log.splitlines()]\nprint(\"Commits:\", len(commits))\nprint(\"Latest:\", commits[0][1])\nprint(\"First commit hash:\", commits[-1][0])\n\nworkflow = [\n    \"git checkout -b feature/login\",\n    \"git add .\",\n    'git commit -m \"Add login page\"',\n    \"git push -u origin feature/login\",\n]\nfor number, step in enumerate(workflow, 1):\n    print(f\"{number}. {step}\")\n",
+      "fix": "def branch_name(title):\n    return \"feature/\" + title.lower().replace(\" \", \"-\")\n\nprint(branch_name(\"Add Login Page\"))\nworkflow = [\"git add .\", \"git commit -m 'Add login'\", \"git push\"]\nfor step in workflow:\n    print(step)\nlog = \"a1b2c3d Add login\\ne4f5a6b Initial commit\"\nlatest = log.splitlines()[0]\nprint(\"Latest:\", latest.split(\" \", 1)[1])\n"
+    }
+  ],
+  "20": [
+    {
+      "write": "import json\nimport shutil\nfrom pathlib import Path\n\ninbox = Path(\"downloads\")\nif inbox.exists():\n    shutil.rmtree(inbox)\ninbox.mkdir()\nfor name in [\"cv.pdf\", \"photo.jpg\", \"notes.txt\", \"song.mp3\", \"scan.pdf\", \"todo.txt\"]:\n    (inbox / name).write_text(\"demo\")\n\nGROUPS = {\".pdf\": \"documents\", \".txt\": \"documents\", \".jpg\": \"images\", \".mp3\": \"music\"}\nmoved = {}\nfor f in sorted(inbox.iterdir()):\n    if f.is_file():\n        folder = inbox / GROUPS.get(f.suffix, \"other\")\n        folder.mkdir(exist_ok=True)\n        f.rename(folder / f.name)\n        moved.setdefault(folder.name, []).append(f.name)\n\nfor folder, files in sorted(moved.items()):\n    print(f\"{folder}: {', '.join(files)}\")\n\nreport = {\"total\": sum(len(v) for v in moved.values()), \"folders\": {k: len(v) for k, v in moved.items()}}\n(inbox / \"report.json\").write_text(json.dumps(report, sort_keys=True))\nprint(\"Report:\", (inbox / \"report.json\").read_text())\nprint(\"Left in downloads:\", sorted(p.name for p in inbox.iterdir() if p.is_file()))\n",
+      "fix": "import shutil\nfrom pathlib import Path\n\nbox = Path(\"inbox\")\nif box.exists():\n    shutil.rmtree(box)\nbox.mkdir()\nfor name in [\"a.txt\", \"b.jpg\", \"c.txt\"]:\n    (box / name).write_text(\"x\")\n\ncounts = {}\nfor f in box.iterdir():\n    counts[f.suffix] = counts.get(f.suffix, 0) + 1\nprint(\"Counts:\", dict(sorted(counts.items())))\ntexts = sorted(box.glob(\"*.txt\"))\nprint(\"Text files:\", [t.name for t in texts])\nfor t in texts:\n    t.rename(box / (t.stem + \".md\"))\nprint(\"After rename:\", sorted(p.name for p in box.iterdir()))\n"
+    },
+    {
+      "write": "import unittest\n\ndef add(a, b):\n    return a + b\n\ndef is_even(n):\n    return n % 2 == 0\n\nassert add(2, 3) == 5\nprint(\"assert passed\")\ntry:\n    assert add(2, 2) == 5, \"2 + 2 should be 4, not 5\"\nexcept AssertionError as e:\n    print(\"Assertion message:\", e)\n\nclass TestMath(unittest.TestCase):\n    def test_add(self):\n        self.assertEqual(add(2, 3), 5)\n\n    def test_even(self):\n        self.assertTrue(is_even(4))\n        self.assertFalse(is_even(7))\n\n    def test_error(self):\n        with self.assertRaises(TypeError):\n            add(1, \"x\")\n\n    def test_wrong(self):\n        self.assertEqual(add(1, 1), 3)  # fails on purpose\n\nsuite = unittest.TestLoader().loadTestsFromTestCase(TestMath)\nresult = unittest.TestResult()\nsuite.run(result)\nprint(\"Tests run:\", result.testsRun)\nprint(\"Failures:\", len(result.failures))\nprint(\"Failed test:\", result.failures[0][0].id().split(\".\")[-1])\nprint(\"All passed:\", result.wasSuccessful())\n",
+      "fix": "import unittest\n\ndef square(n):\n    return n * n\n\nclass TestSquare(unittest.TestCase):\n    def test_positive(self):\n        self.assertEqual(square(3), 9)\n\n    def test_negative(self):\n        self.assertEqual(square(-2), 4)\n\n    def test_type(self):\n        with self.assertRaises(TypeError):\n            square(\"a\")\n\nresult = unittest.TestResult()\nunittest.TestLoader().loadTestsFromTestCase(TestSquare).run(result)\nprint(\"Tests run:\", result.testsRun)\nprint(\"Failures:\", len(result.failures))\nprint(\"Errors:\", len(result.errors))\nprint(\"All passed:\", result.wasSuccessful())\n"
+    },
+    {
+      "write": "import traceback\n\ndef average(nums):\n    return sum(nums) / len(nums)\n\ntry:\n    average([])\nexcept ZeroDivisionError:\n    tb = traceback.format_exc()\n    print(\"Last line:\", tb.strip().splitlines()[-1])\n    print(\"Function in traceback:\", \"average\" in tb)\n\nvalue = \"42 \\n\"\nprint(\"repr shows hidden characters:\", repr(value))\nprint(\"Cleaned:\", int(value.strip()) + 1)\n\ndef total_price(items):\n    total = 0\n    for name, price, qty in items:\n        print(f\"debug: {name} {price} x {qty}\")\n        total += price * qty\n    return total\n\nprint(\"Total:\", total_price([(\"pen\", 10, 3), (\"book\", 50, 1)]))\nprint(\"Types:\", type(10).__name__, type(\"10\").__name__)\n",
+      "fix": "def count_vowels(text):\n    count = 0\n    for ch in text.lower():\n        if ch in \"aeiou\":\n            count += 1\n    return count\n\ndef largest(nums):\n    best = nums[0]\n    for n in nums:\n        if n > best:\n            best = n\n    return best\n\nprint(\"Vowels:\", count_vowels(\"Education\"))\nprint(\"Largest:\", largest([-7, -3, -9]))\n"
+    },
+    {
+      "write": "import json\n\nstudents = [\n    {\"name\": \"Asha\", \"marks\": [88, 92, 79]},\n    {\"name\": \"Ravi\", \"marks\": [65, 70, 58]},\n    {\"name\": \"Meena\", \"marks\": [95, 98, 91]},\n]\n\ndef average(marks):\n    return sum(marks) / len(marks)\n\ndef grade(avg):\n    return \"A\" if avg >= 85 else \"B\" if avg >= 70 else \"C\"\n\nfor s in students:\n    avg = average(s[\"marks\"])\n    print(f\"{s['name']}: {round(avg, 1)} ({grade(avg)})\")\n\ntopper = max(students, key=lambda s: average(s[\"marks\"]))\nprint(\"Topper:\", topper[\"name\"])\nprint(\"Passed all:\", [s[\"name\"] for s in students if all(m >= 60 for m in s[\"marks\"])])\nclass_average = average([average(s[\"marks\"]) for s in students])\nprint(json.dumps({\"class_average\": round(class_average, 1)}))\n",
+      "fix": "nums = [4, 8, 15]\ntotal = 0\nfor n in nums:\n    total += n\nprint(\"Total:\", total)\nword = \"python\"\nprint(\"Capitalised:\", word.capitalize())\ninfo = {\"lang\": \"Python\", \"year\": 1991}\nprint(\"Born:\", info[\"year\"])\n"
+    },
+    {
+      "write": "from collections import Counter\n\nprint(\"Reversed:\", \"python\"[::-1])\n\ndef is_palindrome(text):\n    text = text.lower()\n    return text == text[::-1]\n\nprint(\"Is 'Racecar' a palindrome:\", is_palindrome(\"Racecar\"))\n\ndef fizzbuzz(n):\n    if n % 15 == 0:\n        return \"FizzBuzz\"\n    if n % 3 == 0:\n        return \"Fizz\"\n    if n % 5 == 0:\n        return \"Buzz\"\n    return str(n)\n\nprint(\"FizzBuzz:\", \" \".join(fizzbuzz(i) for i in range(1, 16)))\n\ndef two_sum(nums, target):\n    seen = {}\n    for i, n in enumerate(nums):\n        if target - n in seen:\n            return seen[target - n], i\n        seen[n] = i\n    return None\n\nprint(\"Two sum indexes:\", two_sum([2, 7, 11, 15], 13))\nprint(\"Anagrams:\", sorted(\"listen\") == sorted(\"silent\"))\nnums = [1, 2, 3, 2, 5, 5, 4]\nprint(\"Duplicates:\", sorted(n for n, c in Counter(nums).items() if c > 1))\nprint(\"Most common letter:\", Counter(\"banana\").most_common(1)[0][0])\n",
+      "fix": "def is_palindrome(s):\n    s = s.lower()\n    return s == s[::-1]\n\ndef fizzbuzz(n):\n    if n % 15 == 0:\n        return \"FizzBuzz\"\n    if n % 3 == 0:\n        return \"Fizz\"\n    if n % 5 == 0:\n        return \"Buzz\"\n    return str(n)\n\ndef missing_number(nums, n):\n    return n * (n + 1) // 2 - sum(nums)\n\nprint(is_palindrome(\"Level\"))\nprint(\" \".join(fizzbuzz(i) for i in [3, 5, 15]))\nprint(\"Missing:\", missing_number([1, 2, 4, 5], 5))\n"
+    }
+  ]
+}

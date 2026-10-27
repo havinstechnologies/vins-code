@@ -474,26 +474,53 @@ service cloud.firestore {
         && d.answers is list && d.answers.size() == 5
         && d.completedAt == request.time;
     }
+    // A subtopic step, saved once: users/{uid}/taskResults/static-D-S-K (Day D, subtopic S, K = write | fix | test).
+    // write/fix: 10 points with the submitted code; test: 1 point per correct answer.
+    function validSubResult(taskId) {
+      let d = request.resource.data;
+      return d.track == 'static'
+        && d.day is int && d.day >= 1 && d.day <= 20
+        && d.sub is int && d.sub >= 1 && d.sub <= 15
+        && d.kind in ['write', 'fix', 'test']
+        && taskId == 'static-' + string(d.day) + '-' + string(d.sub) + '-' + d.kind
+        && d.topic is string && d.topic.size() <= 140
+        && d.title is string && d.title.size() <= 140
+        && d.completedAt == request.time
+        && (d.kind == 'test'
+          ? d.keys().hasOnly(['track', 'day', 'sub', 'kind', 'topic', 'title', 'points', 'correct', 'answers', 'completedAt'])
+            && d.correct is int && d.correct >= 0 && d.correct <= 15
+            && d.points == d.correct
+            && d.answers is list && d.answers.size() >= d.correct && d.answers.size() <= 15
+          : d.keys().hasOnly(['track', 'day', 'sub', 'kind', 'topic', 'title', 'points', 'code', 'completedAt'])
+            && d.points == 10
+            && d.code is string && d.code.size() <= 20000);
+    }
     match /users/{uid}/taskResults/{taskId} {
       allow read: if isOwner(uid);
-      allow create: if isOwner(uid) && (validTaskResult(taskId) || validQuizResult(taskId));
+      allow create: if isOwner(uid) && (validTaskResult(taskId) || validQuizResult(taskId) || validSubResult(taskId));
       allow update, delete: if false;
     }
 
     // Task points on the leaderboard: taskLeaderboard/{uid} (name and numbers only), readable by signed-in users.
-    // points = 30 per finished task + quiz points (6 per correct answer, up to 30 per topic quiz).
+    // points = 30 per finished Day task + Day quiz points (6 per correct answer, up to 30 per quiz)
+    //        + 10 per finished subtopic write/fix + subtopic test points (1 per correct answer, up to 15 per test).
     match /taskLeaderboard/{uid} {
       allow read: if request.auth != null;
       allow create, update: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['name', 'points', 'daysDone', 'quizzesDone', 'quizPoints', 'updatedAt'])
-        && request.resource.data.keys().hasAll(['name', 'points', 'daysDone', 'quizzesDone', 'quizPoints', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'points', 'daysDone', 'quizzesDone', 'quizPoints', 'subDone', 'testsDone', 'testPoints', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['name', 'points', 'daysDone', 'quizzesDone', 'quizPoints', 'subDone', 'testsDone', 'testPoints', 'updatedAt'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 120
         && request.resource.data.daysDone is int && request.resource.data.daysDone >= 0 && request.resource.data.daysDone <= 40
         && request.resource.data.quizzesDone is int && request.resource.data.quizzesDone >= 0 && request.resource.data.quizzesDone <= 20
         && request.resource.data.quizPoints is int && request.resource.data.quizPoints >= 0
         && request.resource.data.quizPoints <= request.resource.data.quizzesDone * 30
         && request.resource.data.quizPoints % 6 == 0
+        && request.resource.data.subDone is int && request.resource.data.subDone >= 0 && request.resource.data.subDone <= 600
+        && request.resource.data.testsDone is int && request.resource.data.testsDone >= 0 && request.resource.data.testsDone <= 300
+        && request.resource.data.testPoints is int && request.resource.data.testPoints >= 0
+        && request.resource.data.testPoints <= request.resource.data.testsDone * 15
         && request.resource.data.points == request.resource.data.daysDone * 30 + request.resource.data.quizPoints
+          + request.resource.data.subDone * 10 + request.resource.data.testPoints
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }

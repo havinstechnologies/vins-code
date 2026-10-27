@@ -45,5 +45,27 @@ TOPICS.forEach((topic, i) => {
   if (!ok) failures++;
   console.log(`${ok ? "ok  " : "FAIL"} ${i + 1}. ${topic.title} / quiz`);
 });
+// Subtopics (one file per Day): write/fix like above, and a 10-question test.
+const subSolutions = JSON.parse(readFileSync(new URL("./static-subtopics-solutions.json", import.meta.url), "utf8"));
+for (const [day, sols] of Object.entries(subSolutions)) {
+  const subs = (await import(`../dashboard/tasks/static/subtopics/day-${day}.js`)).default;
+  if (subs.map((x) => x.title).join() !== TOPICS[day - 1].subtopics.join()) { failures++; console.log(`FAIL Day ${day}: subtopic titles differ from tasks-data.js`); }
+  subs.forEach((sub, i) => {
+    for (const kind of ["write", "fix"]) {
+      const task = sub[kind];
+      const verdict = (code) => checkOutput(task.check, run(code, task.check.stdin || "")).pass;
+      const starterPasses = verdict(task.starter), solutionPasses = verdict(sols[i][kind]);
+      const ok = !starterPasses && solutionPasses;
+      if (!ok) failures++;
+      console.log(`${ok ? "ok  " : "FAIL"} Day ${day}.${i + 1} ${sub.title} / ${kind}` + (starterPasses ? "  (starter already passes)" : "") + (solutionPasses ? "" : "  (solution fails)"));
+      if (!solutionPasses) console.log(run(sols[i][kind], task.check.stdin || "").out);
+    }
+    // Options and explanations are shown as plain text, so HTML entities would appear literally.
+    const ok = sub.test.length === 10 && sub.test.every((q) => q.q && q.why && q.options.length === 4 && new Set(q.options).size === 4
+      && q.answer >= 0 && q.answer < 4 && ![...q.options, q.why].some((t) => /&(lt|gt|amp|quot);/.test(t)));
+    if (!ok) failures++;
+    console.log(`${ok ? "ok  " : "FAIL"} Day ${day}.${i + 1} ${sub.title} / test`);
+  });
+}
 console.log(failures ? `\n${failures} failing` : "\nall tasks ok");
 process.exit(failures ? 1 : 0);
