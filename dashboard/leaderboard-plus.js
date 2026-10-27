@@ -30,6 +30,7 @@ const SORTS = {
   tasks: { label: "Tasks", get: (r) => r.tasksDone },
   practice: { label: "Practice", get: (r) => r.practiceSolved },
   tests: { label: "Tests", get: (r) => r.testPoints },
+  static: { label: "Static", get: (r) => r.taskPoints },
 };
 const MEDALS = ["🥇", "🥈", "🥉"];
 const EASE = "cubic-bezier(.22,.9,.24,1)";
@@ -104,7 +105,7 @@ ui.innerHTML = `
     <div class="lbp-seg" role="group" aria-label="Sort by" id="lbp-sort"><span class="lbp-seg-pill" aria-hidden="true"></span></div>
     <button class="lbp-toggle" type="button" id="lbp-online" aria-pressed="false"><span class="lbp-dot" aria-hidden="true"></span>Online only</button>
   </div>
-  <div class="lbp-list-head" aria-hidden="true"><span>#</span><span>Learner</span><span>Points</span><span>Streak</span><span>Tasks</span><span>Practice</span><span>Tests</span></div>
+  <div class="lbp-list-head" aria-hidden="true"><span>#</span><span>Learner</span><span>Points</span><span>Streak</span><span>Tasks</span><span>Practice</span><span>Tests</span><span>Static</span></div>
   <ol class="lbp-list" id="lbp-list" aria-label="Leaderboard"></ol>`;
 host.querySelector(".leaderboard-head").after(ui);
 const $ = (id) => ui.querySelector(`#${id}`);
@@ -292,7 +293,10 @@ function createRow(id) {
   const tests = h("span", "lbp-cell");
   refs.tests = h("b", "", "0");
   tests.append(refs.tests, h("small", "", "test pts"));
-  li.append(refs.rank, who, pts, streak, tasks, practice, tests);
+  const statics = h("span", "lbp-cell");
+  refs.statics = h("b", "", "0");
+  statics.append(refs.statics, h("small", "", "static pts"));
+  li.append(refs.rank, who, pts, streak, tasks, practice, tests, statics);
   li.addEventListener("click", (e) => { if (!e.target.closest("a")) location.href = profileHref(id); });
   li._refs = refs;
   li._id = id;
@@ -323,7 +327,8 @@ function updateRow(li, r, max, maxStreak) {
   x.ring.title = `${rate}% of tasks done`;
   tweenNumber(x.practice, r.practiceSolved);
   tweenNumber(x.tests, r.testPoints);
-  setAttr(li, "aria-label", `Rank ${r.rank}, ${r.name}, ${r.points} points, streak ${r.currentStreak} days, tasks ${r.tasksDone} of ${r.tasksTotal}, practice ${r.practiceSolved}, test points ${r.testPoints}, task points ${r.taskPoints || 0}`);
+  tweenNumber(x.statics, r.taskPoints || 0);
+  setAttr(li, "aria-label", `Rank ${r.rank}, ${r.name}, ${r.points} points, streak ${r.currentStreak} days, tasks ${r.tasksDone} of ${r.tasksTotal}, practice ${r.practiceSolved}, test points ${r.testPoints}, static task points ${r.taskPoints || 0}`);
   // A rank improvement gets a short glow so live changes are easy to follow.
   if (prevRank && r.rank < prevRank) animate(li, [{ boxShadow: "0 0 0 1px rgba(83,230,157,.7), 0 0 26px -6px rgba(83,230,157,.6)" }, { boxShadow: "0 0 0 0 rgba(83,230,157,0)" }], { duration: 1400, easing: "ease-out" });
 }
@@ -395,7 +400,7 @@ const scheduleRender = () => { if (!pending) pending = requestAnimationFrame(() 
 // ---------- live data ----------
 let learnRows = [];
 let testRows = new Map();
-let taskRows = new Map();   // practice task points (dashboard/tasks), 30 per finished day
+let taskRows = new Map();   // static task points (dashboard/tasks): days, quizzes, subtopic steps and tests
 function mergeRows() {
   const seen = new Set();
   const extra = (id) => (Number(testRows.get(id)?.points) || 0) + (Number(taskRows.get(id)?.points) || 0);
@@ -449,7 +454,7 @@ onAuthStateChanged(getAuth(app), (user) => {
     testRows = new Map(snap.docs.map((d) => [d.id, d.data()]));
     mergeRows();
   }, (err) => console.error(err));
-  // Practice task points (saved by the Tasks pages): added to each learner's total.
+  // Static task points (saved by the Tasks pages): shown in their own column and added to each learner's total.
   onSnapshot(query(collection(db, "taskLeaderboard"), orderBy("points", "desc"), limit(200)), (snap) => {
     taskRows = new Map(snap.docs.map((d) => [d.id, d.data()]));
     mergeRows();
