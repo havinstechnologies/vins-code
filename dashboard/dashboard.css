@@ -2385,7 +2385,7 @@ html.ci-theme-anim, html.ci-theme-anim * { transition: background-color .35s eas
 .nt-pin { color: #ffd27a; font-size: .64rem; font-weight: 800; }
 .nt-new { padding: 2px 8px; border-radius: 6px; color: #04120a; background: #53e69d; font: 850 .56rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; animation: lbp-pulse 1.8s infinite; }
 .nt-card-open { padding: 0; border: 0; color: inherit; background: none; text-align: left; cursor: pointer; }
-.nt-card-open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.nt-card { cursor: pointer; }
 .nt-card-open:focus-visible { outline: none; }
 .nt-card:has(.nt-card-open:focus-visible) { outline: 2px solid #ffb000; outline-offset: 2px; }
 .nt-card h3 { margin: 0; color: #fff6eb; font-size: 1.02rem; line-height: 1.3; letter-spacing: -.01em; }

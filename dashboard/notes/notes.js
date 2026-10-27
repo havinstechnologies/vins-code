@@ -193,7 +193,7 @@ function card(note, i) {
   const btn = h("button", "nt-card-open");
   btn.type = "button";
   btn.append(h("h3", "", note.title));
-  btn.addEventListener("click", () => openNote(note));
+
   const excerpt = h("p", "nt-excerpt", note.body.replace(/\s+/g, " ").slice(0, 180) + (note.body.length > 180 ? "…" : ""));
   const foot = h("div", "nt-card-foot");
   const kinds = [...new Set(note.files.map((f) => fileKind(f.type, f.name)))];
@@ -204,6 +204,9 @@ function card(note, i) {
   if (total) badges.append(h("small", "", `${total} attachment${total > 1 ? "s" : ""}`));
   foot.append(badges, h("small", "nt-when", timeAgo(note.updatedAt)));
   art.append(top, btn, excerpt, foot);
+  // The whole card opens the note (the title button also gets here, so keyboard Enter/Space works),
+  // except when the click ends a text selection.
+  art.addEventListener("click", () => { if (!String(getSelection?.() || "").trim()) openNote(note); });
   return art;
 }
 
