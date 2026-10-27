@@ -323,7 +323,7 @@ function updateRow(li, r, max, maxStreak) {
   x.ring.title = `${rate}% of tasks done`;
   tweenNumber(x.practice, r.practiceSolved);
   tweenNumber(x.tests, r.testPoints);
-  setAttr(li, "aria-label", `Rank ${r.rank}, ${r.name}, ${r.points} points, streak ${r.currentStreak} days, tasks ${r.tasksDone} of ${r.tasksTotal}, practice ${r.practiceSolved}, test points ${r.testPoints}`);
+  setAttr(li, "aria-label", `Rank ${r.rank}, ${r.name}, ${r.points} points, streak ${r.currentStreak} days, tasks ${r.tasksDone} of ${r.tasksTotal}, practice ${r.practiceSolved}, test points ${r.testPoints}, task points ${r.taskPoints || 0}`);
   // A rank improvement gets a short glow so live changes are easy to follow.
   if (prevRank && r.rank < prevRank) animate(li, [{ boxShadow: "0 0 0 1px rgba(83,230,157,.7), 0 0 26px -6px rgba(83,230,157,.6)" }, { boxShadow: "0 0 0 0 rgba(83,230,157,0)" }], { duration: 1400, easing: "ease-out" });
 }
@@ -395,18 +395,22 @@ const scheduleRender = () => { if (!pending) pending = requestAnimationFrame(() 
 // ---------- live data ----------
 let learnRows = [];
 let testRows = new Map();
+let taskRows = new Map();   // practice task points (dashboard/tasks), 30 per finished day
 function mergeRows() {
   const seen = new Set();
+  const extra = (id) => (Number(testRows.get(id)?.points) || 0) + (Number(taskRows.get(id)?.points) || 0);
   rows = learnRows.map((r) => {
     seen.add(r.id);
     const testPoints = Number(testRows.get(r.id)?.points) || 0;
-    return { ...r, testPoints, points: r.learnPoints + testPoints };
+    return { ...r, testPoints, taskPoints: Number(taskRows.get(r.id)?.points) || 0, points: r.learnPoints + extra(r.id) };
   });
-  for (const [id, x] of testRows) {
+  for (const [id, x] of [...testRows, ...taskRows]) {
     if (seen.has(id)) continue;
-    const testPoints = Number(x.points) || 0;
+    seen.add(id);
+    const testPoints = Number(testRows.get(id)?.points) || 0;
     rows.push({
-      id, name: typeof x.name === "string" && x.name ? x.name : "Learner", learnPoints: 0, testPoints, points: testPoints,
+      id, name: typeof x.name === "string" && x.name ? x.name : "Learner", learnPoints: 0, testPoints,
+      taskPoints: Number(taskRows.get(id)?.points) || 0, points: extra(id),
       currentStreak: 0, longestStreak: 0, tasksDone: 0, tasksTotal: 0, practiceSolved: 0,
       lastSeen: x.updatedAt && typeof x.updatedAt.toDate === "function" ? x.updatedAt.toDate() : null,
     });
@@ -443,6 +447,11 @@ onAuthStateChanged(getAuth(app), (user) => {
   // Test points (written by the test backend): added to each learner's total.
   onSnapshot(query(collection(db, "testLeaderboard"), orderBy("points", "desc"), limit(200)), (snap) => {
     testRows = new Map(snap.docs.map((d) => [d.id, d.data()]));
+    mergeRows();
+  }, (err) => console.error(err));
+  // Practice task points (saved by the Tasks pages): added to each learner's total.
+  onSnapshot(query(collection(db, "taskLeaderboard"), orderBy("points", "desc"), limit(200)), (snap) => {
+    taskRows = new Map(snap.docs.map((d) => [d.id, d.data()]));
     mergeRows();
   }, (err) => console.error(err));
 });

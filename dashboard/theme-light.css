@@ -776,6 +776,9 @@ html[data-theme="light"] .tk-back {
 html[data-theme="light"] .st-progress strong {
   color: #342b23;
 }
+html[data-theme="light"] .st-points-total {
+  color: #cc7800;
+}
 html[data-theme="light"] .st-progress-bar {
   background: rgba(60,38,20,0.063);
 }
@@ -796,6 +799,15 @@ html[data-theme="light"] .st-day:focus-visible {
 }
 html[data-theme="light"] .st-day[data-done="true"] {
   border-color: rgba(134,239,172,0.375);
+}
+html[data-theme="light"] .st-day[data-done="true"] .st-day-icon {
+  border-color: rgba(74,222,128,0.675);
+  background: #22c55e;
+  box-shadow: 0 0 18px -4px rgba(34,197,94,0.385);
+}
+html[data-theme="light"] .st-worth {
+  color: #cc7800;
+  background: rgba(255,176,0,0.09);
 }
 html[data-theme="light"] .st-day-icon {
   border: 1px solid rgba(255,126,26,0.33);
@@ -901,6 +913,16 @@ html[data-theme="light"] .st-fail {
 }
 html[data-theme="light"] .st-verdict strong {
   color: #32210c;
+}
+html[data-theme="light"] .st-tick-big {
+  background: #22c55e;
+  box-shadow: 0 0 18px -4px rgba(34,197,94,0.44);
+}
+html[data-theme="light"] .st-award-ok {
+  color: #cc7800;
+}
+html[data-theme="light"] .st-award-err {
+  color: #c50707;
 }
 html[data-theme="light"] .st-checks .ok {
   color: #18b450;

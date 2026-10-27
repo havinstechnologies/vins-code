@@ -21,26 +21,7 @@ export const TOPICS = [
         'Print 2 applications of Python, each line starting with <code>Used for: </code> (e.g. <code>Used for: Web development</code>)',
         'Use Python as a calculator: print the result of <code>7 * 6</code>',
       ],
-      starter: `# Day 1 · Introduction to Python
-# Write your first Python program. Follow the points on the left.
-
-# 1. Print Hello, World!
-
-
-# 2. Print: I am learning Python
-
-
-# 3. Print the Python version (import sys first)
-
-
-# 4. Print 3 features of Python as a numbered list
-
-
-# 5. Print 2 applications, each starting with "Used for: "
-
-
-# 6. Print the result of 7 * 6
-`,
+      starter: "",
       check: {
         rules: [
           { label: "Prints Hello, World!", line: "Hello, World!" },

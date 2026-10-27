@@ -1,7 +1,9 @@
 // Static tasks page: the 40-day list (#) and one task with an editor (#day-N).
 // Code runs in the browser with the Python page's Pyodide worker; "Check" tests the program's output.
-// Progress and each day's code are kept in this browser (localStorage).
+// A finished day gives 30 points, saved on the student's account (../task-sync.js); each day's code
+// and a copy of the progress are also kept in this browser (localStorage) so the page opens instantly.
 import { TOPICS, TOTAL_DAYS, taskForDay } from "./tasks-data.js";
+import { finishedDays, recordDay, POINTS_PER_TASK } from "../task-sync.js";
 
 const app = document.getElementById("st-app");
 const head = document.querySelector(".page-head");
@@ -15,7 +17,7 @@ const store = {
   remove(key) { try { localStorage.removeItem(key); } catch { /* private mode */ } },
 };
 const doneDays = () => new Set(JSON.parse(store.get(DONE_KEY, "[]")));
-const markDone = (day) => { const d = doneDays(); d.add(day); store.set(DONE_KEY, JSON.stringify([...d])); };
+const markDone = (...days) => { const d = doneDays(); days.forEach((x) => d.add(x)); store.set(DONE_KEY, JSON.stringify([...d])); };
 
 const h = (tag, cls, text) => {
   const el = document.createElement(tag);
@@ -28,6 +30,7 @@ const html = (tag, cls, markup) => { const el = h(tag, cls); el.innerHTML = mark
 const ICON = {
   write: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>',
   fix: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4M16 2v4"/><path d="M9 9h6a3 3 0 0 1 3 3v3a6 6 0 0 1-12 0v-3a3 3 0 0 1 3-3z"/><path d="M3 13h3M18 13h3M4 20l2.5-2M20 20l-2.5-2"/></svg>',
+  tick: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
   check: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
 };
 const KIND = { write: "Write the code", fix: "Fix the error" };
@@ -106,7 +109,9 @@ function renderList() {
 
   const progress = h("div", "st-progress");
   const pct = Math.round((done.size / TOTAL_DAYS) * 100);
-  progress.append(h("strong", "", `${done.size} / ${TOTAL_DAYS} days done`), h("span", "st-progress-bar"));
+  const label = h("div", "st-progress-label");
+  label.append(h("strong", "", `${done.size} / ${TOTAL_DAYS} days done`), h("span", "st-points-total", `⭐ ${done.size * POINTS_PER_TASK} points`));
+  progress.append(label, h("span", "st-progress-bar"));
   progress.lastChild.style.setProperty("--pct", `${pct}%`);
   progress.lastChild.setAttribute("role", "progressbar");
   progress.lastChild.setAttribute("aria-valuenow", String(pct));
@@ -124,8 +129,8 @@ function renderList() {
       card.href = `#day-${day}`;
       if (done.has(day)) card.dataset.done = "true";
       const top = h("div", "st-day-top");
-      top.append(html("span", "st-day-icon", ICON[kind]), h("span", "st-day-num", `Day ${day}`));
-      if (done.has(day)) top.append(html("span", "st-done", `${ICON.check} Done`));
+      top.append(html("span", "st-day-icon", done.has(day) ? ICON.tick : ICON[kind]), h("span", "st-day-num", `Day ${day}`));
+      top.append(done.has(day) ? html("span", "st-done", `${ICON.check} Done · +${POINTS_PER_TASK}`) : h("span", "st-worth", `${POINTS_PER_TASK} pts`));
       card.append(top, h("h3", "", KIND[kind]), h("p", "", topic[kind].title), h("span", "workspace-card-link", done.has(day) ? "Open again →" : "Start →"));
       pair.append(card);
     }
@@ -183,6 +188,7 @@ function renderTask(day) {
   code.setAttribute("autocapitalize", "off");
   code.setAttribute("autocomplete", "off");
   code.setAttribute("aria-label", "Your Python code");
+  code.placeholder = kind === "write" ? "Write your Python code here…" : "";
   code.value = store.get(codeKey(day), task.starter);
   editor.append(gutter, code);
 
@@ -257,7 +263,10 @@ function renderTask(day) {
     if (!res) return;
     const verdict = checkOutput(task.check, res);
     const box = h("div", `st-verdict ${verdict.pass ? "st-pass" : "st-fail"}`);
-    box.append(h("strong", "", verdict.pass ? `✅ Day ${day} complete!` : "Not yet — keep going"));
+    const title = h("strong", "st-verdict-title");
+    if (verdict.pass) title.append(html("span", "st-tick-big", ICON.tick), `Day ${day} complete!`);
+    else title.textContent = "Not yet — keep going";
+    box.append(title);
     const list = h("ul", "st-checks");
     for (const item of verdict.items) {
       const li = h("li", item.ok ? "ok" : "no", `${item.ok ? "✓" : "✗"} ${item.label}`);
@@ -267,6 +276,18 @@ function renderTask(day) {
     box.append(list);
     if (verdict.pass) {
       markDone(day);
+      const award = h("p", "st-award", "Saving your points…");
+      box.append(award);
+      recordDay({ day, kind, topic: topic.title, title: task.title, code: code.value })
+        .then((r) => {
+          award.className = "st-award st-award-ok";
+          award.textContent = r.firstTime ? `+${r.points} points! Total task points: ${r.total}` : `Already finished before — your ${POINTS_PER_TASK} points were given then. Total: ${r.total}`;
+        })
+        .catch((error) => {
+          console.error("[tasks] save", error);
+          award.className = "st-award st-award-err";
+          award.textContent = "Couldn't save your points (check your connection). Press Check again to retry.";
+        });
       const next = taskForDay(day + 1);
       const go = h("a", "primary-action", next ? `Next: Day ${day + 1} →` : "Back to all days →");
       go.href = next ? `#day-${day + 1}` : "#";
@@ -294,3 +315,9 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 route();
+// Progress saved on the account (e.g. from another device) shows up once it has loaded.
+finishedDays().then((days) => {
+  const before = doneDays().size;
+  markDone(...days);
+  if (doneDays().size !== before && !location.hash.startsWith("#day-")) renderList();
+}).catch((error) => console.warn("[tasks] progress", error));
