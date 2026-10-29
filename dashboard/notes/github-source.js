@@ -55,9 +55,11 @@ export function toNote(path, text, sha, date) {
 }
 
 // Returns { source: { commit, date }, notes } for the latest commit. Throws if GitHub can't be reached.
-export async function fetchGithubNotes(fetchImpl = fetch) {
+// fresh: the browser checks GitHub for the latest commit on every call instead of reusing its HTTP cache
+// (an unchanged answer comes back as 304, which doesn't count against GitHub's hourly limit).
+export async function fetchGithubNotes(fetchImpl = fetch, { fresh = false } = {}) {
   const getJson = async (url) => {
-    const res = await fetchImpl(url, { headers: { Accept: "application/vnd.github+json" } });
+    const res = await fetchImpl(url, { headers: { Accept: "application/vnd.github+json" }, ...(fresh ? { cache: "no-cache" } : {}) });
     if (!res.ok) throw new Error(`GitHub ${res.status}`);
     return res.json();
   };

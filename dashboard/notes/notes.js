@@ -1,7 +1,8 @@
 // Notes page for learners: every note comes from the FDE Python practice repo on GitHub (github-source.js).
-// Notes load live, so a notebook pushed to the repo shows up here on the next visit. The last result is cached
-// in this browser for 10 minutes; if GitHub can't be reached, the page shows the cached or bundled copy
-// (github-notes.js, saved by `npm run notes:github`). Notebooks open in the dialog (notebook-view.js).
+// Every page load (and refresh) asks GitHub for the latest commit, so a notebook pushed to the repo shows up
+// straight away. The last result is shown at once while that loads; if GitHub can't be reached, the page keeps
+// that copy or the bundled one (github-notes.js, saved by `npm run notes:github`). Notebooks open in the dialog
+// (notebook-view.js).
 import { h, timeAgo } from "./notes-shared.js";
 import { fetchGithubNotes, CATEGORY } from "./github-source.js";
 import { SNAPSHOT } from "./github-notes.js";
@@ -11,7 +12,6 @@ const $ = (id) => document.getElementById(id);
 const els = { grid: $("nt-grid"), search: $("nt-search"), cats: $("nt-cats"), count: $("nt-count"), dialog: $("nt-dialog") };
 const NEW_MS = 3 * 86400000;
 const CACHE_KEY = "ci-notes-github";
-const CACHE_MS = 10 * 60000;
 let notes = [];
 let category = "All";
 let search = "";
@@ -94,11 +94,21 @@ els.search.addEventListener("input", (e) => { search = e.target.value.trim().toL
 els.dialog.querySelector(".nt-d-close").addEventListener("click", () => els.dialog.close());
 els.dialog.addEventListener("click", (e) => { if (e.target === els.dialog) els.dialog.close(); });
 
-// Show the cached (or bundled) copy at once, then refresh from GitHub unless the cache is fresh.
+// Show the last (or bundled) copy at once, then load the latest from GitHub. Also refresh when the learner
+// comes back to the tab after a few minutes away.
 const cached = store.get(CACHE_KEY, null);
-useData(cached?.data?.notes ? cached.data : SNAPSHOT);
-if (!cached || Date.now() - cached.at > CACHE_MS) {
-  fetchGithubNotes()
-    .then((data) => { store.set(CACHE_KEY, { at: Date.now(), data }); useData(data); })
+const newer = (a, b) => Date.parse(a?.source?.date || 0) >= Date.parse(b?.source?.date || 0);
+let current = cached?.data?.notes && newer(cached.data, SNAPSHOT) ? cached.data : SNAPSHOT;
+useData(current);
+let lastFetch = 0;
+function refresh() {
+  lastFetch = Date.now();
+  fetchGithubNotes(fetch, { fresh: true })
+    .then((data) => {
+      store.set(CACHE_KEY, { at: Date.now(), data });
+      if (data.source.commit !== current.source?.commit) { current = data; useData(data); }
+    })
     .catch((error) => console.warn("[notes] GitHub unavailable, showing the saved copy:", error.message));
 }
+refresh();
+document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - lastFetch > 5 * 60000) refresh(); });
