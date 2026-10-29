@@ -12,6 +12,7 @@
   "vars": {
     "JOBS_DAILY_LIMIT": "200",
     "FEATURE_DAILY_LIMIT": "60",
+    "TASKS_DAILY_LIMIT": "40",
     "WEB2API_MODEL": "gemini-3.5-flash"
   },
   "observability": {

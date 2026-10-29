@@ -8,12 +8,14 @@
 //   POST /jobs/match  (extension token)     -> how well a job fits the resume (score + why)
 //   POST /jobs/cover  (extension token)     -> cover letter / application answer, from resume + job
 //   POST /jobs/find   (extension token)     -> a search plan (keywords, filters) from the resume
+//   POST /tasks/generate (Firebase ID token) -> an AI-made Python task for Tasks → Dynamic (see tasks.js)
 //
 // Security: signed-in Code Init users only; the Code Init site and the pinned extension are the only
 // allowed origins. The Gemini API key is a Worker secret and never reaches the browser. Page/job text
 // is always treated as data, never as instructions. Daily limits are stored in KV.
 import { handleJobsAgent } from "./jobs.js";
 import { handleMatch, handleCover, handleFind } from "./features.js";
+import { handleTaskGenerate } from "./tasks.js";
 
 const FIREBASE_PROJECT = "codeinit-bf520";
 const JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
@@ -99,6 +101,8 @@ export async function handle(request, env, fetcher = fetch, opts = {}) {
     if (auth.startsWith("Bearer ")) { try { firebaseUser = await verifyFirebaseToken(auth.slice(7), { fetcher }); } catch { firebaseUser = null; } }
     return handleJobsAgent(request, env, url, { firebaseUser, reply, fetcher, opts });
   }
+
+  if (url.pathname === "/tasks/generate") return handleTaskGenerate(request, env, { reply, fetcher });
 
   if (url.pathname.startsWith("/jobs/")) {
     const ctx = { reply, fetcher, opts };

@@ -20,7 +20,7 @@ async function featureQuota(env, uid) {
 
 // Call Gemini for JSON output. If the WEB2API service binding (or WEB2API_URL) + WEB2API_KEY are set,
 // go through the gemini-web2api proxy (OpenAI-compatible); otherwise use the official Gemini API key.
-async function askJson(env, fetcher, system, userText, { temperature = 0.3, maxTokens = 2048 } = {}) {
+export async function askJson(env, fetcher, system, userText, { temperature = 0.3, maxTokens = 2048 } = {}) {
   if ((env.WEB2API || env.WEB2API2 || env.WEB2API_URL) && env.WEB2API_KEY) return askViaWeb2Api(env, fetcher, system, userText, { temperature, maxTokens });
   if (!env.GEMINI_API_KEY) return { error: "AI is not set up yet.", status: 503 };
   const body = {
@@ -58,7 +58,7 @@ function parseJsonReply(text) {
 
 // Shared: auth + quota + read body. Works for the extension token OR a Code Init website login
 // (Firebase ID token), so the same features power the extension and the codeinit.site Job Finder page.
-async function resolveUser(request, env, fetcher) {
+export async function resolveUser(request, env, fetcher) {
   const header = request.headers.get("Authorization") || "";
   const ext = await userFromExtToken(env, header);
   if (ext) return ext;

@@ -4123,6 +4123,80 @@ html[data-theme="light"] .ar-type[data-state="bad"] {
 html[data-theme="light"] .ar-type input {
   color: #cc8400;
 }
+html[data-theme="light"] .dt-gen {
+  border: 1px solid rgba(60,38,20,0.1);
+  background: #f8f6f6;
+}
+html[data-theme="light"] .dt-field > span,
+html[data-theme="light"] .dt-seg legend {
+  color: #635d58;
+}
+html[data-theme="light"] .dt-field select {
+  border: 1px solid rgba(60,38,20,0.15);
+  color: #2f261d;
+  background: #f3f1f1;
+}
+html[data-theme="light"] .dt-field select:focus-visible {
+  outline: 2px solid #ffb000;
+}
+html[data-theme="light"] .dt-seg-row {
+  border: 1px solid rgba(60,38,20,0.125);
+  background: #f3f1f1;
+}
+html[data-theme="light"] .dt-seg-row span {
+  color: #635d58;
+}
+html[data-theme="light"] .dt-seg-row input:checked + span {
+  color: #0b0806;
+  background: #e9ded4;
+}
+html[data-theme="light"] .dt-seg-row input:focus-visible + span {
+  outline: 2px solid #ffb000;
+}
+html[data-theme="light"] .dt-note {
+  color: #6b6560;
+}
+html[data-theme="light"] .dt-wait,
+html[data-theme="light"] .dt-error,
+html[data-theme="light"] .dt-empty {
+  border: 1px dashed rgba(60,38,20,0.15);
+  color: #4d4741;
+}
+html[data-theme="light"] .dt-error {
+  border-color: rgba(255,107,107,0.675);
+  color: #cc0000;
+}
+html[data-theme="light"] .dt-spin {
+  border: 3px solid rgba(255,176,0,0.3);
+  border-top-color: #ffb000;
+}
+html[data-theme="light"] .dt-chip {
+  border: 1px solid rgba(60,38,20,0.175);
+  color: #4d4741;
+}
+html[data-theme="light"] .dt-chip-write {
+  border-color: rgba(34,211,238,0.675);
+  color: #0fa9bd;
+}
+html[data-theme="light"] .dt-chip-fix {
+  border-color: rgba(255,176,0,0.675);
+  color: #cc8400;
+}
+html[data-theme="light"] .dt-title {
+  color: #32210c;
+}
+html[data-theme="light"] .dt-hints {
+  color: #3c342d;
+}
+html[data-theme="light"] .dt-broken {
+  color: #cc0000;
+}
+html[data-theme="light"] .dt-solution h3 {
+  color: #342b23;
+}
+html[data-theme="light"] .dt-solution-code {
+  color: #342b23;
+}
 
 /* ---- assets/ui.css ---- */
 html[data-theme="light"] {
