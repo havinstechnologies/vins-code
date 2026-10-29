@@ -3040,3 +3040,33 @@ h1 #user-name { overflow-wrap: anywhere; }
 .nb-cell .nb-code:has(+ .nb-out) pre { border-radius: 12px 12px 0 0; }
 .nb-err { color: #ff9b9b; }
 .ar-retry, .dt-retry { margin-left: 6px; padding: 2px 10px; border: 1px solid rgba(255,255,255,.2); border-radius: 8px; color: inherit; background: none; font: 700 .72rem ui-sans-serif, system-ui, sans-serif; cursor: pointer; }
+
+/* Notes: AI summary panel (notes/note-summary.js) */
+.ns { display: grid; gap: 12px; margin: 4px 0 8px; padding: 16px 18px; border: 1px solid rgba(255,126,26,.22); border-radius: 16px; background: linear-gradient(135deg, rgba(255,92,0,.07), rgba(167,139,250,.05)); }
+.ns:empty { display: none; }
+.ns-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.ns-title { color: #fff6eb; font-size: .95rem; }
+.ns-sub { color: #8f8378; font-size: .72rem; }
+.ns-langs { display: flex; flex-wrap: wrap; gap: 6px; }
+.ns-langs button { min-height: 34px; padding: 5px 13px; border: 1px solid rgba(255,255,255,.1); border-radius: 999px; color: #d9cec3; background: rgba(255,255,255,.03); font: 650 .8rem ui-sans-serif, system-ui, "Noto Sans", "Noto Sans Telugu", "Noto Sans Devanagari", "Noto Nastaliq Urdu", "Noto Sans Tamil", "Noto Sans Oriya", sans-serif; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
+.ns-langs button:hover:not(:disabled) { border-color: rgba(255,126,26,.45); }
+.ns-langs button[aria-pressed="true"] { border-color: #ff7a1a; color: #fff; background: rgba(255,92,0,.2); }
+.ns-langs button:disabled { opacity: .55; cursor: wait; }
+.ns-go { justify-self: start; }
+.ns-wait { display: flex; align-items: center; gap: 12px; color: #a99d92; font-size: .82rem; }
+.ns-wait p { margin: 0; }
+.ns-error { display: grid; justify-items: start; gap: 8px; color: #ffb4a0; font-size: .82rem; }
+.ns-error p { margin: 0; }
+.ns-body { color: #e9ded4; font-size: .9rem; line-height: 1.8; overflow-wrap: anywhere; }
+.ns-body[dir="rtl"] { font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Noto Naskh Arabic", system-ui, sans-serif; line-height: 2.1; }
+.ns-body h4 { margin: 14px 0 6px; color: #ffb066; font-size: .78rem; letter-spacing: .04em; }
+.ns-overview { margin: 0; }
+.ns-points { margin: 0; padding-inline-start: 22px; }
+.ns-points li { margin-bottom: 5px; }
+.ns-terms { display: grid; gap: 6px; margin: 0; }
+.ns-terms > div { display: grid; grid-template-columns: minmax(90px, max-content) 1fr; gap: 10px; padding: 7px 10px; border-radius: 9px; background: rgba(255,255,255,.03); }
+.ns-terms dt { color: #fff6eb; font-weight: 750; direction: ltr; }
+.ns-terms dd { margin: 0; }
+.ns-body code { padding: 1px 6px; border-radius: 6px; color: #ffc861; background: rgba(255,255,255,.06); font: .82em ui-monospace, SFMono-Regular, Menlo, monospace; direction: ltr; unicode-bidi: isolate; }
+.ns-note { color: #6f655d; font-size: .68rem; }
+@media (max-width: 600px) { .ns { padding: 14px; } .ns-terms > div { grid-template-columns: 1fr; gap: 2px; } }

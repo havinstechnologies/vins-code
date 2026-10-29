@@ -2,11 +2,12 @@
 // Every page load (and refresh) asks GitHub for the latest commit, so a notebook pushed to the repo shows up
 // straight away. The last result is shown at once while that loads; if GitHub can't be reached, the page keeps
 // that copy or the bundled one (github-notes.js, saved by `npm run notes:github`). Notebooks open in the dialog
-// (notebook-view.js).
+// (notebook-view.js), with an AI summary in 7 languages above the note (note-summary.js).
 import { h, timeAgo } from "./notes-shared.js";
 import { fetchGithubNotes, CATEGORY } from "./github-source.js";
 import { SNAPSHOT } from "./github-notes.js";
 import { renderNotebook, notebookText } from "./notebook-view.js";
+import { summaryPanel } from "./note-summary.js";
 
 const $ = (id) => document.getElementById(id);
 const els = { grid: $("nt-grid"), search: $("nt-search"), cats: $("nt-cats"), count: $("nt-count"), dialog: $("nt-dialog") };
@@ -35,6 +36,8 @@ function openNote(note) {
   d.querySelector(".nt-d-cat").textContent = note.category;
   d.querySelector(".nt-d-title").textContent = note.title;
   d.querySelector(".nt-d-meta").textContent = `Updated ${timeAgo(note.updatedAt)} · ${note.notebook.path}`;
+  d.querySelector(".ns")?.remove();
+  d.querySelector(".nt-d-body").before(summaryPanel(note.notebook));
   renderNotebook(d.querySelector(".nt-d-body"), note.notebook);
   d.querySelector(".nt-d-files").replaceChildren();
   d.classList.add("nt-dialog-notebook");

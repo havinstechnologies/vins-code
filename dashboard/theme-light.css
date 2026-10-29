@@ -4062,6 +4062,54 @@ html[data-theme="light"] .ar-retry,
 html[data-theme="light"] .dt-retry {
   border: 1px solid rgba(60,38,20,0.25);
 }
+html[data-theme="light"] .ns {
+  border: 1px solid rgba(255,126,26,0.33);
+  background: linear-gradient(135deg, rgba(255,92,0,0.063), rgba(167,139,250,0.045));
+}
+html[data-theme="light"] .ns-title {
+  color: #32210c;
+}
+html[data-theme="light"] .ns-sub {
+  color: #635d58;
+}
+html[data-theme="light"] .ns-langs button {
+  border: 1px solid rgba(60,38,20,0.125);
+  color: #3c342d;
+  background: rgba(60,38,20,0.027);
+}
+html[data-theme="light"] .ns-langs button:hover:not(:disabled) {
+  border-color: rgba(255,126,26,0.675);
+}
+html[data-theme="light"] .ns-langs button[aria-pressed="true"] {
+  border-color: #ff7a1a;
+  color: #1a1a1a;
+  background: rgba(255,92,0,0.18);
+}
+html[data-theme="light"] .ns-wait {
+  color: #554f4a;
+}
+html[data-theme="light"] .ns-error {
+  color: #cc2b00;
+}
+html[data-theme="light"] .ns-body {
+  color: #342b23;
+}
+html[data-theme="light"] .ns-body h4 {
+  color: #cc6300;
+}
+html[data-theme="light"] .ns-terms > div {
+  background: rgba(60,38,20,0.027);
+}
+html[data-theme="light"] .ns-terms dt {
+  color: #32210c;
+}
+html[data-theme="light"] .ns-body code {
+  color: #cc8500;
+  background: rgba(60,38,20,0.054);
+}
+html[data-theme="light"] .ns-note {
+  color: #736d68;
+}
 
 /* ---- assets/ui.css ---- */
 html[data-theme="light"] {
