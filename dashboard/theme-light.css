@@ -4042,13 +4042,6 @@ html[data-theme="light"] .nb-out {
 html[data-theme="light"] .nb-err {
   color: #cc0000;
 }
-html[data-theme="light"] .nt-source {
-  color: #6b6560;
-}
-html[data-theme="light"] .nt-source a,
-html[data-theme="light"] .nt-gh-link {
-  color: #cc6d00;
-}
 
 /* ---- assets/ui.css ---- */
 html[data-theme="light"] {

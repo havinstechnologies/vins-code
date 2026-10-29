@@ -3033,6 +3033,3 @@ h1 #user-name { overflow-wrap: anywhere; }
 .nb-out { margin: 0; padding: 10px 16px; overflow-x: auto; border: 1px solid rgba(255,255,255,.06); border-top: 0; border-radius: 0 0 12px 12px; color: #b8f5d0; background: #0b0807; font: 500 .74rem/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-word; }
 .nb-cell .nb-code:has(+ .nb-out) pre { border-radius: 12px 12px 0 0; }
 .nb-err { color: #ff9b9b; }
-.nt-source { grid-column: 1 / -1; margin: 4px 0 0; color: #7f746b; font-size: .72rem; }
-.nt-source a, .nt-gh-link { color: #ffb45e; text-decoration: underline; text-underline-offset: 3px; }
-.nt-gh-link { display: inline-block; margin-top: 6px; font-size: .8rem; font-weight: 750; }

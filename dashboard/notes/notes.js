@@ -3,7 +3,7 @@
 // in this browser for 10 minutes; if GitHub can't be reached, the page shows the cached or bundled copy
 // (github-notes.js, saved by `npm run notes:github`). Notebooks open in the dialog (notebook-view.js).
 import { h, timeAgo } from "./notes-shared.js";
-import { fetchGithubNotes, CATEGORY, REPO_URL } from "./github-source.js";
+import { fetchGithubNotes, CATEGORY } from "./github-source.js";
 import { SNAPSHOT } from "./github-notes.js";
 import { renderNotebook, notebookText } from "./notebook-view.js";
 
@@ -13,7 +13,6 @@ const NEW_MS = 3 * 86400000;
 const CACHE_KEY = "ci-notes-github";
 const CACHE_MS = 10 * 60000;
 let notes = [];
-let source = null;
 let category = "All";
 let search = "";
 const store = {
@@ -24,7 +23,6 @@ const seen = new Set(store.get("ci-notes-seen", []));
 
 // GitHub data -> notes for the grid. A later day sorts just above an earlier one.
 function useData(data) {
-  source = data.source;
   notes = data.notes.map((n) => {
     const when = new Date(Date.parse(n.updatedAt) + (n.day || 0) * 1000);
     return { id: n.id, title: n.title, body: notebookText(n), category: CATEGORY, url: n.url, updatedAt: when, notebook: n };
@@ -38,10 +36,7 @@ function openNote(note) {
   d.querySelector(".nt-d-title").textContent = note.title;
   d.querySelector(".nt-d-meta").textContent = `Updated ${timeAgo(note.updatedAt)} · ${note.notebook.path}`;
   renderNotebook(d.querySelector(".nt-d-body"), note.notebook);
-  const files = d.querySelector(".nt-d-files");
-  const gh = h("a", "nt-gh-link", "Open on GitHub ↗");
-  gh.href = note.url; gh.target = "_blank"; gh.rel = "noopener noreferrer";
-  files.replaceChildren(gh);
+  d.querySelector(".nt-d-files").replaceChildren();
   d.classList.add("nt-dialog-notebook");
   seen.add(note.id);
   store.set("ci-notes-seen", [...seen].slice(-300));
@@ -93,11 +88,6 @@ function render() {
       h("p", "", notes.length ? "Try another word." : "Notes appear here when notebooks are added to the GitHub repo."));
     els.grid.replaceChildren(empty);
   } else els.grid.replaceChildren(...view.map(card));
-  const from = h("p", "nt-source");
-  const a = h("a", "", "FDE-Python-practice on GitHub");
-  a.href = REPO_URL; a.target = "_blank"; a.rel = "noopener noreferrer";
-  from.append("Synced from ", a, source ? ` · latest commit ${source.commit}, ${timeAgo(new Date(source.date))}` : "");
-  els.grid.append(from);
 }
 
 els.search.addEventListener("input", (e) => { search = e.target.value.trim().toLowerCase(); render(); });
