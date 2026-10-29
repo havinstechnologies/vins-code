@@ -7,7 +7,8 @@
   "scripts": {
     "obfuscate": "node build.mjs",
     "test": "node tests/jupyter-helper.test.mjs && node tests/jupyter-direct.test.mjs && node tests/voice-assistant.test.mjs && node tests/cli.test.mjs && node tests/static-tasks.test.mjs && node tests/games.test.mjs",
-    "theme:light": "node scripts/light-theme.mjs"
+    "theme:light": "node scripts/light-theme.mjs",
+    "notes:github": "node scripts/github-notes.mjs"
   },
   "devDependencies": {
     "javascript-obfuscator": "4.1.1"
