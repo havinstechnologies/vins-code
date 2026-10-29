@@ -98,5 +98,12 @@ assert.equal((await post({ commit: SHA, path: "missing.ipynb", lang: "en" }, { s
 assert.equal(cleanSummary(TELUGU, "hi"), null);
 assert.ok(cleanSummary(TELUGU, "te"));
 assert.equal(cleanSummary({ overview: "x", points: [] }, "en"), null);
+// ...and rejects a reply with another script's letters mixed in (a Devanagari letter in an Urdu word)
+const URDU = { overview: "یہ نوٹ پائتھون میں متغیرات کے بارے میں سکھاتا ہے اور بتاتا ہے کہ نام کیسے رکھے جاتے ہیں۔", points: ["پائتھون ایک آسان زبان ہے۔", "`x = 5` لکھنے سے متغیر بنتا ہے۔"], terms: [] };
+assert.ok(cleanSummary(URDU, "ur"));
+assert.equal(cleanSummary({ ...URDU, overview: URDU.overview.replace("پائتھون", "پائथن") }, "ur"), null);
+const ODIA = { overview: "ଏହି ନୋଟ୍ ପାଇଥନ୍ ରେ ଭେରିଏବଲ୍ ବିଷୟରେ ଶିଖାଏ। ଏହା ନାମକରଣ ନିୟମ ମଧ୍ୟ ବୁଝାଏ।", points: ["ପାଇଥନ୍ ଏକ ସହଜ ଭାଷା।", "`x = 5` ଲେଖିଲେ ଭେରିଏବଲ୍ ତିଆରି ହୁଏ।"], terms: [] };
+assert.ok(cleanSummary(ODIA, "or"), "the danda (।) is shared punctuation, not a Hindi letter");
+assert.ok(cleanSummary({ ...ENGLISH, points: [...ENGLISH.points, "`print()` shows the value."] }, "en"));
 
 console.log("all notes ok");

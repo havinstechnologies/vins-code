@@ -25,11 +25,13 @@ export const LANGS = {
   or: { name: "Odia (ଓଡ଼ିଆ)", script: /[଀-୿]/g },
 };
 
+const OTHER_SCRIPTS = [...new Set(Object.values(LANGS).slice(1).map((l) => l.script.source))].map((src) => new RegExp(src));
+
 const SYSTEM = `You summarise one Python lesson note for beginners on Code Init.
 Reply with a JSON object: {"overview": string, "points": [string, ...], "terms": [{"term": string, "meaning": string}, ...]}.
 
 Rules:
-- Write everything in the language you are asked for, in its own script (Telugu, Devanagari, Urdu Nastaliq/Arabic, Tamil, Odia, ...), simple and friendly.
+- Write everything in the language you are asked for, in its own script only (Telugu, Devanagari, Urdu Nastaliq/Arabic, Tamil, Odia, ...), simple and friendly. Never mix letters from another script into a word.
 - Keep Python code, keywords, function names and outputs exactly as they are, in English, wrapped in backticks, e.g. \`print()\`.
 - overview: 2-4 sentences: what this note teaches and why it matters.
 - points: 4-8 key points from the note, in the order the note teaches them. Each point is one or two short sentences, and may include a tiny code example in backticks.
@@ -67,9 +69,13 @@ export function cleanSummary(data, lang) {
       .filter((t) => t.term && t.meaning).slice(0, 8),
   };
   if (!summary.overview || summary.points.length < 2) return null;
-  // The reply must really be in that language: enough letters of its script once code in backticks is removed.
-  const prose = [summary.overview, ...summary.points].join(" ").replace(/`[^`]*`/g, "");
-  if ((prose.match(LANGS[lang].script) || []).length < 40) return null;
+  // The reply must really be in that language: enough letters of its script once code in backticks is removed,
+  // and no letters from the other Indian or Urdu scripts mixed in (e.g. a Devanagari letter inside an Urdu word).
+  const text = [summary.overview, ...summary.points, ...summary.terms.map((t) => t.meaning)].join(" ").replace(/`[^`]*`/g, "");
+  if ((text.match(LANGS[lang].script) || []).length < 40) return null;
+  const own = LANGS[lang].script.source;
+  const letters = text.replace(/[\u0964\u0965]/g, "");   // । and ॥ end sentences in Odia, Hindi, Marathi alike
+  if (OTHER_SCRIPTS.some((re) => re.source !== own && re.test(letters))) return null;
   return summary;
 }
 
