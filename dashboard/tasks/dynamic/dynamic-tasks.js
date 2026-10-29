@@ -39,24 +39,23 @@ const auth = getAuth(firebaseApp());
 const signedIn = new Promise((resolve) => onAuthStateChanged(auth, (u) => { if (u) resolve(u); }));
 
 // ---------- generator form ----------
-const settings = { topic: 0, sub: "", kind: "write", level: "easy", ...store.get(KEYS.settings, {}) };
-if (!TOPICS[settings.topic]) settings.topic = 0;
+// Topic is Python; the second list is any of the course's 20 Python topics, or "Any topic" (a random one each time).
+const settings = { pyTopic: "", kind: "write", level: "easy", ...store.get(KEYS.settings, {}) };
+if (settings.pyTopic !== "" && !TOPICS[settings.pyTopic]) settings.pyTopic = "";
 
 const form = h("form", "dt-gen");
 form.noValidate = true;
 const topicField = h("label", "dt-field");
 topicField.append(h("span", "", "Topic"));
 const topicSel = h("select");
-TOPICS.forEach((t, i) => { const o = h("option", "", `${i + 1}. ${t.title}`); o.value = i; topicSel.append(o); });
+topicSel.append(Object.assign(h("option", "", "Python"), { value: "Python" }));
 topicField.append(topicSel);
 const subField = h("label", "dt-field");
-subField.append(h("span", "", "Subtopic"));
+subField.append(h("span", "", "Python topic"));
 const subSel = h("select");
+subSel.append(Object.assign(h("option", "", "Any topic"), { value: "" }));
+TOPICS.forEach((t, i) => { const o = h("option", "", `${i + 1}. ${t.title}`); o.value = i; subSel.append(o); });
 subField.append(subSel);
-function fillSubs() {
-  subSel.replaceChildren(Object.assign(h("option", "", "Any subtopic"), { value: "" }));
-  (TOPICS[topicSel.value].subtopics || []).forEach((s) => { const o = h("option", "", s); o.value = s; subSel.append(o); });
-}
 function segment(name, label, options, value) {
   const box = h("fieldset", "dt-seg");
   box.append(h("legend", "", label));
@@ -74,14 +73,10 @@ const go = h("button", "primary-action dt-go", "✨ Generate task");
 go.type = "submit";
 const formNote = h("p", "dt-note", "Each task is new. Up to 40 a day.");
 form.append(topicField, subField, segment("dt-kind", "Type", KIND, settings.kind), segment("dt-level", "Level", LEVEL, settings.level), go, formNote);
-topicSel.value = settings.topic;
-fillSubs();
-subSel.value = settings.sub;
-topicSel.addEventListener("change", () => { fillSubs(); saveSettings(); });
+subSel.value = settings.pyTopic;
 form.addEventListener("change", saveSettings);
 function saveSettings() {
-  settings.topic = Number(topicSel.value);
-  settings.sub = subSel.value;
+  settings.pyTopic = subSel.value;
   settings.kind = form.elements["dt-kind"].value;
   settings.level = form.elements["dt-level"].value;
   store.set(KEYS.settings, settings);
@@ -108,7 +103,9 @@ async function generate() {
       method: "POST",
       headers: { Authorization: `Bearer ${await user.getIdToken()}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        topic: TOPICS[settings.topic].title, subtopic: settings.sub, kind: settings.kind, level: settings.level,
+        topic: "Python",
+        subtopic: TOPICS[settings.pyTopic === "" ? Math.floor(Math.random() * TOPICS.length) : settings.pyTopic].title,
+        kind: settings.kind, level: settings.level,
         avoid: store.get(KEYS.history, []).slice(0, 10),
       }),
     });
