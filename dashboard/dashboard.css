@@ -838,6 +838,12 @@ header nav { justify-content: flex-start; }
 .activity-feed li[data-type="static"] .activity-icon { color: #ffc861; background: rgba(255,200,60,.1); }
 .activity-feed li[data-type="test"] .activity-icon { color: #8ab4ff; background: rgba(110,150,255,.1); }
 .activity-feed[hidden] { display: none; }
+.activity-visited { margin: -8px 0 18px; }
+.activity-visited h4 { margin: 0 0 8px; color: #8f8378; font: 750 .62rem ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: .12em; text-transform: uppercase; }
+.activity-visited ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.activity-visited a { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 5px 10px; border: 1px solid rgba(255,255,255,.08); border-radius: 999px; color: #e9ded4; background: rgba(255,255,255,.025); font-size: .74rem; font-weight: 650; text-decoration: none; transition: border-color .15s, background .15s; }
+.activity-visited a:hover, .activity-visited a:focus-visible { border-color: rgba(255,126,26,.45); background: rgba(255,92,0,.07); }
+.activity-visited time { color: #7f746b; font: 650 .56rem ui-monospace,SFMono-Regular,Menlo,monospace; white-space: nowrap; }
 .activity-text { min-width: 0; overflow: hidden; color: #d4c9be; font-size: .7rem; text-overflow: ellipsis; white-space: nowrap; }
 .activity-feed time { color: #7f746b; font: 650 .56rem ui-monospace,SFMono-Regular,Menlo,monospace; white-space: nowrap; }
 

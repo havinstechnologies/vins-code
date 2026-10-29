@@ -506,6 +506,22 @@ html[data-theme="light"] .activity-feed li[data-type="test"] .activity-icon {
   color: #0049cc;
   background: rgba(110,150,255,0.09);
 }
+html[data-theme="light"] .activity-visited h4 {
+  color: #635d58;
+}
+html[data-theme="light"] .activity-visited a {
+  border: 1px solid rgba(60,38,20,0.1);
+  color: #342b23;
+  background: rgba(60,38,20,0.023);
+}
+html[data-theme="light"] .activity-visited a:hover,
+html[data-theme="light"] .activity-visited a:focus-visible {
+  border-color: rgba(255,126,26,0.675);
+  background: rgba(255,92,0,0.063);
+}
+html[data-theme="light"] .activity-visited time {
+  color: #6b6560;
+}
 html[data-theme="light"] .activity-text {
   color: #3e3730;
 }

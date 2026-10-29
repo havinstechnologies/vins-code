@@ -525,6 +525,17 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Recently visited dashboard pages (dashboard/page-visits.js): users/{uid}/pageVisits/{page}, one per page.
+    match /users/{uid}/pageVisits/{pageId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && pageId.matches('^[A-Za-z0-9-]{1,100}$')
+        && request.resource.data.keys().hasOnly(['path', 'title', 'at'])
+        && request.resource.data.path is string && request.resource.data.path.matches('^/dashboard/[A-Za-z0-9_./-]{1,200}$')
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
+        && request.resource.data.at == request.time;
+    }
+
     // Games (dashboard/games): the best score and number of plays per game, users/{uid}/gameScores/{gameId}.
     match /users/{uid}/gameScores/{gameId} {
       allow read: if isOwner(uid);

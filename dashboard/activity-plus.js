@@ -4,6 +4,7 @@
 //   users/{uid}/logins       sign-ins
 //   users/{uid}/taskResults  static task steps, Day review tasks and quizzes (../tasks/task-sync.js)
 //   users/{uid}/testResults  finished tests (./test/js/fde-sync.js)
+// Below it, "Recently visited" links to the last pages opened (users/{uid}/pageVisits, ./page-visits.js).
 // The original list stays in the page, hidden, because dashboard.js keeps writing to it.
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { getFirestore, collection, query, orderBy, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
@@ -20,6 +21,14 @@ function start(original) {
   feed.innerHTML = '<li class="list-empty">Loading…</li>';
   original.hidden = true;
   original.after(feed);
+  const visited = document.createElement("div");
+  visited.className = "activity-visited";
+  visited.hidden = true;
+  const visitedHead = document.createElement("h4");
+  visitedHead.textContent = "Recently visited";
+  const visitedList = document.createElement("ul");
+  visited.append(visitedHead, visitedList);
+  feed.after(visited);
 
   const SUB_KIND = { write: "Write the code", fix: "Fix the code", test: "Test" };
   const ACTIVITY = {
@@ -99,7 +108,24 @@ function start(original) {
       return li;
     }));
   }
-  setInterval(() => { if (!document.hidden) render(); }, 60000);
+  let visits = [];
+  function renderVisits() {
+    visited.hidden = !visits.length;
+    visitedList.replaceChildren(...visits.map((v) => {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = v.path;
+      a.textContent = v.title;
+      const time = document.createElement("time");
+      time.dateTime = v.at.toISOString();
+      time.title = v.at.toLocaleString("en-IN");
+      time.textContent = ago(v.at);
+      a.append(time);
+      li.append(a);
+      return li;
+    }));
+  }
+  setInterval(() => { if (!document.hidden) { render(); renderVisits(); } }, 60000);
 
   const app = firebaseApp();
   const db = getFirestore(app, DB_NAME);
@@ -118,5 +144,13 @@ function start(original) {
       items[name] = [];
       render();
     }));
+    visits = [];
+    renderVisits();
+    stops.push(onSnapshot(query(col("pageVisits"), orderBy("at", "desc"), limit(6)), (snap) => {
+      visits = snap.docs.map((d) => d.data())
+        .filter((x) => typeof x.path === "string" && x.path.startsWith("/dashboard/") && typeof x.title === "string" && toDate(x.at))
+        .map((x) => ({ path: x.path, title: x.title, at: toDate(x.at) }));
+      renderVisits();
+    }, (err) => console.error("[activity] pageVisits", err)));
   });
 }

@@ -1,5 +1,6 @@
 import "./nav-extra.js";
 import "./ux.js";
+import "./page-visits.js";
 // Shows the account's photo (or its cartoon avatar) in the header profile button and menu,
 // and adds a "View profile" link to the profile menu. Loaded on every dashboard page.
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
