@@ -525,6 +525,75 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Games (dashboard/games): the best score and number of plays per game, users/{uid}/gameScores/{gameId}.
+    match /users/{uid}/gameScores/{gameId} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && gameId in ['py-catcher', 'code-sprint', 'prompt-shield', 'rag-runner']
+        && request.resource.data.keys().hasOnly(['best', 'plays', 'updatedAt'])
+        && request.resource.data.best is int && request.resource.data.best >= 0 && request.resource.data.best <= 100000
+        && request.resource.data.plays is int && request.resource.data.plays >= 1 && request.resource.data.plays <= 100000
+        && (resource == null || (request.resource.data.best >= resource.data.best && request.resource.data.plays == resource.data.plays + 1))
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Dynamic tasks (dashboard/tasks/dynamic): one record per solved task, saved once, final.
+    // Points by level: easy 10, medium 15, hard 20.
+    match /users/{uid}/dynamicResults/{taskId} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && taskId.matches('^dyn-[A-Za-z0-9-]{6,60}$')
+        && request.resource.data.keys().hasOnly(['title', 'topic', 'kind', 'level', 'points', 'code', 'solvedAt'])
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.topic is string && request.resource.data.topic.size() <= 200
+        && request.resource.data.kind in ['write', 'fix']
+        && request.resource.data.level in ['easy', 'medium', 'hard']
+        && request.resource.data.points == {'easy': 10, 'medium': 15, 'hard': 20}[request.resource.data.level]
+        && request.resource.data.code is string && request.resource.data.code.size() <= 20000
+        && request.resource.data.solvedAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // The Dynamic task in progress: users/{uid}/dynamic/current (the task, the learner's code and the expected output),
+    // and the generator choices: users/{uid}/dynamic/settings.
+    match /users/{uid}/dynamic/{docId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && docId == 'settings'
+        && request.resource.data.keys().hasOnly(['pyTopic', 'kind', 'level', 'updatedAt'])
+        && (request.resource.data.pyTopic == '' || (request.resource.data.pyTopic is int && request.resource.data.pyTopic >= 0 && request.resource.data.pyTopic < 50))
+        && request.resource.data.kind in ['write', 'fix']
+        && request.resource.data.level in ['easy', 'medium', 'hard']
+        && request.resource.data.updatedAt == request.time;
+      allow create, update: if isOwner(uid)
+        && docId == 'current'
+        && request.resource.data.keys().hasOnly(['task', 'code', 'expected', 'solved', 'updatedAt'])
+        && request.resource.data.task is map
+        && request.resource.data.code is string && request.resource.data.code.size() <= 20000
+        && (request.resource.data.expected == null || (request.resource.data.expected is string && request.resource.data.expected.size() <= 20000))
+        && request.resource.data.solved is bool
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // Games and Dynamic task points on the leaderboard: playLeaderboard/{uid} (name and numbers only).
+    // gamePoints = per game, best score / 10 (up to 100 per game); dynamicPoints = sum of solved Dynamic tasks.
+    match /playLeaderboard/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['name', 'points', 'gamePoints', 'gamesPlayed', 'dynamicSolved', 'dynamicPoints', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['name', 'points', 'gamePoints', 'gamesPlayed', 'dynamicSolved', 'dynamicPoints', 'updatedAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 120
+        && request.resource.data.gamesPlayed is int && request.resource.data.gamesPlayed >= 0 && request.resource.data.gamesPlayed <= 4
+        && request.resource.data.gamePoints is int && request.resource.data.gamePoints >= 0
+        && request.resource.data.gamePoints <= request.resource.data.gamesPlayed * 100
+        && request.resource.data.dynamicSolved is int && request.resource.data.dynamicSolved >= 0 && request.resource.data.dynamicSolved <= 100000
+        && request.resource.data.dynamicPoints is int && request.resource.data.dynamicPoints >= request.resource.data.dynamicSolved * 10
+        && request.resource.data.dynamicPoints <= request.resource.data.dynamicSolved * 20
+        && request.resource.data.points == request.resource.data.gamePoints + request.resource.data.dynamicPoints
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

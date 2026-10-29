@@ -4042,6 +4042,10 @@ html[data-theme="light"] .nb-out {
 html[data-theme="light"] .nb-err {
   color: #cc0000;
 }
+html[data-theme="light"] .ar-retry,
+html[data-theme="light"] .dt-retry {
+  border: 1px solid rgba(60,38,20,0.25);
+}
 
 /* ---- assets/ui.css ---- */
 html[data-theme="light"] {

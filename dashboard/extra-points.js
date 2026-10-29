@@ -1,9 +1,11 @@
 // Dashboard: the signed-in learner's static task points and test points.
 //   taskLeaderboard/{uid}  written by ./tasks/task-sync.js: finished days, quizzes, subtopic steps and tests
 //   testLeaderboard/{uid}  written by ./test/js/fde-sync.js: one point per correct answer
-// The leaderboard adds both to each learner's total.
+//   playLeaderboard/{uid}  written by ./play-sync.js: Games best scores and solved Dynamic tasks
+// The leaderboard adds these to each learner's learning points (leaderboard/{uid}). dashboard.js shows only the
+// learning points, so this module puts the same total and rank as the leaderboard page into the Total points panel.
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
-import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import { getFirestore, doc, collection, query, orderBy, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { firebaseApp, DB_NAME } from "./notes/notes-shared.js";
 import { TOPICS } from "./tasks/static/tasks-data.js";
 
@@ -34,6 +36,41 @@ function showTests(data) {
   if (line) line.hidden = false;
 }
 
+function showPlay(data) {
+  setText("score-play-points", fmt(num(data, "points")));
+  if (line) line.hidden = false;
+}
+
+// ---------- total and rank, worked out like leaderboard-plus.js ----------
+const BOARDS = ["leaderboard", "testLeaderboard", "taskLeaderboard", "playLeaderboard"];
+const boards = Object.fromEntries(BOARDS.map((b) => [b, new Map()]));
+const loaded = new Set();
+let me = null;
+let shown = null;   // { points, rank } last worked out, re-applied if dashboard.js writes its own numbers
+function workOut() {
+  if (!me || loaded.size < BOARDS.length) return;
+  const ids = new Set(BOARDS.flatMap((b) => [...boards[b].keys()]));
+  const rows = [...ids].map((id) => ({
+    id,
+    points: BOARDS.reduce((n, b) => n + num(boards[b].get(id), "points"), 0),
+    streak: num(boards.leaderboard.get(id), "currentStreak"),
+  })).sort((a, b) => b.points - a.points || b.streak - a.streak);
+  const i = rows.findIndex((r) => r.id === me);
+  shown = { points: i < 0 ? 0 : rows[i].points, rank: i < 0 ? null : i + 1, of: rows.length };
+  apply();
+}
+function apply() {
+  if (!shown) return;
+  setIfDifferent("progress-points", fmt(shown.points));
+  setIfDifferent("progress-points-tile", fmt(shown.points));
+  if (shown.rank) setIfDifferent("progress-rank", `Rank #${shown.rank} of ${shown.of}`);
+}
+function setIfDifferent(id, text) { const el = $(id); if (el && el.textContent !== text) el.textContent = text; }
+for (const id of ["progress-points", "progress-points-tile", "progress-rank"]) {
+  const el = $(id);
+  if (el) new MutationObserver(apply).observe(el, { childList: true, characterData: true, subtree: true });
+}
+
 const app = firebaseApp();
 const db = getFirestore(app, DB_NAME);
 let stops = [];
@@ -45,5 +82,14 @@ onAuthStateChanged(getAuth(app), (user) => {
     console.error(err);
     setText(detailId, "Could not load");
   });
-  stops = [watch("taskLeaderboard", showStatic, "static-points-detail"), watch("testLeaderboard", showTests, "test-points-detail")];
+  stops = [watch("taskLeaderboard", showStatic, "static-points-detail"), watch("testLeaderboard", showTests, "test-points-detail"),
+    watch("playLeaderboard", showPlay, "score-play-points")];
+  me = user.uid;
+  for (const b of BOARDS) {
+    stops.push(onSnapshot(query(collection(db, b), orderBy("points", "desc"), limit(200)), (snap) => {
+      boards[b] = new Map(snap.docs.map((d) => [d.id, d.data()]));
+      loaded.add(b);
+      workOut();
+    }, (err) => { console.error(err); loaded.add(b); workOut(); }));
+  }
 });

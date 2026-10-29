@@ -31,6 +31,7 @@ const SORTS = {
   practice: { label: "Practice", get: (r) => r.practiceSolved },
   tests: { label: "Tests", get: (r) => r.testPoints },
   static: { label: "Static", get: (r) => r.taskPoints },
+  play: { label: "Play", get: (r) => r.playPoints },
 };
 const MEDALS = ["🥇", "🥈", "🥉"];
 const EASE = "cubic-bezier(.22,.9,.24,1)";
@@ -105,7 +106,7 @@ ui.innerHTML = `
     <div class="lbp-seg" role="group" aria-label="Sort by" id="lbp-sort"><span class="lbp-seg-pill" aria-hidden="true"></span></div>
     <button class="lbp-toggle" type="button" id="lbp-online" aria-pressed="false"><span class="lbp-dot" aria-hidden="true"></span>Online only</button>
   </div>
-  <div class="lbp-list-head" aria-hidden="true"><span>#</span><span>Learner</span><span>Points</span><span>Streak</span><span>Tasks</span><span>Practice</span><span>Tests</span><span>Static</span></div>
+  <div class="lbp-list-head" aria-hidden="true"><span>#</span><span>Learner</span><span>Points</span><span>Streak</span><span>Tasks</span><span>Practice</span><span>Tests</span><span>Static</span><span>Play</span></div>
   <ol class="lbp-list" id="lbp-list" aria-label="Leaderboard"></ol>`;
 host.querySelector(".leaderboard-head").after(ui);
 const $ = (id) => ui.querySelector(`#${id}`);
@@ -296,7 +297,10 @@ function createRow(id) {
   const statics = h("span", "lbp-cell");
   refs.statics = h("b", "", "0");
   statics.append(refs.statics, h("small", "", "static pts"));
-  li.append(refs.rank, who, pts, streak, tasks, practice, tests, statics);
+  const play = h("span", "lbp-cell");
+  refs.play = h("b", "", "0");
+  play.append(refs.play, h("small", "", "games + dynamic"));
+  li.append(refs.rank, who, pts, streak, tasks, practice, tests, statics, play);
   li.addEventListener("click", (e) => { if (!e.target.closest("a")) location.href = profileHref(id); });
   li._refs = refs;
   li._id = id;
@@ -328,7 +332,9 @@ function updateRow(li, r, max, maxStreak) {
   tweenNumber(x.practice, r.practiceSolved);
   tweenNumber(x.tests, r.testPoints);
   tweenNumber(x.statics, r.taskPoints || 0);
-  setAttr(li, "aria-label", `Rank ${r.rank}, ${r.name}, ${r.points} points, streak ${r.currentStreak} days, tasks ${r.tasksDone} of ${r.tasksTotal}, practice ${r.practiceSolved}, test points ${r.testPoints}, static task points ${r.taskPoints || 0}`);
+  tweenNumber(x.play, r.playPoints || 0);
+  x.play.title = `Games ${r.gamePoints || 0} pts · ${r.dynamicSolved || 0} dynamic tasks, ${r.dynamicPoints || 0} pts`;
+  setAttr(li, "aria-label", `Rank ${r.rank}, ${r.name}, ${r.points} points, streak ${r.currentStreak} days, tasks ${r.tasksDone} of ${r.tasksTotal}, practice ${r.practiceSolved}, test points ${r.testPoints}, static task points ${r.taskPoints || 0}, games and dynamic task points ${r.playPoints || 0}`);
   // A rank improvement gets a short glow so live changes are easy to follow.
   if (prevRank && r.rank < prevRank) animate(li, [{ boxShadow: "0 0 0 1px rgba(83,230,157,.7), 0 0 26px -6px rgba(83,230,157,.6)" }, { boxShadow: "0 0 0 0 rgba(83,230,157,0)" }], { duration: 1400, easing: "ease-out" });
 }
@@ -401,23 +407,32 @@ const scheduleRender = () => { if (!pending) pending = requestAnimationFrame(() 
 let learnRows = [];
 let testRows = new Map();
 let taskRows = new Map();   // static task points (dashboard/tasks): days, quizzes, subtopic steps and tests
+let playRows = new Map();   // Games best scores and solved Dynamic tasks (dashboard/play-sync.js)
+// Points from the other boards for one learner, added to their total.
+function extra(id) {
+  const n = (map) => Number(map.get(id)?.points) || 0;
+  const p = playRows.get(id) || {};
+  return {
+    testPoints: n(testRows), taskPoints: n(taskRows), playPoints: n(playRows),
+    gamePoints: Number(p.gamePoints) || 0, dynamicSolved: Number(p.dynamicSolved) || 0, dynamicPoints: Number(p.dynamicPoints) || 0,
+  };
+}
+const extraTotal = (x) => x.testPoints + x.taskPoints + x.playPoints;
 function mergeRows() {
   const seen = new Set();
-  const extra = (id) => (Number(testRows.get(id)?.points) || 0) + (Number(taskRows.get(id)?.points) || 0);
   rows = learnRows.map((r) => {
     seen.add(r.id);
-    const testPoints = Number(testRows.get(r.id)?.points) || 0;
-    return { ...r, testPoints, taskPoints: Number(taskRows.get(r.id)?.points) || 0, points: r.learnPoints + extra(r.id) };
+    const x = extra(r.id);
+    return { ...r, ...x, points: r.learnPoints + extraTotal(x) };
   });
-  for (const [id, x] of [...testRows, ...taskRows]) {
+  for (const [id, d] of [...testRows, ...taskRows, ...playRows]) {
     if (seen.has(id)) continue;
     seen.add(id);
-    const testPoints = Number(testRows.get(id)?.points) || 0;
+    const x = extra(id);
     rows.push({
-      id, name: typeof x.name === "string" && x.name ? x.name : "Learner", learnPoints: 0, testPoints,
-      taskPoints: Number(taskRows.get(id)?.points) || 0, points: extra(id),
+      id, name: typeof d.name === "string" && d.name ? d.name : "Learner", learnPoints: 0, ...x, points: extraTotal(x),
       currentStreak: 0, longestStreak: 0, tasksDone: 0, tasksTotal: 0, practiceSolved: 0,
-      lastSeen: x.updatedAt && typeof x.updatedAt.toDate === "function" ? x.updatedAt.toDate() : null,
+      lastSeen: d.updatedAt && typeof d.updatedAt.toDate === "function" ? d.updatedAt.toDate() : null,
     });
   }
   scheduleRender();
@@ -457,6 +472,11 @@ onAuthStateChanged(getAuth(app), (user) => {
   // Static task points (saved by the Tasks pages): shown in their own column and added to each learner's total.
   onSnapshot(query(collection(db, "taskLeaderboard"), orderBy("points", "desc"), limit(200)), (snap) => {
     taskRows = new Map(snap.docs.map((d) => [d.id, d.data()]));
+    mergeRows();
+  }, (err) => console.error(err));
+  // Games and Dynamic task points (saved by play-sync.js): shown in the Play column and added to each learner's total.
+  onSnapshot(query(collection(db, "playLeaderboard"), orderBy("points", "desc"), limit(200)), (snap) => {
+    playRows = new Map(snap.docs.map((d) => [d.id, d.data()]));
     mergeRows();
   }, (err) => console.error(err));
 });

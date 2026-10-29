@@ -2,23 +2,18 @@
 // The jobfinder-codeinti Worker (/tasks/generate) asks Gemini, through the gemini-web2api proxy, for a task:
 // a brief, starter code, a reference solution and hints. The solution runs here in Pyodide first and its
 // real output becomes the expected output, so the check never depends on the model doing arithmetic right.
-// The current task, its code and recent titles are kept in this browser (localStorage).
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
-import { firebaseApp } from "../../notes/notes-shared.js";
+// The current task, its code, the generator choices and solved tasks are saved on the learner's account
+// (../../play-sync.js); each solved task adds points to the leaderboard.
+import { signedIn, loadDynamicCurrent, saveDynamicCurrent, loadDynamicSettings, saveDynamicSettings, dynamicResults, recordDynamic } from "../../play-sync.js";
 import { TOPICS } from "../static/tasks-data.js";
 import { checkOutput } from "../static/check.js";
 import { runPython } from "../py-run.js";
 
 const API = "https://jobfinder-codeinti.cloudgcp08.workers.dev/tasks/generate";
-const KEYS = { settings: "ci-dyn-settings", current: "ci-dyn-current", history: "ci-dyn-history", solved: "ci-dyn-solved" };
 const KIND = { write: "Write the code", fix: "Fix the code" };
 const LEVEL = { easy: "Easy", medium: "Medium", hard: "Hard" };
 
 const app = document.getElementById("dt-app");
-const store = {
-  get(key, fallback) { try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); } catch { return fallback; } },
-  set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode */ } },
-};
 const h = (tag, cls, text) => {
   const el = document.createElement(tag);
   if (cls) el.className = cls;
@@ -35,13 +30,18 @@ function richText(tag, cls, text) {
   return el;
 }
 
-const auth = getAuth(firebaseApp());
-const signedIn = new Promise((resolve) => onAuthStateChanged(auth, (u) => { if (u) resolve(u); }));
+// Saves the task in progress, at most every 1.5 s while typing.
+let saveTimer = 0;
+function saveCurrent(current, now = false) {
+  clearTimeout(saveTimer);
+  const write = () => saveDynamicCurrent(current).catch((error) => console.error("[dynamic] save", error));
+  if (now) write(); else saveTimer = setTimeout(write, 1500);
+}
+const newId = () => `dyn-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 // ---------- generator form ----------
 // Topic is Python; the second list is any of the course's 20 Python topics, or "Any topic" (a random one each time).
-const settings = { pyTopic: "", kind: "write", level: "easy", ...store.get(KEYS.settings, {}) };
-if (settings.pyTopic !== "" && !TOPICS[settings.pyTopic]) settings.pyTopic = "";
+const settings = { pyTopic: "", kind: "write", level: "easy" };
 
 const form = h("form", "dt-gen");
 form.noValidate = true;
@@ -74,12 +74,15 @@ go.type = "submit";
 const formNote = h("p", "dt-note", "Each task is new. Up to 40 a day.");
 form.append(topicField, subField, segment("dt-kind", "Type", KIND, settings.kind), segment("dt-level", "Level", LEVEL, settings.level), go, formNote);
 subSel.value = settings.pyTopic;
-form.addEventListener("change", saveSettings);
+form.addEventListener("change", storeSettings);
 function saveSettings() {
   settings.pyTopic = subSel.value;
   settings.kind = form.elements["dt-kind"].value;
   settings.level = form.elements["dt-level"].value;
-  store.set(KEYS.settings, settings);
+}
+function storeSettings() {
+  saveSettings();
+  saveDynamicSettings(settings).catch((error) => console.error("[dynamic] settings", error));
 }
 form.addEventListener("submit", (e) => { e.preventDefault(); generate(); });
 
@@ -88,6 +91,13 @@ app.append(form, area);
 
 // ---------- generate ----------
 let generating = false;
+let lastTitle = "";
+// Titles of recent tasks, so the AI doesn't repeat them.
+async function recentTitles() {
+  const done = await dynamicResults().catch(() => []);
+  const titles = done.sort((a, b) => (b.solvedAt?.seconds || 0) - (a.solvedAt?.seconds || 0)).map((r) => r.title);
+  return [...new Set([lastTitle, ...titles].filter(Boolean))].slice(0, 10);
+}
 async function generate() {
   if (generating) return;
   saveSettings();
@@ -106,15 +116,15 @@ async function generate() {
         topic: "Python",
         subtopic: TOPICS[settings.pyTopic === "" ? Math.floor(Math.random() * TOPICS.length) : settings.pyTopic].title,
         kind: settings.kind, level: settings.level,
-        avoid: store.get(KEYS.history, []).slice(0, 10),
+        avoid: await recentTitles(),
       }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.task) throw new Error(data.error || "The AI could not make a task right now. Try again.");
     if (typeof data.left === "number") formNote.textContent = `Each task is new. ${data.left} left today.`;
-    store.set(KEYS.history, [data.task.title, ...store.get(KEYS.history, []).filter((t) => t !== data.task.title)].slice(0, 20));
-    const current = { task: data.task, code: data.task.starter, expected: null, solved: false };
-    store.set(KEYS.current, current);
+    const current = { task: { ...data.task, id: newId() }, code: data.task.starter, expected: null, solved: false };
+    lastTitle = current.task.title;
+    saveCurrent(current, true);
     await renderTask(current);
   } catch (error) {
     const box = h("div", "dt-error");
@@ -192,7 +202,7 @@ async function renderTask(current, { scroll = true } = {}) {
 
   const numbers = () => { gutter.textContent = Array.from({ length: code.value.split("\n").length }, (_, i) => i + 1).join("\n"); };
   numbers();
-  const save = () => store.set(KEYS.current, current);
+  const save = (now) => saveCurrent(current, now);
   code.addEventListener("scroll", () => { gutter.scrollTop = code.scrollTop; });
   code.addEventListener("input", () => { numbers(); current.code = code.value; save(); });
   code.addEventListener("keydown", (e) => {
@@ -243,7 +253,7 @@ async function renderTask(current, { scroll = true } = {}) {
       const out = ref.out.replace(/\s+$/, "");
       if (!ref.ok || !out || (starter && starter.ok && starter.out.replace(/\s+$/, "") === out)) throw new Error("broken");
       current.expected = out;
-      save();
+      save(true);
     } catch {
       expectedBox.textContent = "This task came out broken (its own solution didn't work). Generate another one.";
       expectedBox.classList.add("dt-broken");
@@ -279,12 +289,11 @@ async function renderTask(current, { scroll = true } = {}) {
     }
     box.append(list);
     result.replaceChildren(box);
-    if (verdict.pass && !current.solved) {
+    if (verdict.pass) {
       current.solved = true;
-      save();
-      store.set(KEYS.solved, store.get(KEYS.solved, 0) + 1);
+      save(true);
+      markSolved(true, box);
     }
-    if (verdict.pass) markSolved(true, box);
     result.scrollIntoView({ behavior: "smooth", block: "nearest" });
   });
   function markSolved(fresh, box) {
@@ -293,8 +302,23 @@ async function renderTask(current, { scroll = true } = {}) {
       box.append(h("strong", "st-verdict-title", "✓ You solved this one."));
       result.replaceChildren(box);
     }
-    const solved = store.get(KEYS.solved, 0);
-    box.append(h("p", "st-award st-award-ok", `${solved} dynamic task${solved === 1 ? "" : "s"} solved in this browser.`));
+    const award = h("p", "st-award", "Saving…");
+    box.append(award);
+    const record = () => (task.id ? recordDynamic(task, current.code) : dynamicResults().then((r) => ({ points: 0, firstTime: false, solved: r.length })))
+      .then((r) => {
+        award.className = "st-award st-award-ok";
+        award.textContent = `${r.firstTime ? `+${r.points} leaderboard points. ` : ""}${r.solved} dynamic task${r.solved === 1 ? "" : "s"} solved.`;
+      })
+      .catch((error) => {
+        console.error("[dynamic] record", error);
+        award.className = "st-award";
+        award.textContent = "Couldn't save this result. ";
+        const retry = h("button", "dt-retry", "Try again");
+        retry.type = "button";
+        retry.addEventListener("click", () => { award.textContent = "Saving…"; record(); });
+        award.append(retry);
+      });
+    record();
     const next = h("button", "primary-action", "Next task →");
     next.type = "button";
     next.addEventListener("click", generate);
@@ -315,16 +339,25 @@ async function renderTask(current, { scroll = true } = {}) {
       setTimeout(() => { reset.dataset.confirm = ""; reset.textContent = "Reset code"; }, 3000);
       return;
     }
-    code.value = task.starter; current.code = task.starter; save(); numbers();
+    code.value = task.starter; current.code = task.starter; save(true); numbers();
     reset.dataset.confirm = ""; reset.textContent = "Reset code";
   });
 }
 
-// Reopen the last task, if any.
-const saved = store.get(KEYS.current, null);
-if (saved?.task?.solution) renderTask(saved, { scroll: false });
-else {
+// Load the saved choices and reopen the last task, if any.
+const loading = h("div", "dt-wait");
+loading.append(h("span", "dt-spin"), h("p", "", "Loading your progress…"));
+area.append(loading);
+go.disabled = true;
+Promise.all([loadDynamicSettings().catch(() => null), loadDynamicCurrent().catch(() => null)]).then(([prefs, saved]) => {
+  if (prefs) {
+    if (prefs.pyTopic === "" || TOPICS[prefs.pyTopic]) subSel.value = settings.pyTopic = prefs.pyTopic === "" ? "" : String(prefs.pyTopic);
+    if (KIND[prefs.kind]) form.elements["dt-kind"].value = settings.kind = prefs.kind;
+    if (LEVEL[prefs.level]) form.elements["dt-level"].value = settings.level = prefs.level;
+  }
+  go.disabled = false;
+  if (saved?.task?.solution) { lastTitle = saved.task.title; renderTask(saved, { scroll: false }); return; }
   const intro = h("div", "dt-empty");
   intro.append(h("p", "", "Choose a topic above and press Generate. You'll get a brand-new task with starter code, hints and a solution you can check against."));
-  area.append(intro);
-}
+  area.replaceChildren(intro);
+});

@@ -1,7 +1,7 @@
 // Shared engine for the arcade games in the Games section.
 // It owns the canvas, the frame loop, the HUD (score, lives, time), floating score pops,
 // the start / pause / game-over overlays and the "what to learn" list shown at the end.
-// Best scores are kept per browser in localStorage (games/hub.js shows them on the Games page).
+// Best scores are saved on the learner's account (../play-sync.js) and count towards the leaderboard.
 //
 // arcade({ id, root, title, how, duration, lives, typing, create(g) })
 // create(g) returns { update(dt), draw(ctx), onTap?(x, y), onKey?(e), onType?(value) } and reads/writes:
@@ -16,20 +16,7 @@
 //   g.rule(html)                set the banner above the arena
 //   g.input                     the typing input when typing: true
 
-const STORE = "codeinit-games:";
-
-export function loadStats(id) {
-  try {
-    const v = JSON.parse(localStorage.getItem(STORE + id) || "null");
-    return v && typeof v === "object" ? { best: Number(v.best) || 0, plays: Number(v.plays) || 0 } : { best: 0, plays: 0 };
-  } catch { return { best: 0, plays: 0 }; }
-}
-function saveStats(id, score) {
-  const s = loadStats(id);
-  const next = { best: Math.max(s.best, score), plays: s.plays + 1 };
-  try { localStorage.setItem(STORE + id, JSON.stringify(next)); } catch { /* storage blocked: scores just aren't remembered */ }
-  return { ...next, isBest: score > s.best };
-}
+import { gameStats, recordGame, gamePoints } from "../play-sync.js";
 
 export const C = {
   bg: "#070505", grid: "rgba(255,255,255,.035)", text: "#f1e8df", dim: "#8f8378", panel: "#151010", line: "rgba(255,255,255,.14)",
@@ -137,9 +124,13 @@ export function arcade({ id, root, title, how, duration = 90, lives = 3, typing 
   }
 
   function intro() {
-    const stats = loadStats(id);
     overlayScreen(`<h2>${esc(title)}</h2><ul class="ar-how">${how.map((h) => `<li>${h}</li>`).join("")}</ul>
-      <p class="ar-best">${stats.plays ? `Your best: <b>${stats.best}</b>` : "First game? Good luck."}</p>`, "Start game", start);
+      <p class="ar-best" id="ar-best-line">Loading your best score…</p>`, "Start game", start);
+    gameStats().then((all) => {
+      const s = all.get(id);
+      const line = overlay.querySelector("#ar-best-line");
+      if (line) line.innerHTML = s ? `Your best: <b>${s.best}</b> · ${gamePoints(s.best)} leaderboard points` : "First game? Good luck.";
+    }).catch(() => { const line = overlay.querySelector("#ar-best-line"); if (line) line.textContent = "Couldn't load your best score."; });
   }
 
   function start() {
@@ -215,16 +206,28 @@ export function arcade({ id, root, title, how, duration = 90, lives = 3, typing 
   function end() {
     running = false;
     if (game.input) { game.input.disabled = true; game.input.blur(); }
-    const stats = saveStats(id, game.score);
+    const score = game.score;
     const learn = [...lessons.values()].slice(0, 8);
     const actions = overlayScreen(`<span class="eyebrow">${game.lives <= 0 ? "Out of lives" : "Time's up"}</span>
-      <p class="ar-final">${game.score}<small>points</small></p>
-      <p>${stats.isBest ? '<b class="ar-newbest">New best!</b>' : `Best: <b>${stats.best}</b>`}</p>
+      <p class="ar-final">${score}<small>points</small></p>
+      <p class="ar-saved">Saving your score…</p>
       ${learn.length ? `<details class="ar-learn" open><summary>Learn from this round (${learn.length})</summary><ul>${learn.map((l) => `<li>${l}</li>`).join("")}</ul></details>` : '<p class="ar-best">Clean run. Nothing slipped past you.</p>'}`,
     "Play again", start);
     const back = el("a", "secondary-action", "All games");
     back.href = "../";
     actions.append(back);
+    const saved = overlay.querySelector(".ar-saved");
+    const save = () => recordGame(id, score).then((r) => {
+      saved.innerHTML = r.isBest ? `<b class="ar-newbest">New best!</b> ${gamePoints(r.best)} leaderboard points` : `Best: <b>${r.best}</b> · ${gamePoints(r.best)} leaderboard points`;
+    }).catch((error) => {
+      console.error("[games] save", error);
+      saved.textContent = "Couldn't save your score. ";
+      const retry = el("button", "ar-retry", "Try again");
+      retry.type = "button";
+      retry.addEventListener("click", () => { saved.textContent = "Saving your score…"; save(); });
+      saved.append(retry);
+    });
+    save();
   }
 
   // Input: pointer position (mouse and touch), taps, held keys and typing.

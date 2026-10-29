@@ -1,7 +1,9 @@
-// Games page: show this browser's best score on each game card.
-import { loadStats } from "./arcade.js";
+// Games page: show the learner's best score on each game card (saved on their account, ../play-sync.js).
+import { gameStats, gamePoints } from "../play-sync.js";
 
-for (const slot of document.querySelectorAll("[data-best-for]")) {
-  const { best, plays } = loadStats(slot.dataset.bestFor);
-  if (plays) slot.innerHTML = `Best <b>${best}</b> · played ${plays}×`;
-}
+gameStats().then((all) => {
+  for (const slot of document.querySelectorAll("[data-best-for]")) {
+    const s = all.get(slot.dataset.bestFor);
+    if (s) slot.innerHTML = `Best <b>${s.best}</b> · played ${s.plays}× · ${gamePoints(s.best)} pts`;
+  }
+}).catch((error) => console.error("[games] scores", error));
