@@ -54,15 +54,40 @@ assert.equal(r.body.left, 1);
 const sent = proxyCalls.at(-1).messages.at(-1).content;
 assert.ok(sent.includes("for loops") && sent.includes("Old task") && sent.includes("Medium"));
 
-// A rule-breaking reply (input()) is retried; the second, good reply is used
+// Every model is asked at once on the proxy
+const models = proxyCalls.slice(-4).map((c) => c.model);
+assert.equal(new Set(models).size, 4, `expected 4 different models, got ${models}`);
+
+// A rule-breaking reply (input()) from one model is skipped; a good reply from another model wins
 replies = [{ ...GOOD, solution: "n = int(input())\nprint(n)" }, GOOD];
 r = await post({ topic: "Loops" });
 assert.equal(r.status, 200);
+assert.equal(r.body.task.solution, GOOD.solution);
 
 // Daily limit
 replies = [GOOD];
 r = await post({ topic: "Loops" });
 assert.equal(r.status, 429);
+
+// With two proxy Workers bound, all models go to both: 8 requests at once
+{
+  const seen = [];
+  const binding = (name) => ({ fetch: async (req) => { const b = await req.json(); seen.push(`${name}:${b.model}`); return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(GOOD) } }] })); } });
+  const env2 = { ...env, WEB2API_URL: undefined, WEB2API: binding("a"), WEB2API2: binding("b"), TASKS_DAILY_LIMIT: "5" };
+  kv.clear();
+  const res = await handle(new Request("https://w.example/tasks/generate", { method: "POST", headers: { "Content-Type": "application/json", Origin: SITE, Authorization: `Bearer ${await idToken()}` }, body: JSON.stringify({ topic: "Loops" }) }), env2, fetcher);
+  assert.equal(res.status, 200);
+  assert.equal(seen.length, 8);
+  assert.equal(new Set(seen).size, 8);
+}
+
+// All replies break the rules -> a clear error, and no quota is spent
+replies = [{ ...GOOD, solution: "import random\nprint(random.random())" }];
+kv.clear();
+r = await post({ topic: "Loops" });
+assert.equal(r.status, 502);
+assert.match(r.body.error, /didn't follow the rules/);
+assert.equal([...kv.keys()].length, 0);
 
 // cleanTask
 assert.equal(cleanTask({ ...GOOD, solution: "import random\nprint(random.random())" }, "write"), null);

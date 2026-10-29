@@ -23,19 +23,7 @@ export async function web2apiChat(env, fetcher, messages, { temperature = 0.3, m
   if (!bes.length || !env.WEB2API_KEY) return { error: "AI is not set up yet.", status: 503 };
   const models = env.WEB2API_MODEL ? [env.WEB2API_MODEL, ...MODELS.filter((m) => m !== env.WEB2API_MODEL)] : MODELS;
 
-  const attempt = async (send, model) => {
-    const init = { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.WEB2API_KEY}` },
-      body: JSON.stringify({ model, messages, temperature, max_tokens: maxTokens, stream: false }) };
-    // Hard cap: the service-binding fetch can ignore AbortSignal, so race it against a timer.
-    const res = await Promise.race([
-      send(init),
-      new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error("timeout"), { status: 504 })), PER_TRY_MS)),
-    ]);
-    if (!res.ok) throw Object.assign(new Error("upstream"), { status: res.status });
-    const content = (await res.json().catch(() => ({})))?.choices?.[0]?.message?.content;
-    if (!content || !content.trim()) throw new Error("empty");
-    return content;
-  };
+  const attempt = (send, model) => askOne(env, send, model, messages, { temperature, maxTokens, timeoutMs: PER_TRY_MS });
 
   // Up to 2 rounds. Each round fires one request per backend (different model each), in parallel.
   let rateLimited = false;
@@ -46,6 +34,40 @@ export async function web2apiChat(env, fetcher, messages, { temperature = 0.3, m
   }
   return rateLimited ? { error: "The AI is busy (rate limit). Try again in a minute.", status: 429 }
     : { error: "The AI could not answer right now. Try again.", status: 502 };
+}
+
+// One request to one backend with one model. Resolves with the reply text; rejects on error, empty reply or timeout.
+async function askOne(env, send, model, messages, { temperature, maxTokens, timeoutMs }) {
+  const init = { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.WEB2API_KEY}` },
+    body: JSON.stringify({ model, messages, temperature, max_tokens: maxTokens, stream: false }) };
+  // Hard cap: the service-binding fetch can ignore AbortSignal, so race it against a timer.
+  const res = await Promise.race([
+    send(init),
+    new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error("timeout"), { status: 504 })), timeoutMs)),
+  ]);
+  if (!res.ok) throw Object.assign(new Error("upstream"), { status: res.status });
+  const content = (await res.json().catch(() => ({})))?.choices?.[0]?.message?.content;
+  if (!content || !content.trim()) throw new Error("empty");
+  return content;
+}
+
+// Fires every model on every backend at once. Resolves { value, model } with the first reply that accept(content)
+// turns into a value (accept returns null to reject a reply), or { error, status } when none succeed.
+export async function web2apiRace(env, fetcher, messages, accept, { temperature = 0.3, maxTokens = 1024, timeoutMs = 30000 } = {}) {
+  const bes = backends(env, fetcher);
+  if (!bes.length || !env.WEB2API_KEY) return { error: "AI is not set up yet.", status: 503 };
+  const tries = bes.flatMap((send) => MODELS.map(async (model) => {
+    const value = accept(await askOne(env, send, model, messages, { temperature, maxTokens, timeoutMs }));
+    if (value == null) throw new Error("rejected");
+    return { value, model };
+  }));
+  try { return await Promise.any(tries); }
+  catch (agg) {
+    const errors = agg.errors || [];
+    if (errors.some((e) => e.status === 429)) return { error: "The AI is busy (rate limit). Try again in a minute.", status: 429 };
+    if (errors.some((e) => e.message === "rejected")) return { error: "The AI made a task that didn't follow the rules. Try again.", status: 502 };
+    return { error: "The AI could not answer right now. Try again.", status: 502 };
+  }
 }
 
 // Pull the first {...} JSON object out of a model reply (tolerates stray text / code fences).
