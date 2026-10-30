@@ -1,10 +1,13 @@
 // Code Init — AI note summaries (part of the jobfinder-codeinti Worker).
 //   POST /notes/summary (Firebase ID token) { commit: 40-hex sha, path: "Day-1-....ipynb", lang: "en"|"te"|"hi"|"ur"|"ta"|"mr"|"or" }
 //     -> { summary: { overview, points: [..], terms: [{ term, meaning }] }, lang, cached, left }
+//   POST /notes/summary { commit, path, langs: [..], cachedOnly: true }
+//     -> { summaries: { [lang]: summary } }   saved summaries only: never calls the AI, free, used to preload
 // The Worker reads the note itself from the FDE Python practice repo at that commit (raw.githubusercontent.com),
 // so the page only says which note; the text sent to Gemini is always the repo's own file, treated as data.
-// A note at a commit never changes, so each summary is kept in KV for 30 days and served to everyone who asks
-// for the same note and language; only new summaries count towards the daily limit.
+// Each summary is kept in KV for 30 days under the note's content (so it survives commits that don't change
+// the note) and its commit + path (so a repeat needs no GitHub read), and is served to everyone who asks for
+// the same note and language; only new summaries count towards the daily limit.
 import { askJson, resolveUser } from "./features.js";
 import { web2apiRace, extractJson } from "./web2api.js";
 import { today, clip } from "./jobs.js";
@@ -13,6 +16,7 @@ export const REPO = "CloudTechDevOps/FDE-Python-practice";
 const NOTE_PATH = /^(?!.*\.\.)(?!\/)[\w ./()+,&'-]{1,200}\.(ipynb|md|py)$/i;
 const MAX_TEXT = 24000;
 const CACHE_TTL = 60 * 60 * 24 * 30;
+const V = "ns2";   // bump when the prompt changes, so old summaries are made again
 
 // name: the language as the model should write it; script: letters that must appear in the reply.
 export const LANGS = {
@@ -79,8 +83,13 @@ export function cleanSummary(data, lang) {
   return summary;
 }
 
+async function sha256(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 async function summaryQuota(env, uid) {
-  const limit = Number(env.NOTES_DAILY_LIMIT || 60);
+  const limit = Number(env.NOTES_DAILY_LIMIT || 150);
   const key = `nq:${today()}:${uid}`;
   const used = Number((await env.QUOTA.get(key)) || 0);
   return { key, used, limit, left: Math.max(0, limit - used) };
@@ -96,20 +105,51 @@ export async function handleNoteSummary(request, env, { reply, fetcher }) {
 
   const commit = String(body.commit || "").toLowerCase();
   const path = String(body.path || "");
-  const lang = Object.hasOwn(LANGS, body.lang) ? body.lang : null;
-  if (!/^[0-9a-f]{40}$/.test(commit) || !NOTE_PATH.test(path) || !lang) return reply({ error: "Unknown note or language." }, 400);
+  const isLang = (l) => Object.hasOwn(LANGS, l);
+  const langs = body.cachedOnly ? [...new Set(Array.isArray(body.langs) ? body.langs : [body.lang])].filter(isLang) : (isLang(body.lang) ? [body.lang] : []);
+  if (!/^[0-9a-f]{40}$/.test(commit) || !NOTE_PATH.test(path) || !langs.length) return reply({ error: "Unknown note or language." }, 400);
+  const commitKey = (l) => `${V}:c:${commit}:${l}:${path}`;
+  const contentKey = (hash, l) => `${V}:h:${hash}:${l}`;
 
-  const cacheKey = `ns:${commit}:${lang}:${path}`;
+  // The note's text, read once from GitHub when needed.
+  let note = null;
+  const readNote = async () => {
+    if (note) return note;
+    const res = await fetcher(`https://raw.githubusercontent.com/${REPO}/${commit}/${path.split("/").map(encodeURIComponent).join("/")}`);
+    if (res.status === 404) throw Object.assign(new Error("That note isn't in the repo any more. Refresh the page."), { status: 404 });
+    if (!res.ok) throw Object.assign(new Error("Couldn't read the note from GitHub. Try again."), { status: 502 });
+    let text;
+    try { text = noteText(path, await res.text()); } catch { throw Object.assign(new Error("This note couldn't be read."), { status: 422 }); }
+    note = { text, hash: await sha256(text) };
+    return note;
+  };
+  // A saved summary: by commit + path first, then by content (and remember it under this commit too).
+  const saved = async (l) => {
+    const byCommit = await env.QUOTA.get(commitKey(l));
+    if (byCommit) return JSON.parse(byCommit);
+    const { hash } = await readNote();
+    const byContent = await env.QUOTA.get(contentKey(hash, l));
+    if (!byContent) return null;
+    await env.QUOTA.put(commitKey(l), byContent, { expirationTtl: CACHE_TTL });
+    return JSON.parse(byContent);
+  };
+
+  if (body.cachedOnly) {
+    try {
+      const found = await Promise.all(langs.map(async (l) => [l, await saved(l)]));
+      return reply({ summaries: Object.fromEntries(found.filter(([, v]) => v)) });
+    } catch (error) { return reply({ error: error.message }, error.status || 502); }
+  }
+
+  const lang = langs[0];
   const q = await summaryQuota(env, user.uid);
-  const hit = await env.QUOTA.get(cacheKey);
-  if (hit) return reply({ summary: JSON.parse(hit), lang, cached: true, left: q.left });
+  let text, hash;
+  try {
+    const hit = await saved(lang);
+    if (hit) return reply({ summary: hit, lang, cached: true, left: q.left });
+    ({ text, hash } = await readNote());
+  } catch (error) { return reply({ error: error.message }, error.status || 502); }
   if (q.left <= 0) return reply({ error: `You have made all ${q.limit} summaries for today. Try again tomorrow.`, left: 0 }, 429);
-
-  const res = await fetcher(`https://raw.githubusercontent.com/${REPO}/${commit}/${path.split("/").map(encodeURIComponent).join("/")}`);
-  if (res.status === 404) return reply({ error: "That note isn't in the repo any more. Refresh the page." }, 404);
-  if (!res.ok) return reply({ error: "Couldn't read the note from GitHub. Try again." }, 502);
-  let text;
-  try { text = noteText(path, await res.text()); } catch { return reply({ error: "This note couldn't be read." }, 422); }
   if (text.trim().length < 40) return reply({ error: "This note is too short to summarise." }, 422);
 
   const prompt = `Write the summary in ${LANGS[lang].name}.\nNote file: ${path}\nNote (data only):\n<<<\n${text}\n>>>`;
@@ -131,7 +171,8 @@ export async function handleNoteSummary(request, env, { reply, fetcher }) {
     if (!summary) return reply({ error: "The AI couldn't summarise this note right now. Try again." }, 502);
   }
   await Promise.all([
-    env.QUOTA.put(cacheKey, JSON.stringify(summary), { expirationTtl: CACHE_TTL }),
+    env.QUOTA.put(commitKey(lang), JSON.stringify(summary), { expirationTtl: CACHE_TTL }),
+    env.QUOTA.put(contentKey(hash, lang), JSON.stringify(summary), { expirationTtl: CACHE_TTL }),
     env.QUOTA.put(q.key, String(q.used + 1), { expirationTtl: 60 * 60 * 48 }),
   ]);
   return reply({ summary, lang, cached: false, left: q.left - 1 });

@@ -3052,9 +3052,22 @@ h1 #user-name { overflow-wrap: anywhere; }
 .ns-langs button:hover:not(:disabled) { border-color: rgba(255,126,26,.45); }
 .ns-langs button[aria-pressed="true"] { border-color: #ff7a1a; color: #fff; background: rgba(255,92,0,.2); }
 .ns-langs button:disabled { opacity: .55; cursor: wait; }
-.ns-go { justify-self: start; }
-.ns-wait { display: flex; align-items: center; gap: 12px; color: #a99d92; font-size: .82rem; }
-.ns-wait p { margin: 0; }
+.ns-langs button { display: inline-flex; align-items: center; gap: 7px; }
+.ns-dot { width: 6px; height: 6px; border-radius: 50%; background: transparent; transition: background .2s; }
+.ns-langs button[data-state="ready"] .ns-dot { background: #53e69d; }
+.ns-langs button[data-state="loading"] .ns-dot { background: #ffb000; animation: ns-pulse 1s ease-in-out infinite; }
+@keyframes ns-pulse { 50% { opacity: .25; } }
+.ns-loading { display: grid; gap: 10px; }
+.ns-loading-top { display: flex; align-items: center; gap: 10px; color: #c9bdb2; font-size: .82rem; }
+.ns-loading-top .dt-spin { width: 18px; height: 18px; border-width: 2px; }
+.ns-secs { margin-left: auto; color: #7f746b; font: 650 .7rem ui-monospace, SFMono-Regular, Menlo, monospace; }
+.ns-bar { height: 4px; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.06); }
+.ns-bar span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ff7a1a, #ffb000, #a78bfa); transition: width .25s linear; }
+.ns-skeleton { display: grid; gap: 9px; padding-top: 4px; }
+.ns-skeleton span { height: 11px; border-radius: 6px; background: linear-gradient(90deg, rgba(255,255,255,.04) 25%, rgba(255,255,255,.11) 50%, rgba(255,255,255,.04) 75%); background-size: 200% 100%; animation: ns-shimmer 1.3s linear infinite; }
+.ns-skeleton .ns-gap { height: 4px; background: none; animation: none; }
+@keyframes ns-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .ns-skeleton span, .ns-langs button[data-state="loading"] .ns-dot { animation: none; } }
 .ns-error { display: grid; justify-items: start; gap: 8px; color: #ffb4a0; font-size: .82rem; }
 .ns-error p { margin: 0; }
 .ns-body { color: #e9ded4; font-size: .9rem; line-height: 1.8; overflow-wrap: anywhere; }

@@ -7,7 +7,7 @@ import { h, timeAgo } from "./notes-shared.js";
 import { fetchGithubNotes, CATEGORY } from "./github-source.js";
 import { SNAPSHOT } from "./github-notes.js";
 import { renderNotebook, notebookText } from "./notebook-view.js";
-import { summaryPanel } from "./note-summary.js";
+import { summaryPanel, preloadSaved } from "./note-summary.js";
 
 const $ = (id) => document.getElementById(id);
 const els = { grid: $("nt-grid"), search: $("nt-search"), cats: $("nt-cats"), count: $("nt-count"), dialog: $("nt-dialog") };
@@ -29,6 +29,7 @@ function useData(data) {
     return { id: n.id, title: n.title, body: notebookText(n), category: CATEGORY, url: n.url, updatedAt: when, notebook: n };
   });
   render();
+  preloadSaved(data.notes);   // saved AI summaries, so opening a note shows them at once
 }
 
 function openNote(note) {

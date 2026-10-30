@@ -4085,8 +4085,26 @@ html[data-theme="light"] .ns-langs button[aria-pressed="true"] {
   color: #1a1a1a;
   background: rgba(255,92,0,0.18);
 }
-html[data-theme="light"] .ns-wait {
-  color: #554f4a;
+html[data-theme="light"] .ns-langs button[data-state="ready"] .ns-dot {
+  background: #53e69d;
+}
+html[data-theme="light"] .ns-langs button[data-state="loading"] .ns-dot {
+  background: #ffb000;
+}
+html[data-theme="light"] .ns-loading-top {
+  color: #443d37;
+}
+html[data-theme="light"] .ns-secs {
+  color: #6b6560;
+}
+html[data-theme="light"] .ns-bar {
+  background: rgba(60,38,20,0.054);
+}
+html[data-theme="light"] .ns-bar span {
+  background: linear-gradient(90deg, #ff7a1a, #ffb000, #a78bfa);
+}
+html[data-theme="light"] .ns-skeleton span {
+  background: linear-gradient(90deg, rgba(60,38,20,0.036) 25%, rgba(60,38,20,0.099) 50%, rgba(60,38,20,0.036) 75%);
 }
 html[data-theme="light"] .ns-error {
   color: #cc2b00;

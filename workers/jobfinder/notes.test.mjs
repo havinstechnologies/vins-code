@@ -79,16 +79,33 @@ const sent = proxyCalls.at(-1).messages.at(-1).content;
 assert.ok(sent.includes("Telugu") && sent.includes("print(x)"));
 
 // The same note and language again comes from the cache: no GitHub or AI call, no quota used, any user
-const calls = proxyCalls.length;
+const calls = proxyCalls.length, raws = rawCalls.length;
 r = await post({ ...note, lang: "te" }, { sub: "bob" });
 assert.equal(r.status, 200);
 assert.equal(r.body.cached, true);
 assert.equal(proxyCalls.length, calls);
+assert.equal(rawCalls.length, raws);
+
+// A later commit where the note didn't change reuses the summary (one GitHub read, no AI call)
+const NEW_SHA = "2".repeat(40);
+r = await post({ commit: NEW_SHA, path: note.path, lang: "te" }, { sub: "bob" });
+assert.equal(r.status, 200);
+assert.equal(r.body.cached, true);
+assert.equal(proxyCalls.length, calls);
+assert.equal(rawCalls.length, raws + 1);
+
+// Preload: saved summaries for several languages in one request, never calling the AI or using quota
+r = await post({ ...note, langs: ["te", "hi", "ur", "xx"], cachedOnly: true }, { sub: "dave" });
+assert.equal(r.status, 200);
+assert.deepEqual(Object.keys(r.body.summaries), ["te"]);
+assert.equal(proxyCalls.length, calls);
+assert.equal((await post({ ...note, langs: ["xx"], cachedOnly: true })).status, 400);
 
 // English works; a note that is gone is a 404
 replies = [ENGLISH];
 assert.equal((await post({ ...note, lang: "en" })).status, 200);
-assert.equal((await post({ commit: SHA, path: "missing.ipynb", lang: "hi" })).status, 429);   // alice used her 2
+assert.equal((await post({ commit: SHA, path: "other.ipynb", lang: "hi" })).status, 429);   // alice used her 2
+assert.equal((await post({ commit: SHA, path: "missing.ipynb", lang: "hi" })).status, 404);
 
 // Quota is per user
 replies = [ENGLISH];

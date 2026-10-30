@@ -2,8 +2,8 @@
 // The fallback copy of the notes, used when GitHub can't be reached. Refresh: npm run notes:github
 export const SNAPSHOT = {
  "source": {
-  "commit": "1d83440",
-  "date": "2026-10-29T12:08:07Z"
+  "commit": "d534bf4",
+  "date": "2026-10-29T17:02:42Z"
  },
  "notes": [
   {
@@ -11,8 +11,8 @@ export const SNAPSHOT = {
    "title": "Day 1: Identifier Variables",
    "day": 1,
    "path": "Day-1-identifier-variables.ipynb",
-   "url": "https://github.com/CloudTechDevOps/FDE-Python-practice/blob/1d8344012338bf04a70d7af55efe7300a9dbce7a/Day-1-identifier-variables.ipynb",
-   "updatedAt": "2026-10-29T12:08:07Z",
+   "url": "https://github.com/CloudTechDevOps/FDE-Python-practice/blob/d534bf471b953936c271d6be5decc84d9dda8b0e/Day-1-identifier-variables.ipynb",
+   "updatedAt": "2026-10-29T17:02:42Z",
    "cells": [
     {
      "t": "md",
@@ -176,8 +176,8 @@ export const SNAPSHOT = {
    "title": "Day 2: Literals Constent Operators",
    "day": 2,
    "path": "Day-2-Literals-Constent-Operators.ipynb",
-   "url": "https://github.com/CloudTechDevOps/FDE-Python-practice/blob/1d8344012338bf04a70d7af55efe7300a9dbce7a/Day-2-Literals-Constent-Operators.ipynb",
-   "updatedAt": "2026-10-29T12:08:07Z",
+   "url": "https://github.com/CloudTechDevOps/FDE-Python-practice/blob/d534bf471b953936c271d6be5decc84d9dda8b0e/Day-2-Literals-Constent-Operators.ipynb",
+   "updatedAt": "2026-10-29T17:02:42Z",
    "cells": [
     {
      "t": "md",
@@ -473,159 +473,280 @@ export const SNAPSHOT = {
    ]
   },
   {
-   "id": "gh-session-1-access-gemini-model",
-   "title": "Session 1 Access Gemini Model",
-   "day": null,
-   "path": "session_1_Access_gemini_model.ipynb",
-   "url": "https://github.com/CloudTechDevOps/FDE-Python-practice/blob/1d8344012338bf04a70d7af55efe7300a9dbce7a/session_1_Access_gemini_model.ipynb",
-   "updatedAt": "2026-10-29T12:08:07Z",
+   "id": "gh-day-3-assignement-bitwise",
+   "title": "Day 3: Assignement Bitwise",
+   "day": 3,
+   "path": "Day-3-Assignement-bitwise.ipynb",
+   "url": "https://github.com/CloudTechDevOps/FDE-Python-practice/blob/d534bf471b953936c271d6be5decc84d9dda8b0e/Day-3-Assignement-bitwise.ipynb",
+   "updatedAt": "2026-10-29T17:02:42Z",
    "cells": [
     {
      "t": "md",
-     "text": "AIzaSyC6cTZ6veZb_rxGpj6qruYoWO65-LVbY64"
+     "text": "## Assignemnt Opeartors"
     },
     {
      "t": "code",
-     "src": "from google import genai",
+     "src": "x=10\nx +=5      #x=x+5\nprint(x)",
      "out": [
       {
-       "s": "err",
-       "text": "ImportError: cannot import name 'genai' from 'google' (unknown location)"
+       "s": "out",
+       "text": "15\n"
       }
      ]
     },
     {
      "t": "code",
-     "src": "## pip install google-genai ## install here or anacoinda prompt",
+     "src": "x=20\nx -=5\nprint(x)",
+     "out": [
+      {
+       "s": "out",
+       "text": "15\n"
+      }
+     ]
+    },
+    {
+     "t": "code",
+     "src": "x=10\nx*=3\nprint(x)",
+     "out": [
+      {
+       "s": "out",
+       "text": "30\n"
+      }
+     ]
+    },
+    {
+     "t": "code",
+     "src": "x=17\nx/=5\nprint(x)",
+     "out": [
+      {
+       "s": "out",
+       "text": "3.4\n"
+      }
+     ]
+    },
+    {
+     "t": "code",
+     "src": "x=17\nx//=5\nprint(x)",
+     "out": [
+      {
+       "s": "out",
+       "text": "3\n"
+      }
+     ]
+    },
+    {
+     "t": "md",
+     "text": "## Incremental Decremental Operators"
+    },
+    {
+     "t": "code",
+     "src": "# incremental\nx = 10\nx+=1\nprint(x)",
+     "out": [
+      {
+       "s": "out",
+       "text": "11\n"
+      }
+     ]
+    },
+    {
+     "t": "code",
+     "src": "# Decremental \nx = 10\nx-=1\nprint(x)",
+     "out": [
+      {
+       "s": "out",
+       "text": "9\n"
+      }
+     ]
+    },
+    {
+     "t": "code",
+     "src": "x=10\nx%=6\nprint(x)",
+     "out": [
+      {
+       "s": "out",
+       "text": "4\n"
+      }
+     ]
+    },
+    {
+     "t": "code",
+     "src": "x= 5\nx**=2\nprint(x)",
+     "out": [
+      {
+       "s": "out",
+       "text": "25\n"
+      }
+     ]
+    },
+    {
+     "t": "md",
+     "text": "## Left shift Right Shift"
+    },
+    {
+     "t": "code",
+     "src": "#Left shift\nx=15\nx<<=1\nprint(x)\n\n# before binary 1111\n# after binary0  1111  \n#left shift (<<) : move bits left and add bit postion on right 0",
+     "out": [
+      {
+       "s": "out",
+       "text": "30\n"
+      }
+     ]
+    },
+    {
+     "t": "code",
+     "src": "x =19  #10011\nx<<=2  #10011000\nprint (x)",
+     "out": [
+      {
+       "s": "out",
+       "text": "76\n"
+      }
+     ]
+    },
+    {
+     "t": "code",
+     "src": "# try \nx=21\nx<<=3 \nprint (x)",
      "out": []
     },
     {
      "t": "code",
-     "src": "from google import genai",
+     "src": "# right shift \nx= 15\nx>>=1\nprint (x)\n\n# >>1 \n#before x=15 1111\n#after   0111",
+     "out": [
+      {
+       "s": "out",
+       "text": "7\n"
+      }
+     ]
+    },
+    {
+     "t": "code",
+     "src": "# right shift \nx= 15\nx>>=4\nprint (x)\n\n# >>1 \n#before x=15 1111\n#after   0011 \n\n#right shift >> mobe bits right and discard the right most bits",
+     "out": [
+      {
+       "s": "out",
+       "text": "0\n"
+      }
+     ]
+    },
+    {
+     "t": "code",
+     "src": "#Left shift \n15        1111\n15 << 1   11110\n15 << 2   111100\n15 << 3   1111000",
      "out": []
     },
     {
      "t": "code",
-     "src": "#import random\n#random.randint\n\n# from random import randinit\nimport random",
+     "src": "## Right shift\n15        1111\n15 >>1    0111\n15 >>2    0011\n15 >>3    0001",
+     "out": []
+    },
+    {
+     "t": "md",
+     "text": "## Bitwise Operators \n### Bitwise AND\n### Bitwise OR\n### Bitwise XOR\n### Bitwise Not"
+    },
+    {
+     "t": "code",
+     "src": "#example \na=5\nb=3 \nprint (\"Bitwise AND:\", a & b)",
+     "out": [
+      {
+       "s": "out",
+       "text": "Bitwise AND: 1\n"
+      }
+     ]
+    },
+    {
+     "t": "code",
+     "src": "# task\na=8\nb=4 \nprint (\"Bitwise AND:\", a & b)",
      "out": []
     },
     {
      "t": "code",
-     "src": "# pip install google  \ndir(google)",
+     "src": "#example \na=5\nb=3 \nprint (\"Bitwise OR:\", a | b)",
      "out": [
       {
        "s": "out",
-       "text": "['__doc__',\n '__file__',\n '__loader__',\n '__name__',\n '__package__',\n '__path__',\n '__spec__',\n 'auth',\n 'genai',\n 'oauth2']"
+       "text": "Bitwise OR: 7\n"
       }
      ]
     },
     {
      "t": "code",
-     "src": "import google\ngoogle.genai\n\nfrom google import genai",
-     "out": []
-    },
-    {
-     "t": "code",
-     "src": "dir(genai)",
+     "src": "#example \na=5\nb=3 \nprint (\"Bitwise XOR:\", a ^ b)",
      "out": [
       {
        "s": "out",
-       "text": "['Client',\n '__all__',\n '__builtins__',\n '__cached__',\n '__doc__',\n '__file__',\n '__loader__',\n '__name__',\n '__package__',\n '__path__',\n '__spec__',\n '__version__',\n '_adapters',\n '_api_client',\n '_api_module',\n '_base_transformers',\n '_base_url',\n '_common',\n '_extra_utils',\n '_gaos',\n '_live_converters',\n '_mcp_utils',\n '_operations_converters',\n '_replay_api_client',\n '_tokens_converters',\n '_transformers',\n 'batches',\n 'caches',\n 'chats',\n 'client',\n 'documents',\n 'errors',\n 'file_search_stores',\n 'files',\n 'interactions',\n 'live',\n 'live_music',\n 'models',\n 'operations',\n 'pagers',\n 'tokens',\n 'tunings',\n 'types',\n 'version']"
+       "text": "Bitwise XOR: 6\n"
       }
      ]
     },
     {
      "t": "code",
-     "src": "genai.Client",
+     "src": "#example \n#Bitwsie not\na=6\nprint (\"Bitwise NOT:\", ~a)\n#~a = -(a+1)",
      "out": [
       {
        "s": "out",
-       "text": "google.genai.client.Client"
+       "text": "Bitwise NOT: -7\n"
+      }
+     ]
+    },
+    {
+     "t": "md",
+     "text": "# Day-3\n# Data Types in python \n### int - integer \n### float\n### complext\n### bool\n### str\n### list\n### tuple\n### set\n### dict\n### range"
+    },
+    {
+     "t": "code",
+     "src": "# Integer (int) Represnt whole number \nage = 25\ncount =200\ntemp = -10\nprint(type(temp))",
+     "out": [
+      {
+       "s": "out",
+       "text": "<class 'int'>\n"
       }
      ]
     },
     {
      "t": "code",
-     "src": "from google import genai\ndir(genai)\nhelp(genai.Client)",
+     "src": "# Float (float)\nsalary = 10.0\nprint(type(salary))",
      "out": [
       {
        "s": "out",
-       "text": "Help on class Client in module google.genai.client:\n\nclass Client(builtins.object)\n |  Client(\n |      *,\n |      enterprise: Optional[bool] = None,\n |      vertexai: Optional[bool] = None,\n |      api_key: Optional[str] = None,\n |      credentials: Optional[google.auth.credentials.Credentials] = None,\n |      project: Optional[str] = None,\n |      location: Optional[str] = None,\n |      debug_config: Optional[google.genai.client.DebugConfig] = None,\n |      http_options: Union[google.genai.types.HttpOptions, google.genai.types.HttpOptionsDict, NoneType] = None\n |  )\n |\n |  Client for making synchronous requests.\n |\n |  Use this client to make a request to the Gemini Developer API or Gemini\n |  Enterprise Agent Platform (previously Vertex AI API) and then wait for the\n |  response.\n |\n |  To initialize the client, provide the required arguments either directly\n |  or by using environment variables. Gemini API users and Vertex AI users in\n |  `api_key=\"your-api-key\"` or by defining `GOOGLE_API_KEY=\"your-api-key\"` as an\n |  environment variable\n |\n |  Gemini Enterprise Agent Platform API users can provide inputs argument as\n |  `enterprise=True,\n |  project=\"your-project-id\", location=\"us-central1\"` or by defining\n |  `GOOGLE_GENAI_USE_ENTERPRISE=true`, `GOOGLE_CLOUD_PROJECT` and\n |  `GOOGLE_CLOUD_LOCATION` environment variables.\n |\n |  Attributes:\n |    api_key: The `API key <https://ai.google.dev/gemini-api/docs/api-key>`_ to\n |      use for authentication. Applies to the Gemini Developer API only.\n |    enterprise (bool): Indicates whether the client should use the Gemini\n |      Enterprise Agent Platform endpoints (previously Vertex AI API).\n |      Defaults to False (uses Gemini Developer API endpoints). When\n |      `enterprise` and `vertexai` are both set, and they have conflicting\n |      values, a `ValueError` will be raised.\n |    vertexai (bool): Legacy flag for `enterprise`.\n |    credentials: The credentials to use for authentication when calling the\n |      Gemini Enterprise Agent Platform APIs. Credentials can be obtained from\n |      environment variables and default credentials. For more information, see\n |      `Set up Application Default Credentials\n |      <https://cloud.google.com/docs/authentication/provide-credentials-adc>`_.\n |      Applies to the Vertex AI API only.\n |    project: The `Google Cloud project ID\n |      <https://cloud.google.com/vertex-ai/docs/start/cloud-environment>`_ to use\n |      for quota. Can be obtained from environment variables (for example,\n |      ``GOOGLE_CLOUD_PROJECT``). Applies to the Vertex AI API only.\n |      Find your `Google Cloud project ID\n |      <https://cloud.google.com/resource-manager/docs/creating-managing-projects#identifying_projects>`_.\n |    location: The `location\n |      <https://cloud.google.com/vertex-ai/generative-ai/docs/learn/locations>`_\n |      to send API requests to (for example, ``us-central1``). Can be obtained\n |      from environment variables. Applies to the Vertex AI API only.\n |    debug_config: Config settings that control network behavior of the client.\n |      This is typically used when running test code.\n |    http_options: Http options to use for the client. These options will be\n |      applied to all requests made by the client. Example usage: `client =\n |      genai.Client(http_options=types.HttpOptions(api_version='v1'))`.\n |\n |  Usage for the Gemini Developer API:\n |\n |  .. code-block:: python\n |\n |    from google import genai\n |\n |    client = genai.Client(api_key='my-api-key')\n |\n |  Usage for the Gemini Enterprise Agent Platform API:\n |\n |  .. code-block:: python\n |\n |    from google import genai\n |\n |    client = genai.Client(\n |        enterprise=True, project='my-project-id', location='us-central1'\n |    )\n |\n |  Methods defined here:\n |\n |  __del__(self) -> None\n |\n |  __enter__(self) -> 'Client'\n |\n |  __exit__(self, *args: Any, **kwargs: Any) -> None\n |\n |  __init__(\n |      self,\n |      *,\n |      enterprise: Optional[bool] = None,\n |      vertexai: Optional[bool] = None,\n |      api_key: Optional[str] = None,\n |      credentials: Optional[google.auth.credentials.Credentials] = None,\n |      project: Optional[str] = None,\n |      location: Optional[str] = None,\n |      debug_config: Optional[google.genai.client.DebugConfig] = None,\n |      http_options: Union[google.genai.types.HttpOptions, google.genai.types.HttpOptionsDict, NoneType] = None\n |  )\n |      Initializes the client.\n |\n |      Args:\n |         enterprise (bool): Indicates whether the client should use the Gemini\n |           Enterprise Agent Platform endpoints (previously Vertex AI API).\n |           Defaults to False (uses Gemini Developer API endpoints). When\n |           `enterprise` and `vertexai` are both set, and they have conflicting\n |           values, a `ValueError` will be raised.\n |         vertexai (bool): Legacy flag for `enterprise`.\n |         api_key (str): The `API key\n |           <https://ai.google.dev/gemini-api/docs/api-key>`_ to use for\n |           authentication. Applies to the Gemini Developer API only.\n |         credentials (google.auth.credentials.Credentials): The credentials to use\n |           for authentication when calling the Vertex AI APIs. Credentials can be\n |           obtained from environment variables and default credentials. For more\n |           information, see `Set up Application Default Credentials\n |           <https://cloud.google.com/docs/authentication/provide-credentials-adc>`_.\n |           Applies to the Vertex AI API only.\n |         project (str): The `Google Cloud project ID\n |           <https://cloud.google.com/vertex-ai/docs/start/cloud-environment>`_ to\n |           use for quota. Can be obtained from environment variables (for example,\n |           ``GOOGLE_CLOUD_PROJECT``). Applies to the Vertex AI API only.\n |         location (str): The `location\n |           <https://cloud.google.com/vertex-ai/generative-ai/docs/learn/locations>`_\n |           to send API requests to (for example, ``us-central1``). Can be obtained\n |           from environment variables. Applies to the Vertex AI API only.\n |         debug_config (DebugConfig): Config settings that control network behavior\n |           of the client. This is typically used when running test code.\n |         http_options (Union[HttpOptions, HttpOptionsDict]): Http options to use\n |           for the client.\n |\n |  close(self) -> None\n |      Closes the synchronous client explicitly.\n |\n |      However, it doesn't close the async client, which can be closed using the\n |      Client.aio.aclose() method or using the async context manager.\n |\n |      Usage:\n |      .. code-block:: python\n |\n |        from google.genai import Client\n |\n |        client = Client(\n |            vertexai=True, project='my-project-id', location='us-central1'\n |        )\n |        response_1 = client.models.generate_content(\n |            model='gemini-2.0-flash',\n |            contents='Hello World',\n |        )\n |        response_2 = client.models.generate_content(\n |            model='gemini-2.0-flash',\n |            contents='Hello World',\n |        )\n |        # Close the client to release resources.\n |        client.close()\n |\n |  ----------------------------------------------------------------------\n |  Readonly properties defined here:\n |\n |  agents\n |\n |  aio\n |\n |  auth_tokens\n |\n |  batches\n |\n |  caches\n |\n |  chats\n |\n |  environments\n |\n |  file_search_stores\n |\n |  files\n |\n |  interactions\n |\n |  models\n |\n |  operations\n |\n |  triggers\n |\n |  tunings\n |\n |  vertexai\n |      Returns whether the client is using the Vertex AI API.\n |\n |  webhooks\n |\n |  ----------------------------------------------------------------------\n |  Data descriptors defined here:\n |\n |  __dict__\n |      dictionary for instance variables\n |\n |  __weakref__\n |      list of weak references to the object\n\n"
+       "text": "<class 'float'>\n"
       }
      ]
     },
     {
      "t": "code",
-     "src": "from google import genai\nclient=genai.Client(api_key=\"AIzaSyC6cTZ6veZb_rxGpj6qruYoWO65-LVbY64\")",
-     "out": []
-    },
-    {
-     "t": "code",
-     "src": "dir(client)",
+     "src": "# Complex (complex)      \nnumber = 2+3j  # here 3j is imaginery component\nprint (type(number))",
      "out": [
       {
        "s": "out",
-       "text": "['__class__',\n '__del__',\n '__delattr__',\n '__dict__',\n '__dir__',\n '__doc__',\n '__enter__',\n '__eq__',\n '__exit__',\n '__firstlineno__',\n '__format__',\n '__ge__',\n '__getattribute__',\n '__getstate__',\n '__gt__',\n '__hash__',\n '__init__',\n '__init_subclass__',\n '__le__',\n '__lt__',\n '__module__',\n '__ne__',\n '__new__',\n '__reduce__',\n '__reduce_ex__',\n '__repr__',\n '__setattr__',\n '__sizeof__',\n '__static_attributes__',\n '__str__',\n '__subclasshook__',\n '__weakref__',\n '_agents',\n '_aio',\n '_api_client',\n '_batches',\n '_caches',\n '_debug_config',\n '_environments',\n '_file_search_stores',\n '_files',\n '_get_api_client',\n '_interactions',\n '_models',\n '_nextgen_client',\n '_nextgen_client_instance',\n '_operations',\n '_tokens',\n '_triggers',\n '_tunings',\n '_webhooks',\n 'agents',\n 'aio',\n 'auth_tokens',\n 'batches',\n 'caches',\n 'chats',\n 'close',\n 'environments',\n 'file_search_stores',\n 'files',\n 'interactions',\n 'models',\n 'operations',\n 'triggers',\n 'tunings',\n 'vertexai',\n 'webhooks']"
+       "text": "<class 'complex'>\n"
       }
      ]
     },
     {
      "t": "code",
-     "src": "dir(client.interactions)",
+     "src": "# Boolean (bool)\nis_active = True\nis_completes = False \nprint(type(is_active))",
      "out": [
       {
        "s": "out",
-       "text": "['__annotations__',\n '__class__',\n '__delattr__',\n '__dict__',\n '__dir__',\n '__doc__',\n '__eq__',\n '__firstlineno__',\n '__format__',\n '__ge__',\n '__getattribute__',\n '__getstate__',\n '__gt__',\n '__hash__',\n '__init__',\n '__init_subclass__',\n '__le__',\n '__lt__',\n '__module__',\n '__ne__',\n '__new__',\n '__reduce__',\n '__reduce_ex__',\n '__repr__',\n '__setattr__',\n '__sizeof__',\n '__static_attributes__',\n '__str__',\n '__subclasshook__',\n '__weakref__',\n '_build_request',\n '_build_request_with_client',\n '_coerce_timeout_ms',\n '_get_url',\n 'cancel',\n 'create',\n 'delete',\n 'do_request',\n 'get',\n 'parent_ref',\n 'sdk_configuration',\n 'with_raw_response',\n 'with_streaming_response']"
+       "text": "<class 'bool'>\n"
       }
      ]
     },
     {
      "t": "code",
-     "src": "google\n    genai\n        Client\n            interactions\n                create",
-     "out": []
-    },
-    {
-     "t": "code",
-     "src": "client.interactions.create",
+     "src": "# string (str)\nname = \"veera\"\nprint(type(name))",
      "out": [
       {
        "s": "out",
-       "text": "<bound method GeminiNextGenInteractions.create of <google.genai._gaos.google_genai.GeminiNextGenInteractions object at 0x0000028971799A90>>"
+       "text": "<class 'str'>\n"
       }
      ]
     },
     {
      "t": "code",
-     "src": "help(client.interactions.create)",
+     "src": "#list (list)\nnumber = [10, 20, 30]\nprint(type(number))",
      "out": [
       {
        "s": "out",
-       "text": "Help on method create in module google.genai._gaos.google_genai:\n\ncreate(\n    *,\n    request: 'Any' = None,\n    api_version: 'Optional[str]' = None,\n    extra_headers: 'Optional[Mapping[str, str]]' = None,\n    extra_query: 'Optional[Mapping[str, Any]]' = None,\n    extra_body: 'Optional[Mapping[str, Any]]' = None,\n    timeout: 'Optional[Union[float, httpx.Timeout]]' = None,\n    **body: 'Any'\n) -> 'Union[interactions.Interaction, eventstreaming.Stream[interactions.InteractionSSEEvent]]' method of google.genai._gaos.google_genai.GeminiNextGenInteractions instance\n    Creating an interaction\n\n    Creates a new interaction.\n\n    :param api_version: Which version of the API to use.\n    :param model: The model that will complete your prompt.\\n\\nSee [models](https://ai.google.dev/gemini-api/docs/models) for additional details.\n    :param stream: Input only. Whether the interaction will be streamed.\n    :param store: Input only. Whether to store the response and request for later retrieval.\n    :param background: Input only. Whether to run the model interaction in the background.\n    :param system_instruction: System instruction for the interaction.\n    :param tools: A list of tool declarations the model may call during interaction.\n    :param response_modalities: The requested modalities of the response (TEXT, IMAGE, AUDIO).\n    :param response_mime_type: The mime type of the response. This is required if response_format is set.\n    :param previous_interaction_id: The ID of the previous interaction, if any.\n    :param service_tier:\n    :param webhook_config: Message for configuring webhook events for a request.\n    :param response_format: Enforces that the generated response is a JSON object that complies with the JSON schema specified in this field.\n    :param environment: The environment configuration for the interaction. Can be an object specifying remote environment sources or a string referencing an existing environment ID.\n    :param generation_config: Configuration parameters for model interactions.\n    :param safety_settings: Safety settings for the interaction.\n    :param labels: The labels with user-defined metadata for the request.\n    :param input: The input for the interaction.\n    :param agent: The agent to interact with.\n    :param agent_config: Configuration parameters for the agent interaction.\n    :param extra_headers: Additional headers to set or replace on requests.\n    :param extra_query: Additional query parameters to append to requests.\n    :param extra_body: Additional JSON object fields to merge into request bodies.\n    :param timeout: Override the default request timeout configuration for this method in seconds\n\n"
-      }
-     ]
-    },
-    {
-     "t": "code",
-     "src": "answer=client.interactions.create(model=\"gemini-2.5-flash\",\n                           input=\"what is multicloud devops\")",
-     "out": []
-    },
-    {
-     "t": "code",
-     "src": "dir(answer)",
-     "out": [
-      {
-       "s": "out",
-       "text": "['__abstractmethods__',\n '__annotations__',\n '__class__',\n '__class_getitem__',\n '__class_vars__',\n '__copy__',\n '__deepcopy__',\n '__delattr__',\n '__dict__',\n '__dir__',\n '__doc__',\n '__eq__',\n '__fields__',\n '__fields_set__',\n '__firstlineno__',\n '__format__',\n '__ge__',\n '__get_pydantic_core_schema__',\n '__get_pydantic_json_schema__',\n '__getattr__',\n '__getattribute__',\n '__getstate__',\n '__gt__',\n '__hash__',\n '__init__',\n '__init_subclass__',\n '__iter__',\n '__le__',\n '__lt__',\n '__module__',\n '__ne__',\n '__new__',\n '__pretty__',\n '__private_attributes__',\n '__pydantic_complete__',\n '__pydantic_computed_fields__',\n '__pydantic_core_schema__',\n '__pydantic_custom_init__',\n '__pydantic_decorators__',\n '__pydantic_extra__',\n '__pydantic_extra_info__',\n '__pydantic_fields__',\n '__pydantic_fields_set__',\n '__pydantic_generic_metadata__',\n '__pydantic_init_subclass__',\n '__pydantic_on_complete__',\n '__pydantic_parent_namespace__',\n '__pydantic_post_init__',\n '__pydantic_private__',\n '__pydantic_root_model__',\n '__pydantic_serializer__',\n '__pydantic_setattr_handlers__',\n '__pydantic_validator__',\n '__reduce__',\n '__reduce_ex__',\n '__replace__',\n '__repr__',\n '__repr_args__',\n '__repr_name__',\n '__repr_recursion__',\n '__repr_str__',\n '__rich_repr__',\n '__setattr__',\n '__setstate__',\n '__signature__',\n '__sizeof__',\n '__slots__',\n '__static_attributes__',\n '__str__',\n '__subclasshook__',\n '__weakref__',\n '_abc_impl',\n '_calculate_keys',\n '_coerce_outputs_to_steps',\n '_copy_and_set_values',\n '_get_value',\n '_iter',\n '_maybe_coerce_outputs',\n '_populate_output_helpers',\n '_serialize_model',\n '_setattr_handler',\n 'agent',\n 'agent_config',\n 'construct',\n 'copy',\n 'created',\n 'dict',\n 'environment',\n 'environment_id',\n 'errors',\n 'from_orm',\n 'generation_config',\n 'id',\n 'input',\n 'json',\n 'labels',\n 'model',\n 'model_computed_fields',\n 'model_config',\n 'model_construct',\n 'model_copy',\n 'model_dump',\n 'model_dump_json',\n 'model_extra',\n 'model_fields',\n 'model_fields_set',\n 'model_json_schema',\n 'model_parametrized_name',\n 'model_post_init',\n 'model_rebuild',\n 'model_validate',\n 'model_validate_json',\n 'model_validate_strings',\n 'output_audio',\n 'output_image',\n 'output_text',\n 'output_video',\n 'parse_file',\n 'parse_obj',\n 'parse_raw',\n 'previous_interaction_id',\n 'response_format',\n 'response_mime_type',\n 'response_modalities',\n 'safety_settings',\n 'schema',\n 'schema_json',\n 'service_tier',\n 'status',\n 'steps',\n 'system_instruction',\n 'to_dict',\n 'to_json',\n 'tools',\n 'update_forward_refs',\n 'updated',\n 'usage',\n 'validate',\n 'webhook_config']"
-      }
-     ]
-    },
-    {
-     "t": "code",
-     "src": "print(answer.output_text)",
-     "out": [
-      {
-       "s": "out",
-       "text": "**Multicloud DevOps** refers to the application of DevOps principles and practices in an environment that leverages services from **multiple public cloud providers** (e.g., AWS, Azure, Google Cloud Platform, Oracle Cloud, etc.) simultaneously.\n\nIt's essentially about extending the core tenets of DevOps – collaboration, automation, continuous integration, continuous delivery, monitoring, and feedback – across a distributed infrastructure spanning different cloud ecosystems.\n\nLet's break it down:\n\n1.  **DevOps:** A cultural and professional movement that aims to unify software development (Dev) and software operation (Ops). The main goals are to shorten the systems development life cycle and provide continuous delivery with high software quality. Key practices include CI/CD, Infrastructure as Code (IaC), monitoring, and automation.\n\n2.  **Multicloud:** The strategy of using two or more public cloud services from different providers. This is distinct from \"hybrid cloud,\" which typically involves a mix of public cloud and on-premises infrastructure. Organizations adopt multicloud for reasons like:\n    *   Avoiding vendor lock-in.\n    *   Leveraging best-of-breed services from different providers.\n    *   Meeting data residency or compliance requirements.\n    *   Enhanced disaster recovery and resilience.\n    *   Cost optimization by choosing the most economical service for specific workloads.\n    *   Geographic reach and lower latency for global users.\n\n### What Multicloud DevOps Entails\n\nWhen you combine these, Multicloud DevOps focuses on **streamlining the entire software delivery pipeline across these diverse cloud environments.** It means:\n\n*   **Consistent Deployment:** Ensuring that applications and infrastructure can be deployed reliably and consistently, regardless of which public cloud they are targeting.\n*   **Centralized Automation:** Building CI/CD pipelines and automation scripts that can orchestrate deployments, testing, and operations across different cloud providers with their unique APIs and services.\n*   **Unified Monitoring & Logging:** Aggregating operational data (logs, metrics, traces) from applications and infrastructure distributed across multiple clouds into a single pane of glass for better observability.\n*   **Cross-Cloud Security & Compliance:** Implementing consistent security policies, identity and access management (IAM), and compliance frameworks that span all chosen cloud providers.\n*   **Cloud Agnostic Tooling:** Leveraging tools and technologies (like Kubernetes for container orchestration, Terraform/Pulumi for IaC, service meshes, etc.) that abstract away cloud-specific details where possible, allowing teams to manage resources more uniformly.\n*   **Collaboration:** Fostering collaboration not just between Dev and Ops, but also among teams managing different cloud platforms, security teams, and compliance officers.\n\n### Key Challenges of Multicloud DevOps\n\n*   **Complexity:** Managing disparate APIs, services, and tooling across different cloud providers adds significant complexity.\n*   **Consistency:** Ensuring uniform environments, security policies, and deployment practices across distinct cloud platforms can be difficult.\n*   **Networking:** Connecting workloads and services across different cloud networks securely and efficiently.\n*   **Data Management:** Managing data replication, consistency, and migration across clouds.\n*   **Skill Gaps:** Teams need expertise in multiple cloud platforms and the tools to manage them.\n*   **Cost Management:** Tracking and optimizing spending across multiple cloud bills can be challenging.\n\n### Benefits of Effective Multicloud DevOps\n\n*   **Increased Agility:** Faster delivery of applications and features across varied cloud infrastructures.\n*   **Enhanced Resilience:** Improved disaster recovery strategies by distributing workloads across multiple clouds.\n*   **Reduced Vendor Lock-in:** Greater flexibility to move workloads or leverage services from different providers without significant refactoring.\n*   **Optimized Resource Utilization:** Ability to select the best-fit cloud services for specific workloads, potentially leading to cost savings and performance improvements.\n*   **Standardized Operations:** Despite the underlying complexity, aiming for standardized operational practices and tooling across clouds.\n\nIn essence, Multicloud DevOps is about embracing the diversity and strategic advantages of multiple cloud providers while maintaining the speed, quality, and reliability that DevOps promises for modern software delivery.\n"
+       "text": "<class 'list'>\n"
       }
      ]
     }
