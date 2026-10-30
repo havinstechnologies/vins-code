@@ -258,12 +258,6 @@
     .login-foot { margin-top: 18px; text-align: center; color: var(--muted); font-size: 13px; }
     .login-foot a { color: var(--cream); font-weight: 600; }
 
-    .offline {
-      position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 50;
-      transform: translateX(-50%); display: flex; align-items: center; gap: 8px;
-      padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(255, 176, 0, .4);
-      background: rgba(30, 20, 8, .95); color: var(--amber); font-size: 13px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
-    }
 
     .kbd { font-family: "JetBrains Mono", monospace; font-size: 11px; padding: 1px 6px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px; color: var(--muted); }
 
@@ -430,10 +424,6 @@
     </form>
   </div>
 
-  <div class="offline" id="offline" role="alert" hidden>
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 4.2-2.7M10.7 5.1A15 15 0 0 1 22 8.8M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2.2-1.6M12 20h.01"/></svg>
-    You're offline. Reconnect to sign in.
-  </div>
 
   <div class="reset-modal" id="reset-modal" hidden>
     <form class="reset-dialog" id="reset-form" role="dialog" aria-modal="true" aria-labelledby="reset-title" aria-describedby="reset-description reset-status" novalidate>

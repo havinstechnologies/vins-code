@@ -1,7 +1,7 @@
 // Login page extras. Sign-in itself stays in firebase-auth.js; this file only adds:
 //   - show / hide password, Caps Lock warning, live email check
 //   - remembers the last email on this device (only when "Keep me signed in" is ticked) and greets by time of day
-//   - shakes the card on a failed sign-in, offline banner, Ctrl/Cmd+Enter to submit
+//   - shakes the card on a failed sign-in, Ctrl/Cmd+Enter to submit
 //   - copies the typed email into the reset dialog, typing code window, cursor spotlight
 const $ = (s) => document.querySelector(s);
 const form = $(".login_box");
@@ -102,11 +102,6 @@ form.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); form.requestSubmit(); }
 });
 
-// Offline banner
-const offline = $("#offline");
-addEventListener("online", () => { offline.hidden = true; });
-addEventListener("offline", () => { offline.hidden = false; });
-setTimeout(() => { if (!navigator.onLine) offline.hidden = false; }, 1500);   // re-check once the page has settled
 
 // Copy the typed email into the reset dialog when it opens.
 $("#forgot-password").addEventListener("click", () => {
