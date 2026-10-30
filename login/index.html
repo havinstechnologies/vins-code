@@ -4,401 +4,446 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Modern Login Form | GaltechSchool</title>
-  <link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins&amp;display=swap">
+  <meta name="theme-color" content="#090705">
+  <meta name="description" content="Sign in to Code Init — notes, tasks, tests, games and the leaderboard.">
+  <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/apple-touch-icon.png">
+  <title>Sign in | Code Init</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
 
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-      font-family: "Poppins", sans-serif;
+    :root {
+      --ink: #090705;
+      --ink-2: #120d09;
+      --card: rgba(22, 15, 10, 0.82);
+      --field: rgba(255, 246, 235, 0.04);
+      --field-hover: rgba(255, 246, 235, 0.07);
+      --orange: #ff5c00;
+      --amber: #ffb000;
+      --cream: #fff6eb;
+      --muted: #b9a998;
+      --faint: #7d6f62;
+      --line: rgba(255, 166, 92, 0.16);
+      --line-strong: rgba(255, 166, 92, 0.32);
+      --ok: #4ade80;
+      --bad: #ff8a7a;
+      --cyan: #22d3ee;
+      --radius: 14px;
+      --ease: cubic-bezier(.4, 0, .2, 1);
     }
 
-    :root {
-      --primary-color: #c6c3c3;
-      --second-color: #ffffff;
-      --black-color: #000000;
-    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body { min-height: 100%; }
 
     body {
-      background-color: #111111;
-      background-image: url("https://www.microsoft.com/insidetrack/blog/uploads/prod/2026/09/10900-Hero_image.jpg");
-      background-position: center;
-      background-size: cover;
-      background-repeat: no-repeat;
-      background-attachment: fixed;
-    }
-
-    a {
-      text-decoration: none;
-      color: var(--second-color);
-    }
-
-    a:hover {
-      text-decoration: underline;
-    }
-
-    .wrapper {
-      width: 100%;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      background-color: rgba(0, 0, 0, 0.2);
-    }
-
-    .login_box {
-      position: relative;
-      width: 450px;
-      backdrop-filter: blur(25px);
-      border: 2px solid var(--primary-color);
-      border-radius: 15px;
-      padding: 7.5em 2.5em 4em 2.5em;
-      color: var(--second-color);
-      box-shadow: 0px 0px 10px 2px rgba(0, 0, 0, 0.2);
-    }
-
-    .login-header {
-      position: absolute;
-      top: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background-color: var(--primary-color);
-      width: 140px;
-      height: 70px;
-      border-radius: 0 0 20px 20px;
-    }
-
-    .login-header span {
-      font-size: 30px;
-      color: var(--black-color);
-    }
-
-    .login-header::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: -30px;
-      width: 30px;
-      height: 30px;
-      border-top-right-radius: 50%;
-      background: transparent;
-      box-shadow: 15px 0 0 0 var(--primary-color);
-    }
-
-    .login-header::after {
-      content: "";
-      position: absolute;
-      top: 0;
-      right: -30px;
-      width: 30px;
-      height: 30px;
-      border-top-left-radius: 50%;
-      background: transparent;
-      box-shadow: -15px 0 0 0 var(--primary-color);
-    }
-
-    .input_box {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      margin: 5px 0 10px 0;
-    }
-
-    .input-field {
-      width: 100%;
-      height: 55px;
-      font-size: 16px;
-      background: transparent;
-      color: var(--second-color);
-      padding-inline: 20px 50px;
-      border: 2px solid var(--primary-color);
-      border-radius: 30px;
-      outline: none;
-    }
-
-    #user {
-      margin-bottom: 10px;
-    }
-
-    .input-field:focus ~ .label,
-    .input-field:valid .label {
-      position: absolute;
-      top: -10px;
-      left: 20px;
-      font-size: 14px;
-      background-color: var(--primary-color);
-      border-radius: 30px;
-      color: var(--black-color);
-      padding: 0 10px;
-    }
-
-    .icon {
-      position: absolute;
-      top: 18px;
-      right: 25px;
-      font-size: 20px;
-    }
-
-    .remember-forgot {
-      display: flex;
-      justify-content: space-between;
+      color: var(--cream);
+      background: var(--ink);
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       font-size: 15px;
+      line-height: 1.5;
+      overflow-x: hidden;
     }
 
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; }
+
+    /* ---------- Background: grid, glow orbs, grain ---------- */
+    .bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    .bg-grid {
+      position: absolute; inset: -1px;
+      background-image:
+        linear-gradient(rgba(255, 166, 92, .055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 166, 92, .055) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 30%, transparent 75%);
+    }
+    .orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: .55; animation: drift 18s ease-in-out infinite alternate; }
+    .orb-1 { width: 520px; height: 520px; top: -160px; left: -120px; background: radial-gradient(circle, rgba(255, 92, 0, .55), transparent 65%); }
+    .orb-2 { width: 460px; height: 460px; bottom: -180px; right: -100px; background: radial-gradient(circle, rgba(255, 176, 0, .35), transparent 65%); animation-delay: -6s; }
+    .orb-3 { width: 300px; height: 300px; top: 40%; left: 45%; background: radial-gradient(circle, rgba(34, 211, 238, .14), transparent 65%); animation-delay: -12s; }
+    @keyframes drift { to { transform: translate(60px, 40px) scale(1.08); } }
+    #spot {
+      position: absolute; width: 520px; height: 520px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 120, 30, .09), transparent 60%);
+      transform: translate(-50%, -50%); left: 50%; top: 50%;
+      transition: opacity .4s var(--ease);
+    }
+
+    /* ---------- Layout ---------- */
+    .wrapper {
+      position: relative; z-index: 1;
+      min-height: 100vh; min-height: 100dvh;
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      max-width: 1240px; margin: 0 auto;
+      padding: 32px clamp(16px, 4vw, 48px);
+      gap: clamp(24px, 5vw, 72px);
+      align-items: center;
+    }
+
+    /* ---------- Brand side ---------- */
+    .brand { display: flex; flex-direction: column; gap: 28px; animation: rise .7s var(--ease) both; }
+    .brand-top { display: flex; align-items: center; gap: 12px; }
+    .brand-top img { width: 44px; height: 44px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line-strong), 0 8px 30px rgba(255, 92, 0, .3); }
+    .brand-top strong { font-size: 18px; letter-spacing: -.01em; }
+    .brand-top small { display: block; color: var(--muted); font-size: 12px; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px; width: fit-content;
+      padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px;
+      color: var(--amber); background: rgba(255, 176, 0, .06);
+      font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+    }
+    .eyebrow .live { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 rgba(74, 222, 128, .6); animation: ping 2s infinite; }
+    @keyframes ping { 70% { box-shadow: 0 0 0 8px rgba(74, 222, 128, 0); } 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); } }
+    .brand h1 { font-size: clamp(34px, 4.2vw, 52px); line-height: 1.05; letter-spacing: -.035em; font-weight: 800; }
+    .brand h1 em {
+      font-style: normal;
+      background: linear-gradient(100deg, var(--orange), var(--amber) 60%, #ffd27a);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .brand-lead { color: var(--muted); max-width: 46ch; font-size: 16px; }
+
+    .features { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 520px; }
+    .features li {
+      display: flex; gap: 10px; align-items: flex-start;
+      padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px;
+      background: rgba(255, 246, 235, .025);
+      font-size: 13px; color: var(--muted);
+      transition: border-color .25s var(--ease), background .25s var(--ease), transform .25s var(--ease);
+    }
+    .features li:hover { border-color: var(--line-strong); background: rgba(255, 246, 235, .05); transform: translateY(-2px); }
+    .features b { display: block; color: var(--cream); font-weight: 600; font-size: 13.5px; }
+    .features svg { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--orange); }
+
+    /* Mini code window with typing animation */
+    .code {
+      max-width: 520px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+      background: rgba(10, 7, 5, .7); box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .8);
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px;
+    }
+    .code-bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--line); color: var(--faint); font-size: 12px; }
+    .code-bar i { width: 10px; height: 10px; border-radius: 50%; background: #3a2c22; }
+    .code-bar i:nth-child(1) { background: #ff5f57; } .code-bar i:nth-child(2) { background: #febc2e; } .code-bar i:nth-child(3) { background: #28c840; }
+    .code-bar span { margin-left: 8px; }
+    .code pre { padding: 14px 16px 16px; min-height: 118px; white-space: pre-wrap; color: #e9dccd; line-height: 1.65; }
+    .code .k { color: #ff9a5a; } .code .s { color: #a5e3a1; } .code .f { color: #7dd3fc; } .code .c { color: var(--faint); }
+    .caret { display: inline-block; width: 8px; height: 1.1em; vertical-align: -2px; background: var(--orange); animation: blink 1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* ---------- Login card ---------- */
+    .login_box {
+      position: relative; width: 100%; max-width: 440px; justify-self: center;
+      padding: 36px clamp(22px, 4vw, 38px) 30px;
+      border: 1px solid var(--line); border-radius: 22px;
+      background: var(--card);
+      backdrop-filter: blur(22px) saturate(1.2); -webkit-backdrop-filter: blur(22px) saturate(1.2);
+      box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .85), 0 0 0 1px rgba(255, 255, 255, .02) inset;
+      animation: rise .7s .08s var(--ease) both;
+    }
+    /* gradient hairline on top */
+    .login_box::before {
+      content: ""; position: absolute; left: 24px; right: 24px; top: -1px; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--orange), var(--amber), transparent);
+    }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+    .login_box.shake { animation: shake .45s var(--ease); }
+    @keyframes shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+
+    .login-header { margin-bottom: 26px; }
+    .login-header .badge {
+      display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 18px;
+      border-radius: 14px; border: 1px solid var(--line-strong);
+      background: linear-gradient(145deg, rgba(255, 92, 0, .22), rgba(255, 176, 0, .06));
+      color: var(--amber);
+    }
+    .login-header h2 { font-size: 26px; letter-spacing: -.025em; font-weight: 700; }
+    .login-header p { margin-top: 4px; color: var(--muted); font-size: 14px; }
+
+    .field { margin-bottom: 16px; }
+    .field-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; }
+    .label { font-size: 13px; font-weight: 600; color: #e8dccf; }
+
+    .input_box { position: relative; display: flex; align-items: center; }
+    .input_box .icon {
+      position: absolute; left: 15px; width: 18px; height: 18px; color: var(--faint);
+      pointer-events: none; transition: color .2s var(--ease);
+    }
+    .input-field {
+      width: 100%; height: 50px;
+      padding: 0 46px 0 44px;
+      font: inherit; font-size: 15px; color: var(--cream);
+      background: var(--field);
+      border: 1px solid var(--line); border-radius: var(--radius);
+      outline: none;
+      transition: border-color .2s var(--ease), background .2s var(--ease), box-shadow .2s var(--ease);
+    }
+    .input-field::placeholder { color: var(--faint); }
+    .input-field:hover { background: var(--field-hover); }
+    .input-field:focus { border-color: rgba(255, 120, 30, .7); background: rgba(255, 246, 235, .06); box-shadow: 0 0 0 4px rgba(255, 92, 0, .14); }
+    .input_box:focus-within .icon { color: var(--orange); }
+    .input-field:-webkit-autofill { -webkit-text-fill-color: var(--cream); box-shadow: 0 0 0 100px #1d140d inset; caret-color: var(--cream); }
+    .field[data-valid="false"] .input-field { border-color: rgba(255, 138, 122, .7); }
+    .field[data-valid="false"] .input-field:focus { box-shadow: 0 0 0 4px rgba(255, 138, 122, .14); }
+
+    .check-mark { position: absolute; right: 15px; width: 18px; height: 18px; color: var(--ok); opacity: 0; transform: scale(.6); transition: .2s var(--ease); pointer-events: none; }
+    .field[data-valid="true"] .check-mark { opacity: 1; transform: none; }
+
+    .toggle-pass {
+      position: absolute; right: 6px; display: grid; place-items: center;
+      width: 38px; height: 38px; border: 0; border-radius: 10px; background: transparent; color: var(--faint); cursor: pointer;
+    }
+    .toggle-pass:hover { color: var(--cream); background: rgba(255, 246, 235, .06); }
+    .toggle-pass svg { width: 18px; height: 18px; }
+    .toggle-pass .eye-off { display: none; }
+    .toggle-pass[aria-pressed="true"] .eye { display: none; }
+    .toggle-pass[aria-pressed="true"] .eye-off { display: block; }
+
+    .hint { display: flex; align-items: center; gap: 6px; min-height: 0; margin-top: 6px; font-size: 12.5px; color: var(--bad); }
+    .hint:empty { display: none; }
+    .hint.warn { color: var(--amber); }
+    .hint svg { width: 14px; height: 14px; flex: none; }
+
+    .remember-forgot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 4px 0 22px; font-size: 13.5px; }
+    .remember-me { display: flex; align-items: center; gap: 9px; color: var(--muted); cursor: pointer; }
+    .remember-me input {
+      appearance: none; -webkit-appearance: none; width: 18px; height: 18px; flex: none; margin: 0;
+      border: 1px solid var(--line-strong); border-radius: 5px; background: var(--field); cursor: pointer;
+      display: grid; place-items: center; transition: .2s var(--ease);
+    }
+    .remember-me input::after { content: ""; width: 9px; height: 5px; border: 2px solid var(--ink); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px) scale(0); transition: transform .15s var(--ease); }
+    .remember-me input:checked { background: linear-gradient(135deg, var(--orange), var(--amber)); border-color: transparent; }
+    .remember-me input:checked::after { transform: rotate(-45deg) translate(1px, -1px) scale(1); }
+    .remember-me label { cursor: pointer; }
+    .forgot a { color: var(--amber); font-weight: 500; }
+
+    .submit-wrap { position: relative; isolation: isolate; }
+    .submit-wrap .input-submit { position: relative; z-index: 0; }
     .input-submit {
-      width: 100%;
-      height: 50px;
-      background: #ececec;
-      font-size: 16px;
-      font-weight: 500;
-      border: none;
-      border-radius: 30px;
+      width: 100%; height: 52px;
+      border: 0; border-radius: var(--radius);
+      font: inherit; font-size: 15.5px; font-weight: 700; letter-spacing: .01em;
+      color: #1a0d03;
+      background: linear-gradient(100deg, var(--orange), #ff8a1f 55%, var(--amber));
+      background-size: 160% 100%; background-position: 0% 50%;
+      box-shadow: 0 14px 30px -12px rgba(255, 92, 0, .6), 0 0 0 1px rgba(255, 210, 150, .25) inset;
       cursor: pointer;
-      transition: 0.3s;
     }
-
-    .input-submit:hover {
-      background: var(--second-color);
-    }
-
-    .input-submit:disabled {
-      opacity: 0.72;
-      cursor: wait;
-    }
+    .input-submit:hover { background-position: 100% 50%; }
+    .input-submit:disabled { cursor: wait; opacity: 1 !important; color: transparent; }
+    .submit-wrap .spinner { position: absolute; inset: 0; z-index: 1; display: none; align-items: center; justify-content: center; gap: 10px; color: #1a0d03; font-weight: 700; pointer-events: none; }
+    .submit-wrap:has(.input-submit:disabled) .spinner { display: flex; }
+    .spinner i { width: 18px; height: 18px; border: 2.5px solid rgba(26, 13, 3, .25); border-top-color: #1a0d03; border-radius: 50%; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
     .auth-status {
-      margin-top: 10px;
-      font-size: 13px;
-      line-height: 1.45;
-      text-align: center;
+      display: flex; align-items: flex-start; gap: 8px;
+      margin-top: 14px; padding: 10px 12px; border-radius: 10px;
+      font-size: 13px; line-height: 1.45;
+      border: 1px solid var(--line); background: rgba(255, 246, 235, .03); color: var(--muted);
+    }
+    .auth-status:empty { display: none; }
+    .auth-status[data-state="error"] { color: #ffd2cc; border-color: rgba(255, 138, 122, .35); background: rgba(255, 90, 70, .08); }
+    .auth-status[data-state="success"] { color: #c8f7d5; border-color: rgba(74, 222, 128, .35); background: rgba(74, 222, 128, .08); }
+
+    .divider { display: flex; align-items: center; gap: 12px; margin: 22px 0 16px; color: var(--faint); font-size: 12px; }
+    .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+    .trust { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; color: var(--faint); font-size: 12px; }
+    .trust span { display: inline-flex; align-items: center; gap: 6px; }
+    .trust svg { width: 14px; height: 14px; color: var(--ok); }
+
+    .login-foot { margin-top: 18px; text-align: center; color: var(--muted); font-size: 13px; }
+    .login-foot a { color: var(--cream); font-weight: 600; }
+
+    .offline {
+      position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 50;
+      transform: translateX(-50%); display: flex; align-items: center; gap: 8px;
+      padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(255, 176, 0, .4);
+      background: rgba(30, 20, 8, .95); color: var(--amber); font-size: 13px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
     }
 
-    .auth-status:empty {
-      display: none;
-    }
+    .kbd { font-family: "JetBrains Mono", monospace; font-size: 11px; padding: 1px 6px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px; color: var(--muted); }
 
-    .auth-status[data-state="error"] {
-      color: #ffd2cc;
-    }
-
-    .auth-status[data-state="success"] {
-      color: #c8f7d5;
-    }
-
-    body.modal-open {
-      overflow: hidden;
-    }
-
-    .reset-modal[hidden] {
-      display: none;
-    }
-
+    /* ---------- Reset modal (ids/classes used by firebase-auth.js) ---------- */
+    body.modal-open { overflow: hidden; }
+    .reset-modal[hidden] { display: none; }
     .reset-modal {
-      position: fixed;
-      inset: 0;
-      z-index: 100;
-      display: grid;
-      place-items: center;
-      padding: 20px;
-      background: rgba(0, 0, 0, 0.72);
-      backdrop-filter: blur(12px);
+      position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px;
+      background: rgba(5, 3, 2, .72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      animation: fade .2s var(--ease);
     }
-
+    @keyframes fade { from { opacity: 0; } }
     .reset-dialog {
-      position: relative;
-      width: min(100%, 430px);
-      padding: 34px;
-      border: 2px solid var(--primary-color);
-      border-radius: 18px;
-      color: var(--second-color);
-      background: rgba(15, 15, 15, 0.92);
-      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+      position: relative; width: min(100%, 430px); padding: 32px;
+      border: 1px solid var(--line-strong); border-radius: 20px;
+      color: var(--cream); background: #140e09;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+      animation: rise .3s var(--ease);
     }
-
     .reset-close {
-      position: absolute;
-      top: 13px;
-      right: 13px;
-      width: 36px;
-      height: 36px;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 50%;
-      color: var(--second-color);
-      background: transparent;
-      font-size: 24px;
-      line-height: 1;
-      cursor: pointer;
+      position: absolute; top: 14px; right: 14px; width: 34px; height: 34px;
+      display: grid; place-items: center;
+      border: 1px solid var(--line); border-radius: 10px; background: transparent;
+      font-size: 22px; line-height: 1; cursor: pointer;
     }
-
-    .reset-close:hover,
-    .reset-close:focus-visible {
-      color: var(--black-color);
-      background: var(--primary-color);
-      outline: none;
-    }
-
-    .reset-kicker {
-      display: block;
-      margin-bottom: 9px;
-      color: var(--primary-color);
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-    }
-
-    .reset-dialog h2 {
-      margin-bottom: 8px;
-      font-size: 28px;
-    }
-
-    .reset-description {
-      margin-bottom: 24px;
-      color: #c9c9c9;
-      font-size: 14px;
-      line-height: 1.55;
-    }
-
-    .reset-label {
-      display: block;
-      margin-bottom: 8px;
-      font-size: 14px;
-      font-weight: 500;
-    }
-
+    .reset-kicker { display: block; margin-bottom: 8px; color: var(--amber); font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+    .reset-dialog h2 { margin-bottom: 6px; font-size: 24px; letter-spacing: -.02em; }
+    .reset-description { margin-bottom: 22px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+    .reset-label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 600; }
     .reset-input {
-      width: 100%;
-      height: 50px;
-      padding: 0 16px;
-      border: 2px solid var(--primary-color);
-      border-radius: 25px;
-      outline: none;
-      color: var(--second-color);
-      background: rgba(255, 255, 255, 0.06);
+      width: 100%; height: 48px; padding: 0 14px;
+      border: 1px solid var(--line); border-radius: 12px; outline: none;
+      font: inherit; color: var(--cream); background: var(--field);
     }
+    .reset-input:focus { border-color: rgba(255, 120, 30, .7); box-shadow: 0 0 0 4px rgba(255, 92, 0, .14); }
+    .reset-status { min-height: 19px; margin-top: 10px; font-size: 13px; line-height: 1.45; }
+    .reset-status[data-state="error"] { color: #ffd2cc; }
+    .reset-status[data-state="success"] { color: #c8f7d5; }
+    .reset-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+    .reset-button { height: 46px; border: 1px solid var(--line-strong); border-radius: 12px; font-weight: 600; cursor: pointer; }
+    .reset-cancel { color: var(--cream); background: transparent; }
+    .reset-submit { color: #1a0d03; border-color: transparent; background: linear-gradient(100deg, var(--orange), var(--amber)); }
+    .reset-button:disabled { opacity: .65; cursor: wait; }
 
-    .reset-input:focus {
-      box-shadow: 0 0 0 4px rgba(198, 195, 195, 0.16);
+    /* ---------- Responsive ---------- */
+    @media (max-width: 960px) {
+      .wrapper { grid-template-columns: 1fr; padding-block: 28px; }
+      .brand { align-items: center; text-align: center; gap: 18px; }
+      .brand h1 { font-size: clamp(28px, 7vw, 38px); }
+      .features, .code, .brand-lead { display: none; }
     }
-
-    .reset-status {
-      min-height: 19px;
-      margin-top: 10px;
-      font-size: 13px;
-      line-height: 1.45;
+    @media (max-width: 420px) {
+      .remember-forgot { flex-wrap: wrap; }
+      .reset-dialog { padding: 26px 20px; }
+      .reset-actions { grid-template-columns: 1fr; }
     }
-
-    .reset-status[data-state="error"] {
-      color: #ffd2cc;
-    }
-
-    .reset-status[data-state="success"] {
-      color: #c8f7d5;
-    }
-
-    .reset-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 20px;
-    }
-
-    .reset-button {
-      height: 46px;
-      border: 1px solid var(--primary-color);
-      border-radius: 24px;
-      font-weight: 500;
-      cursor: pointer;
-    }
-
-    .reset-cancel {
-      color: var(--second-color);
-      background: transparent;
-    }
-
-    .reset-submit {
-      color: var(--black-color);
-      background: var(--primary-color);
-    }
-
-    .reset-button:hover,
-    .reset-button:focus-visible {
-      filter: brightness(1.1);
-      outline: 2px solid var(--second-color);
-      outline-offset: 2px;
-    }
-
-    .reset-button:disabled {
-      opacity: 0.65;
-      cursor: wait;
-    }
-
-    @media only screen and (max-width: 564px) {
-      .wrapper {
-        padding: 20px;
-      }
-
-      .login_box {
-        padding: 7.5em 1.5em 4em 1.5em;
-      }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
     }
   </style>
   <link rel="stylesheet" href="../assets/ui.css">
 </head>
 
 <body>
+  <div class="bg" aria-hidden="true">
+    <div class="bg-grid"></div>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div id="spot"></div>
+  </div>
+
   <div class="wrapper">
-    <form class="login_box" action="#" method="post">
+    <aside class="brand">
+      <a class="brand-top" href="../">
+        <img src="../assets/code-init-logo.png" alt="" width="44" height="44">
+        <span><strong>Code Init</strong><small>AI Engineering Academy</small></span>
+      </a>
+      <span class="eyebrow"><i class="live"></i>Learner workspace</span>
+      <h1>Welcome back.<br><em>Keep building.</em></h1>
+      <p class="brand-lead">Pick up right where you left off: your notes, tasks, tests and streak are saved to your account and waiting for you.</p>
+
+      <ul class="features">
+        <li>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M8 7h8M8 11h6"/></svg>
+          <span><b>AI-summarised notes</b>Every lesson explained in 7 languages</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span><b>Tasks &amp; tests</b>Practice with instant feedback</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>
+          <span><b>Coding games</b>Learn Python while you play</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>
+          <span><b>Live leaderboard</b>Earn points, climb the ranks</span>
+        </li>
+      </ul>
+
+      <div class="code" aria-hidden="true">
+        <div class="code-bar"><i></i><i></i><i></i><span>welcome.py</span></div>
+        <pre id="typer"></pre>
+      </div>
+    </aside>
+
+    <form class="login_box" action="#" method="post" novalidate>
       <div class="login-header">
-        <span>Login</span>
+        <div class="badge" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <h2 id="greeting">Sign in to your account</h2>
+        <p>Use the email and password from your Code Init enrolment.</p>
       </div>
 
-      <label for="user" class="label">Email</label>
-      <div class="input_box">
-        <input type="email" id="user" name="email" class="input-field" autocomplete="email" inputmode="email" required>
-        <i class="bx bx-user icon" aria-hidden="true"></i>
+      <div class="field" id="email-field">
+        <div class="field-top"><label for="user" class="label">Email address</label></div>
+        <div class="input_box">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+          <input type="email" id="user" name="email" class="input-field" placeholder="you@example.com" autocomplete="username email" inputmode="email" autocapitalize="none" spellcheck="false" aria-describedby="email-hint" required autofocus>
+          <svg class="check-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        </div>
+        <p class="hint" id="email-hint" aria-live="polite"></p>
       </div>
 
-      <label for="pass" class="label">Password</label>
-      <div class="input_box">
-        <input type="password" id="pass" name="password" class="input-field" autocomplete="current-password" required>
-        <i class="bx bx-lock-alt icon" aria-hidden="true"></i>
+      <div class="field" id="pass-field">
+        <div class="field-top">
+          <label for="pass" class="label">Password</label>
+          <span class="forgot"><a href="#" id="forgot-password">Forgot password?</a></span>
+        </div>
+        <div class="input_box">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <input type="password" id="pass" name="password" class="input-field" placeholder="Enter your password" autocomplete="current-password" aria-describedby="pass-hint" required>
+          <button type="button" class="toggle-pass" id="toggle-pass" aria-label="Show password" aria-pressed="false" aria-controls="pass">
+            <svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.2A10 10 0 0 1 12 4c6.4 0 10 8 10 8a17 17 0 0 1-2.2 3.2M6.6 6.6A17 17 0 0 0 2 12s3.6 8 10 8a9.7 9.7 0 0 0 5.4-1.6"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2M2 2l20 20"/></svg>
+          </button>
+        </div>
+        <p class="hint warn" id="pass-hint" aria-live="polite"></p>
       </div>
 
       <div class="remember-forgot">
         <div class="remember-me">
           <input type="checkbox" id="remember" name="remember">
-          <label for="remember">Remember me</label>
-        </div>
-
-        <div class="forgot">
-          <a href="#" id="forgot-password">Forgot password?</a>
+          <label for="remember">Keep me signed in on this device</label>
         </div>
       </div>
 
-      <div class="input_box">
-        <input type="submit" class="input-submit" value="Login">
+      <div class="submit-wrap">
+        <input type="submit" class="input-submit" value="Sign in">
+        <span class="spinner" aria-hidden="true"><i></i>Signing in…</span>
       </div>
 
       <p id="auth-status" class="auth-status" role="status" aria-live="polite"></p>
+
+      <div class="divider">Secure sign-in</div>
+      <div class="trust">
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Encrypted connection</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Auto sign-out after 12 h</span>
+      </div>
+
+      <p class="login-foot">New to Code Init? <a href="../#contact">Talk to us about enrolling</a></p>
     </form>
+  </div>
+
+  <div class="offline" id="offline" role="alert" hidden>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 4.2-2.7M10.7 5.1A15 15 0 0 1 22 8.8M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2.2-1.6M12 20h.01"/></svg>
+    You're offline. Reconnect to sign in.
   </div>
 
   <div class="reset-modal" id="reset-modal" hidden>
     <form class="reset-dialog" id="reset-form" role="dialog" aria-modal="true" aria-labelledby="reset-title" aria-describedby="reset-description reset-status" novalidate>
       <button class="reset-close" type="button" aria-label="Close password reset">&times;</button>
       <span class="reset-kicker">Account recovery</span>
-      <h2 id="reset-title">Reset password</h2>
+      <h2 id="reset-title">Reset your password</h2>
       <p class="reset-description" id="reset-description">Enter your email address. A reset link will be sent only if that email is registered with Code Init.</p>
 
       <label class="reset-label" for="reset-email">Email address</label>
-      <input class="reset-input" type="email" id="reset-email" name="reset-email" autocomplete="email" inputmode="email" required>
+      <input class="reset-input" type="email" id="reset-email" name="reset-email" placeholder="you@example.com" autocomplete="email" inputmode="email" required>
       <p class="reset-status" id="reset-status" role="status" aria-live="polite"></p>
 
       <div class="reset-actions">
@@ -408,8 +453,9 @@
     </form>
   </div>
 
+  <script type="module" src="login-ui.js"></script>
   <script type="module" src="firebase-auth.js"></script>
-<script type="module" src="../shared/session-limit.js"></script>
+  <script type="module" src="../shared/session-limit.js"></script>
 </body>
 
 </html>
