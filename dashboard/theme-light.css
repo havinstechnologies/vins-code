@@ -3861,6 +3861,29 @@ html[data-theme="light"] .gm-card-best {
 html[data-theme="light"] .gm-card-best b {
   color: #1ab267;
 }
+html[data-theme="light"] .gm-soon {
+  border: 1px solid rgba(255,126,26,0.33);
+  background: radial-gradient(circle at 50% 0%, rgba(255,92,0,0.126), transparent 60%), rgba(255,251,246,0.6);
+}
+html[data-theme="light"] .gm-soon-icon {
+  border: 1px solid rgba(255,176,0,0.525);
+  color: #cc8d00;
+  background: linear-gradient(145deg, rgba(255,92,0,0.18), rgba(255,176,0,0.045));
+}
+html[data-theme="light"] .gm-soon-badge {
+  border: 1px solid rgba(255,176,0,0.6);
+  color: #cc8400;
+  background: rgba(255,176,0,0.063);
+}
+html[data-theme="light"] .gm-soon-badge i {
+  background: #ffb000;
+}
+html[data-theme="light"] .gm-soon h2 {
+  color: #32210c;
+}
+html[data-theme="light"] .gm-soon p {
+  color: #484138;
+}
 html[data-theme="light"] .ar-hud {
   color: #635d58;
 }
