@@ -97,7 +97,8 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read: if isOwner(uid);
+      // Any signed-in user can read user profiles (for the users list page).
+      allow read: if request.auth != null;
       allow create, update: if isOwner(uid) && validProfile();
       allow delete: if false;
 
