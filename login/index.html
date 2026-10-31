@@ -206,7 +206,8 @@
     .hint.warn { color: var(--amber); }
     .hint svg { width: 14px; height: 14px; flex: none; }
 
-    .remember-forgot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 4px 0 22px; font-size: 13.5px; }
+    .remember-forgot { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 4px 0 22px; font-size: 13.5px; }
+    .remember-note { padding-left: 27px; color: var(--faint); font-size: 12.5px; }
     .remember-me { display: flex; align-items: center; gap: 9px; color: var(--muted); cursor: pointer; }
     .remember-me input {
       appearance: none; -webkit-appearance: none; width: 18px; height: 18px; flex: none; margin: 0;
@@ -402,9 +403,10 @@
 
       <div class="remember-forgot">
         <div class="remember-me">
-          <input type="checkbox" id="remember" name="remember">
+          <input type="checkbox" id="remember" name="remember" aria-describedby="remember-note">
           <label for="remember">Keep me signed in on this device</label>
         </div>
+        <small class="remember-note" id="remember-note" aria-live="polite"></small>
       </div>
 
       <div class="submit-wrap">

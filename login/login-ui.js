@@ -24,10 +24,19 @@ $("#greeting").textContent = hour < 5 ? "Burning the midnight oil?" : hour < 12 
 // Remembered email
 const last = store.get(LAST);
 if (last && !email.value) {
-  email.value = last;
-  remember.checked = true;
+  email.value = last;   // the box stays unticked: staying signed in is always the learner's own choice
   queueMicrotask(() => pass.focus());
 }
+// What the box does: ticked = Firebase keeps the sign-in on this device (LOCAL), so next visit opens straight in;
+// unticked = this tab only (SESSION), signed out when it closes. firebase-auth.js picks the persistence.
+const rememberNote = $("#remember-note");
+const noteRemember = () => {
+  rememberNote.textContent = remember.checked
+    ? "You'll open straight into your dashboard next time (up to 12 hours)."
+    : "You'll be signed out when you close this tab.";
+};
+remember.addEventListener("change", noteRemember);
+noteRemember();
 form.addEventListener("submit", () => store.set(LAST, remember.checked && EMAIL.test(email.value.trim()) ? email.value.trim() : ""), true);
 
 // Live email check: quiet while typing, explains once the field is left.
