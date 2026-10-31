@@ -15,6 +15,7 @@
 -->
 <html lang="en">
 <head>
+  <script src="/shared/protect.js"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Code Init develops engineers for Generative AI, Agentic AI, cloud, DevOps, and Forward Deployed Engineering—from idea to production.">
@@ -1495,27 +1496,12 @@
         }, { passive: true });
       }
 
-      const blockInspectionShortcut = event => {
-        const key = event.key.toLowerCase();
-        const modifier = event.ctrlKey || event.metaKey;
-        const viewSource = modifier && !event.shiftKey && !event.altKey && key === "u";
-        const commonDevTools = modifier && event.shiftKey && ["i", "j", "c", "k"].includes(key);
-        const macDevTools = event.metaKey && event.altKey && ["i", "j", "c", "u"].includes(key);
-        if (key === "f12" || viewSource || commonDevTools || macDevTools) {
-          event.preventDefault();
-          event.stopImmediatePropagation();
-        }
-      };
-
       document.addEventListener("keydown", event => {
         if (event.key === "Escape" && mobileMenu && !mobileMenu.hidden) {
           event.preventDefault();
           setMenu(false);
-          return;
         }
-        blockInspectionShortcut(event);
       }, { capture: true });
-      document.addEventListener("contextmenu", event => event.preventDefault(), { capture: true });
     })();
   </script>
 </body>
