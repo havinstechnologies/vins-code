@@ -126,3 +126,27 @@ onAuthStateChanged(getAuth(app), async (user) => {
   whenHeader(() => paint(user, saved));
   window.addEventListener("avatar:changed", (e) => { if (e.detail.uid === user.uid) paint(user, e.detail.config); });
 });
+
+// Once the page has loaded and the browser is idle, fetch the AI Interview page and its scripts in the
+// background, so opening it later is instant. Skipped on the interview page itself and on data-saver connections.
+const preloadInterview = () => {
+  if (location.pathname.includes("/interview/") || navigator.connection?.saveData) return;
+  const base = new URL("./interview/", import.meta.url);
+  const files = [
+    [base.href, "document"],
+    [new URL("interview.js", base).href, "script"],
+    [new URL("toon.js", base).href, "script"],
+    [new URL("../../shared/account-store.js", base).href, "script"],
+  ];
+  for (const [href, as] of files) {
+    if (document.querySelector(`link[rel="prefetch"][href="${href}"]`)) continue;
+    const link = document.createElement("link");
+    link.rel = "prefetch";
+    link.href = href;
+    link.as = as;
+    document.head.append(link);
+  }
+};
+const whenIdle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1500));
+if (document.readyState === "complete") whenIdle(preloadInterview, { timeout: 4000 });
+else addEventListener("load", () => whenIdle(preloadInterview, { timeout: 4000 }), { once: true });

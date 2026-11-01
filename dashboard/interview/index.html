@@ -14,6 +14,15 @@
   <link rel="stylesheet" href="../../dashboard/dashboard.css">
   <link rel="stylesheet" href="../../assets/ui.css">
   <link rel="stylesheet" href="../../dashboard/theme-light.css">
+  <!-- Fetch the whole script graph in parallel instead of one import at a time. -->
+  <link rel="modulepreload" href="./interview.js">
+  <link rel="modulepreload" href="./toon.js">
+  <link rel="modulepreload" href="../../shared/account-store.js">
+  <link rel="modulepreload" href="../notes/notes-shared.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js" crossorigin>
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js" crossorigin>
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js" crossorigin>
+  <link rel="preconnect" href="https://jobfinder-codeinti.cloudgcp08.workers.dev" crossorigin>
 </head>
 <body data-auth="checking" data-page="tools">
   <div class="auth-gate" role="status" aria-live="polite">

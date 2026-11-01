@@ -20,6 +20,32 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const auth = getAuth(firebaseApp());
 const signedIn = new Promise((resolve) => onAuthStateChanged(auth, (u) => { if (u) resolve(u); }));
+signedIn.then((u) => u.getIdToken()).catch(() => {});   // warm the login token so the first request doesn't wait for it
+
+// The first question is asked for in the background as soon as the setup is complete, so "Start interview"
+// opens at once. Keyed by the setup: changing any choice asks again; an unused answer is simply dropped.
+let early = null;   // { key, promise }
+let earlyTimer = 0;
+const setupKey = (setup) => JSON.stringify([setup.role, setup.level, setup.type, setup.count, setup.focus]);
+function askFirstEarly(setup, delay = 0) {
+  clearTimeout(earlyTimer);
+  if (!setup) return;
+  const key = setupKey(setup);
+  if (early?.key === key) return;
+  earlyTimer = setTimeout(() => {
+    const promise = api({ action: "turn", setup, history: [] });
+    promise.catch(() => {});   // reported (and retried) when the learner presses Start
+    early = { key, promise };
+  }, delay);
+}
+async function firstQuestion(setup) {
+  clearTimeout(earlyTimer);
+  const key = setupKey(setup);
+  if (early?.key === key) {
+    try { return await early.promise; } catch { /* ask again below */ } finally { early = null; }
+  }
+  return api({ action: "turn", setup, history: [] });
+}
 
 async function api(body) {
   const user = await signedIn;
@@ -121,19 +147,30 @@ const count = segment("iv-count", (n) => {
   $("iv-estimate").textContent = `About ${Math.round(n * 1.5)}–${n * 2} minutes`;
   done(4);
   reveal(5);
+  askFirstEarly(currentSetup());
 });
+// The setup as chosen so far, or null while something is still missing.
+function currentSetup() {
+  if (!role || !level() || !type() || !count()) return null;
+  return { role, level: level(), type: type(), count: Number(count()), focus: $("iv-focus").value.trim() };
+}
+// Changing a choice after the questions step re-asks in the background (typing in focus: once the learner pauses).
+for (const id of ["iv-level", "iv-type"]) $(id).addEventListener("click", () => askFirstEarly(currentSetup()));
+roleSelect.addEventListener("change", () => askFirstEarly(currentSetup(), 300));
+custom.addEventListener("input", () => askFirstEarly(currentSetup(), 900));
+$("iv-focus").addEventListener("input", () => askFirstEarly(currentSetup(), 900));
 
 $("iv-start").addEventListener("click", async () => {
   const note = $("iv-start-note");
   if (!Recognition) { note.textContent = "This browser can't turn speech into text. Open this page in Chrome or Edge to take the interview."; return; }
   if (!role) { note.textContent = "Choose the role you're interviewing for."; roleSelect.focus(); return; }
   if (!level() || !type() || !count()) { note.textContent = "Pick your experience, interview type and number of questions."; return; }
-  const setup = { role, level: level(), type: type(), count: Number(count()), focus: $("iv-focus").value.trim() };
+  const setup = currentSetup();
   const btn = $("iv-start");
   btn.disabled = true;
   note.textContent = "The interviewer is preparing your first question…";
   try {
-    const { question } = await api({ action: "turn", setup, history: [] });
+    const { question } = await firstQuestion(setup);
     state = { setup, turns: [], current: { q: question.text, topic: question.topic }, startedAt: Date.now() };
     store.set(state);
     note.textContent = "";
@@ -504,6 +541,7 @@ function renderReport(r, local) {
   const again = h("button", "primary-action", "Same interview again");
   again.type = "button";
   again.addEventListener("click", () => startWith(r.setup));
+  if (local) askFirstEarly(r.setup, 1500);   // "Same interview again" opens at once
   const fresh = h("button", "secondary-action", "New interview");
   fresh.type = "button";
   fresh.addEventListener("click", () => show("setup"));
@@ -518,7 +556,7 @@ async function startWith(setup) {
   const box = $("iv-report");
   box.replaceChildren(loadingCard("The interviewer is preparing your first question…"));
   try {
-    const { question } = await api({ action: "turn", setup, history: [] });
+    const { question } = await firstQuestion(setup);
     state = { setup, turns: [], current: { q: question.text, topic: question.topic }, startedAt: Date.now() };
     store.set(state);
     openRoom();
