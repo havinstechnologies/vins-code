@@ -27,11 +27,11 @@ const ONLINE_MS = 2 * 60 * 1000;
 const SORTS = {
   points: { label: "Points", get: (r) => r.points },
   streak: { label: "Streak", get: (r) => r.currentStreak },
-  tasks: { label: "Tasks", get: (r) => r.tasksDone },
+  dynamic: { label: "Dynamic", get: (r) => r.dynamicPoints },
   practice: { label: "Practice", get: (r) => r.practicePoints },
   tests: { label: "Tests", get: (r) => r.testPoints },
   static: { label: "Static", get: (r) => r.taskPoints },
-  play: { label: "Play", get: (r) => r.playPoints - r.practicePoints },
+  play: { label: "Play", get: (r) => r.gamePoints },
 };
 const MEDALS = ["🥇", "🥈", "🥉"];
 const EASE = "cubic-bezier(.22,.9,.24,1)";
@@ -106,7 +106,7 @@ ui.innerHTML = `
     <div class="lbp-seg" role="group" aria-label="Sort by" id="lbp-sort"><span class="lbp-seg-pill" aria-hidden="true"></span></div>
     <button class="lbp-toggle" type="button" id="lbp-online" aria-pressed="false"><span class="lbp-dot" aria-hidden="true"></span>Online only</button>
   </div>
-  <div class="lbp-list-head" aria-hidden="true"><span>#</span><span>Learner</span><span>Points</span><span>Streak</span><span>Tasks</span><span>Practice</span><span>Tests</span><span>Static</span><span>Play</span></div>
+  <div class="lbp-list-head" aria-hidden="true"><span>#</span><span>Learner</span><span>Points</span><span>Streak</span><span>Dynamic</span><span>Practice</span><span>Tests</span><span>Static</span><span>Play</span></div>
   <ol class="lbp-list" id="lbp-list" aria-label="Leaderboard"></ol>`;
 host.querySelector(".leaderboard-head").after(ui);
 const $ = (id) => ui.querySelector(`#${id}`);
@@ -214,7 +214,7 @@ function renderPodium(all) {
     setText(pod.name, r.name);
     setAttr(pod.name, "href", profileHref(r.id));
     tweenNumber(pod.ptsB, r.points, { duration: 900 });
-    setText(pod.meta, `🔥 ${r.currentStreak}d · ✓ ${r.tasksDone} · ◇ ${r.practiceSolved}`);
+    setText(pod.meta, `🔥 ${r.currentStreak}d · ⚡ ${r.dynamicSolved || 0} dynamic · ◇ ${r.practicePoints || 0}`);
     setFlag(pod.card, "me", r.id === me);
     pod.you.hidden = r.id !== me;
     setAttr(pod.card, "aria-label", `Rank ${r.rank}: ${r.name}, ${r.points} points`);
@@ -284,10 +284,10 @@ function createRow(id) {
   refs.flame = h("b", "");
   refs.best = h("small", "");
   streak.append(refs.flame, refs.best);
-  const tasks = h("span", "lbp-cell");
-  refs.tasks = h("b", "");
-  refs.ring = h("span", "lbp-ring");
-  tasks.append(refs.tasks, refs.ring);
+  const dynamic = h("span", "lbp-cell");
+  refs.dynamic = h("b", "", "0");
+  refs.dynamicSolved = h("small", "", "0 solved");
+  dynamic.append(refs.dynamic, refs.dynamicSolved);
   const practice = h("span", "lbp-cell");
   refs.practice = h("b", "", "0");
   practice.append(refs.practice, h("small", "", "practice pts"));
@@ -299,8 +299,8 @@ function createRow(id) {
   statics.append(refs.statics, h("small", "", "static pts"));
   const play = h("span", "lbp-cell");
   refs.play = h("b", "", "0");
-  play.append(refs.play, h("small", "", "games + dynamic"));
-  li.append(refs.rank, who, pts, streak, tasks, practice, tests, statics, play);
+  play.append(refs.play, h("small", "", "game pts"));
+  li.append(refs.rank, who, pts, streak, dynamic, practice, tests, statics, play);
   li.addEventListener("click", (e) => { if (!e.target.closest("a")) location.href = profileHref(id); });
   li._refs = refs;
   li._id = id;
@@ -325,17 +325,16 @@ function updateRow(li, r, max, maxStreak) {
   setText(x.flame, `🔥 ${r.currentStreak}`);
   x.flame.style.setProperty("--heat", (r.currentStreak / maxStreak).toFixed(2));
   setText(x.best, `best ${r.longestStreak}`);
-  const rate = r.tasksTotal ? Math.round((r.tasksDone / r.tasksTotal) * 100) : 0;
-  setText(x.tasks, `${r.tasksDone}/${r.tasksTotal}`);
-  x.ring.style.setProperty("--p", rate);
-  x.ring.title = `${rate}% of tasks done`;
+  tweenNumber(x.dynamic, r.dynamicPoints || 0);
+  setText(x.dynamicSolved, `${r.dynamicSolved || 0} solved`);
+  x.dynamic.title = `${r.dynamicSolved || 0} dynamic task${r.dynamicSolved === 1 ? "" : "s"} solved · 30 pts each`;
   tweenNumber(x.practice, r.practicePoints || 0);
   x.practice.title = `${r.practiceDays || 0} day${r.practiceDays === 1 ? "" : "s"} practised (50 pts a day) · ${r.practiceSolved} practice problems solved`;
   tweenNumber(x.tests, r.testPoints);
   tweenNumber(x.statics, r.taskPoints || 0);
-  tweenNumber(x.play, (r.playPoints || 0) - (r.practicePoints || 0));
-  x.play.title = `Games ${r.gamePoints || 0} pts · ${r.dynamicSolved || 0} dynamic tasks, ${r.dynamicPoints || 0} pts (30 each)`;
-  setAttr(li, "aria-label", `Rank ${r.rank}, ${r.name}, ${r.points} points, streak ${r.currentStreak} days, tasks ${r.tasksDone} of ${r.tasksTotal}, practice points ${r.practicePoints || 0}, test points ${r.testPoints}, static task points ${r.taskPoints || 0}, games and dynamic task points ${(r.playPoints || 0) - (r.practicePoints || 0)}`);
+  tweenNumber(x.play, r.gamePoints || 0);
+  x.play.title = `Games ${r.gamePoints || 0} pts`;
+  setAttr(li, "aria-label", `Rank ${r.rank}, ${r.name}, ${r.points} points, streak ${r.currentStreak} days, dynamic task points ${r.dynamicPoints || 0} (${r.dynamicSolved || 0} solved), practice points ${r.practicePoints || 0}, test points ${r.testPoints}, static task points ${r.taskPoints || 0}, game points ${r.gamePoints || 0}`);
   // A rank improvement gets a short glow so live changes are easy to follow.
   if (prevRank && r.rank < prevRank) animate(li, [{ boxShadow: "0 0 0 1px rgba(83,230,157,.7), 0 0 26px -6px rgba(83,230,157,.6)" }, { boxShadow: "0 0 0 0 rgba(83,230,157,0)" }], { duration: 1400, easing: "ease-out" });
 }

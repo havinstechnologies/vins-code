@@ -3,17 +3,18 @@
 //   (speech-to-text, live transcript, no typing) -> score, strengths, what to improve and a model answer
 //   -> next question ... -> final report.
 // Reports are saved on the Worker for the learner's account and listed under "Past interviews".
-// An interview in progress is kept in sessionStorage, so a refresh doesn't lose it.
+// An interview in progress is saved on the account (users/{uid}/prefs/interview), so a refresh or another device
+// picks it up where it stopped. Nothing is kept in the browser.
 // AI text is always shown as plain text (`backticks` become <code>), never parsed as HTML.
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { firebaseApp, h, timeAgo } from "../notes/notes-shared.js";
 import { createToon, micLevel, confetti } from "./toon.js";
+import { prefs, setPrefs } from "../../shared/account-store.js";
 
 const API = "https://jobfinder-codeinti.cloudgcp08.workers.dev/interview";
 const ROLES = ["Python Developer", "GenAI Engineer", "Data Analyst", "Cloud / DevOps Engineer", "Full-stack Developer", "Forward Deployed Engineer"];
 const LEVEL_LABEL = { fresher: "Fresher", junior: "1–2 yrs", mid: "3–5 yrs" };
 const TYPE_LABEL = { technical: "Technical", behavioural: "HR", mixed: "Mixed" };
-const SAVE = "codeinit:interview";
 const $ = (id) => document.getElementById(id);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -42,8 +43,8 @@ function rich(tag, cls, text) {
 }
 const list = (cls, items) => { const ul = h("ul", cls); items.forEach((t) => ul.append(rich("li", "", t))); return ul; };
 const store = {
-  get() { try { return JSON.parse(sessionStorage.getItem(SAVE) || "null"); } catch { return null; } },
-  set(v) { try { v ? sessionStorage.setItem(SAVE, JSON.stringify(v)) : sessionStorage.removeItem(SAVE); } catch { /* storage blocked */ } },
+  async get() { return (await prefs("interview", { "codeinit:interview": "current" })).current || null; },
+  set(v) { setPrefs("interview", { current: v ? JSON.parse(JSON.stringify(v)) : null }); },
 };
 
 // ---------- state ----------
@@ -671,7 +672,8 @@ if (!Recognition) {
 }
 
 // ---------- start ----------
-const saved = store.get();
-if (saved?.setup && saved.current) { state = saved; openRoom(); }
-else if (saved?.setup && saved.turns?.length) { state = saved; finish(); }
+store.get().then((saved) => {
+  if (saved?.setup && saved.current) { state = saved; openRoom(); }
+  else if (saved?.setup && saved.turns?.length) { state = saved; finish(); }
+});
 signedIn.then(loadPast);

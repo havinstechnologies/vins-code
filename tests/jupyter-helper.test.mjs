@@ -216,8 +216,15 @@ export const getApp = () => ({});
 export const getAuth = () => ({});
 export const onAuthStateChanged = (auth, cb) => { globalThis.__authCb = cb; };
 `);
+fs.writeFileSync(path.join(tmp, "account-store-stub.js"), `
+const data = globalThis.__accountPrefs || (globalThis.__accountPrefs = {});
+export const accountUser = Promise.resolve({ uid: "user-1" });
+export const prefs = async (name) => (data[name] ||= {});
+export const setPrefs = async (name, patch) => { Object.assign(data[name] ||= {}, patch); };
+`);
 const source = fs.readFileSync(path.join(REPO, "dashboard/jupyter/jupyter-helper.js"), "utf8")
-  .replace(/from "https:\/\/www\.gstatic\.com\/firebasejs\/[^"]+"/g, 'from "./firebase-stub.js"');
+  .replace(/from "https:\/\/www\.gstatic\.com\/firebasejs\/[^"]+"/g, 'from "./firebase-stub.js"')
+  .replace('from "../../shared/account-store.js"', 'from "./account-store-stub.js"');
 const helperPath = path.join(tmp, "jupyter-helper.js");
 fs.writeFileSync(helperPath, source);
 fs.copyFileSync(path.join(REPO, "dashboard/jupyter/kernel-bridge.js"), path.join(tmp, "kernel-bridge.js"));
@@ -257,7 +264,7 @@ await t("offers and remembers the three API connection tags", async () => {
   assert.equal(connection.disabled, false);
   connection.value = "abi";
   await connection.dispatch("change");
-  assert.equal(store.get("ci-jupyter-helper-connection"), "abi");
+  assert.equal(globalThis.__accountPrefs.jupyter.connection, "abi", "saved on the account");
   assert.match(status.textContent, /API tag: abi/);
 });
 

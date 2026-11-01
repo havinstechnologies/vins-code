@@ -1,6 +1,6 @@
 // Login page extras. Sign-in itself stays in firebase-auth.js; this file only adds:
 //   - show / hide password, Caps Lock warning, live email check
-//   - remembers the last email on this device (only when "Keep me signed in" is ticked) and greets by time of day
+//   - greets by time of day (nothing about the learner is kept in the browser: their data lives on their account)
 //   - shakes the card on a failed sign-in, Ctrl/Cmd+Enter to submit
 //   - copies the typed email into the reset dialog, typing code window, cursor spotlight
 const $ = (s) => document.querySelector(s);
@@ -9,11 +9,8 @@ const email = $("#user");
 const pass = $("#pass");
 const remember = $("#remember");
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const LAST = "codeinit:last-email";
-const store = {
-  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
-  set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { /* storage blocked */ } },
-};
+// Older versions remembered the last email in this browser; that copy is deleted.
+try { localStorage.removeItem("codeinit:last-email"); } catch { /* storage blocked */ }
 const icon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const WARN = icon('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>');
 
@@ -21,12 +18,6 @@ const WARN = icon('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L
 const hour = new Date().getHours();
 $("#greeting").textContent = hour < 5 ? "Burning the midnight oil?" : hour < 12 ? "Good morning 👋" : hour < 17 ? "Good afternoon 👋" : "Good evening 👋";
 
-// Remembered email
-const last = store.get(LAST);
-if (last && !email.value) {
-  email.value = last;   // the box stays unticked: staying signed in is always the learner's own choice
-  queueMicrotask(() => pass.focus());
-}
 // What the box does: ticked = Firebase keeps the sign-in on this device (LOCAL), so next visit opens straight in;
 // unticked = this tab only (SESSION), signed out when it closes. firebase-auth.js picks the persistence.
 const rememberNote = $("#remember-note");
@@ -37,7 +28,6 @@ const noteRemember = () => {
 };
 remember.addEventListener("change", noteRemember);
 noteRemember();
-form.addEventListener("submit", () => store.set(LAST, remember.checked && EMAIL.test(email.value.trim()) ? email.value.trim() : ""), true);
 
 // Live email check: quiet while typing, explains once the field is left.
 const emailField = $("#email-field");

@@ -2,8 +2,8 @@
 // a subtopic (#sub-N-S) with Write the code / Fix the code / Test (#sub-N-S-write|fix|test);
 // Day review steps: a task with an editor (#day-N) and the topic quiz (#quiz-N).
 // Code runs in the browser with the Python page's Pyodide worker; "Check" tests the program's output.
-// A finished day gives 30 points, saved on the student's account (../task-sync.js); each day's code
-// and a copy of the progress are also kept in this browser (localStorage) so the page opens instantly.
+// A finished day gives 30 points, saved on the student's account (../task-sync.js). Code drafts are saved on the
+// account too (users/{uid}/drafts); nothing is kept in the browser — progress is held in memory while the page is open.
 import { TOPICS, taskForDay } from "./tasks-data.js";
 import { checkOutput } from "./check.js";
 import { runPython } from "../py-run.js";
@@ -11,16 +11,18 @@ import {
   finishedDays, recordDay, submittedCode, quizResults, recordQuiz, subResults, recordSub,
   POINTS_PER_TASK, POINTS_PER_ANSWER, POINTS_PER_SUB_TASK, POINTS_PER_TEST_ANSWER,
 } from "../task-sync.js";
+import { getDraft, saveDraft } from "../../../shared/account-store.js";
 
 const app = document.getElementById("st-app");
 const head = document.querySelector(".page-head");
 const DONE_KEY = "ci-static-done";
 const codeKey = (day) => `ci-static-code-${day}`;
 
+const memory = new Map();
 const store = {
-  get(key, fallback) { try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; } },
-  set(key, value) { try { localStorage.setItem(key, value); } catch { /* private mode */ } },
-  remove(key) { try { localStorage.removeItem(key); } catch { /* private mode */ } },
+  get(key, fallback) { return memory.has(key) ? memory.get(key) : fallback; },
+  set(key, value) { memory.set(key, value); },
+  remove(key) { memory.delete(key); },
 };
 const doneDays = () => new Set(JSON.parse(store.get(DONE_KEY, "[]")));
 const markDone = (...days) => { const d = doneDays(); days.forEach((x) => d.add(x)); store.set(DONE_KEY, JSON.stringify([...d])); };
@@ -30,6 +32,8 @@ const SUB_STORE_KEY = "ci-static-sub";   // { "T-S-K": { points, correct?, answe
 const subStore = () => { try { return new Map(Object.entries(JSON.parse(store.get(SUB_STORE_KEY, "{}")))); } catch { return new Map(); } };
 const markSub = (key, r) => { const m = Object.fromEntries(subStore()); m[key] = r.answers ? { answers: r.answers, correct: r.correct, points: r.points } : { points: r.points }; store.set(SUB_STORE_KEY, JSON.stringify(m)); };
 const markQuiz = (t, r) => { const m = Object.fromEntries(quizDone()); m[t] = { answers: r.answers, correct: r.correct, points: r.points }; store.set(QUIZ_KEY, JSON.stringify(m)); };
+// Older versions kept a copy of the progress in this browser; the account has it, so the copy is deleted.
+try { for (const key of [DONE_KEY, QUIZ_KEY, SUB_STORE_KEY]) localStorage.removeItem(key); } catch { /* storage blocked */ }
 
 const h = (tag, cls, text) => {
   const el = document.createElement(tag);
@@ -502,6 +506,13 @@ function renderTask(spec) {
   code.setAttribute("aria-label", "Your Python code");
   code.placeholder = kind === "write" ? "Write your Python code here…" : "";
   code.value = store.get(spec.codeKey, task.starter);
+  // The saved draft comes from the account (moved there from this browser if an older version kept it here).
+  getDraft(spec.codeKey, spec.codeKey).then((saved) => {
+    if (saved == null || code.dataset.touched) return;
+    store.set(spec.codeKey, saved);
+    code.value = saved;
+    numbers();
+  }).catch((error) => console.warn("[tasks] draft", error));
   editor.append(gutter, code);
 
   const bar = h("div", "st-bar");
@@ -548,7 +559,7 @@ function renderTask(spec) {
   const numbers = () => { gutter.textContent = Array.from({ length: code.value.split("\n").length }, (_, i) => i + 1).join("\n"); };
   numbers();
   code.addEventListener("scroll", () => { gutter.scrollTop = code.scrollTop; });
-  code.addEventListener("input", () => { numbers(); store.set(spec.codeKey, code.value); });
+  code.addEventListener("input", () => { code.dataset.touched = "1"; numbers(); store.set(spec.codeKey, code.value); saveDraft(spec.codeKey, code.value); });
   code.addEventListener("keydown", (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); run.click(); return; }
     if (e.key === "Tab" && !e.altKey && !code.readOnly) {
@@ -653,7 +664,7 @@ function renderTask(spec) {
       setTimeout(() => { reset.dataset.confirm = ""; reset.textContent = "Reset code"; }, 3000);
       return;
     }
-    code.value = task.starter; store.remove(spec.codeKey); numbers();
+    code.value = task.starter; store.remove(spec.codeKey); saveDraft(spec.codeKey, null); numbers();
     reset.dataset.confirm = ""; reset.textContent = "Reset code";
     code.focus();
   });

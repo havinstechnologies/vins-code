@@ -2,7 +2,8 @@
 //
 // The editor (/ai-resume/, same origin) works on localStorage. This script:
 //   1. loads the account's resumes + settings into localStorage before the editor opens,
-//   2. watches the editor's localStorage writes ("storage" events) and saves changes to the account.
+//   2. watches the editor's localStorage writes ("storage" events) and saves changes to the account,
+//   3. when the page is left, saves once more and wipes the browser copy, so the account is the only copy kept.
 // Firestore: users/{uid}/resumes/{resumeId}  and  users/{uid}/resumeApp/state
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
@@ -113,16 +114,16 @@ function scheduleSave() {
   saveTimer = setTimeout(saveNow, SAVE_DELAY_MS);
 }
 
-async function saveNow() {
+async function saveNow(text = null) {
   clearTimeout(saveTimer);
   if (!uid || !dirty) return;
-  if (saving) { await saving; return saveNow(); }
+  if (saving) { await saving; return saveNow(text); }
   dirty = false;
   saving = (async () => {
     const writes = [];
     let tooLarge = null;
 
-    const split = splitResumeStore(localStorage.getItem(RESUME_KEY));
+    const split = splitResumeStore(text ?? localStorage.getItem(RESUME_KEY));
     if (split) {
       for (const [id, value] of split.resumes) {
         if (synced.resumes.get(id) === value) continue;
@@ -162,9 +163,16 @@ window.addEventListener("storage", (event) => {
   if (!started || event.key !== RESUME_KEY) return;
   scheduleSave();
 });
-// Save straight away when the tab is hidden or closed.
+// Save straight away when the tab is hidden or closed. Leaving the page also wipes the editor's browser copy
+// (it is rebuilt from the account next time).
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveNow(); });
-window.addEventListener("pagehide", () => { saveNow(); });
+window.addEventListener("pagehide", () => {
+  if (!started) return;
+  const text = localStorage.getItem(RESUME_KEY);
+  dirty = true;
+  saveNow(text);
+  for (const key of [RESUME_KEY, OWNER_KEY]) localStorage.removeItem(key);
+});
 
 onAuthStateChanged(auth, async (user) => {
   if (!user || started) return; // signed-out users are sent to login by dashboard.js

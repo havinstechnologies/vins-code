@@ -3,11 +3,14 @@
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { LOCAL_IMPORTS_PY, watchDocumentKernels } from "./kernel-bridge.js";
+import { prefs, setPrefs } from "../../shared/account-store.js";
 
 const GEMINI_API = "https://codeinit-genai.cloudgcp08.workers.dev";
 const SYSTEM_BASE = "You are Code Init's Jupyter notebook helper. Help with Python, data science, notebook errors, outputs, and clear learning explanations. Be concise and practical. Never claim you ran code or saw notebook content that the user did not provide.";
-const STORE = "ci-jupyter-helper-model";
-const CONNECTION_STORE = "ci-jupyter-helper-connection";
+// The chosen model and API tag are saved on the account (users/{uid}/prefs/jupyter).
+let saved = {};
+const savedReady = prefs("jupyter", { "ci-jupyter-helper-model": "model", "ci-jupyter-helper-connection": "connection" })
+  .then((data) => { saved = data; });
 const CONNECTION_TAGS = ["vardan", "veera", "abi"];
 const DEFAULT_CONNECTION_TAG = "veera";
 const MAX_HISTORY = 16;
@@ -312,8 +315,8 @@ function refreshConnectionTag(preferred = "") {
       els.connection.append(option);
     }
   }
-  const saved = preferred || localStorage.getItem(CONNECTION_STORE) || DEFAULT_CONNECTION_TAG;
-  els.connection.value = CONNECTION_TAGS.includes(saved) ? saved : DEFAULT_CONNECTION_TAG;
+  const tag = preferred || saved.connection || DEFAULT_CONNECTION_TAG;
+  els.connection.value = CONNECTION_TAGS.includes(tag) ? tag : DEFAULT_CONNECTION_TAG;
   els.connection.disabled = !user || !gemini.available || busy;
 }
 
@@ -325,9 +328,9 @@ function refreshModels(preferred = "") {
     option.textContent = MODEL_LABELS[id] || id;
     els.model.append(option);
   }
-  const saved = preferred || localStorage.getItem(STORE) || "";
+  const pick = preferred || saved.model || "";
   const options = [...els.model.options].map((option) => option.value);
-  els.model.value = options.includes(saved) ? saved : options[0] || "";
+  els.model.value = options.includes(pick) ? pick : options[0] || "";
   els.model.disabled = !gemini.available || !options.length || busy;
   refreshConnectionTag(els.connection.value);
   els.send.disabled = !user || !gemini.available || !els.model.value
@@ -362,6 +365,7 @@ async function authedJson(url, options = {}) {
 
 async function loadModels() {
   setStatus("Connecting to AI…");
+  await savedReady;
   const provider = (await authedJson(`${GEMINI_API}/models`)).providers?.gemini;
   gemini.available = Boolean(provider?.available);
   gemini.models = provider?.models || [];
@@ -565,10 +569,11 @@ els.alertAsk.addEventListener("click", () => {
 });
 els.toggle.addEventListener("click", () => setOpen(els.panel.hidden));
 els.close.addEventListener("click", () => setOpen(false));
-els.model.addEventListener("change", () => { localStorage.setItem(STORE, els.model.value); showQuota(); });
+els.model.addEventListener("change", () => { saved.model = els.model.value; setPrefs("jupyter", { model: els.model.value }); showQuota(); });
 els.connection.addEventListener("change", () => {
   if (!CONNECTION_TAGS.includes(els.connection.value)) els.connection.value = DEFAULT_CONNECTION_TAG;
-  localStorage.setItem(CONNECTION_STORE, els.connection.value);
+  saved.connection = els.connection.value;
+  setPrefs("jupyter", { connection: els.connection.value });
   showQuota();
 });
 els.selection.addEventListener("click", addSelection);

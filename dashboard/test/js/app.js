@@ -3,11 +3,13 @@ import { get, post, auth, setUnauthorizedHandler } from './api.js';
 import { esc, render, toast, loading, $ } from './ui.js';
 import { sessionToken, signIn, syncResults } from './fde-sync.js';
 import { PORTAL } from './portal-config.js';
+import { prefs, setPrefs } from '../../../shared/account-store.js';
 let autoTried = false;
 const IS_ADMIN_PAGE = /\/admin(\/|\/index\.html)?$/.test(location.pathname);
 // Folder the app lives in (e.g. "/assessment/"), so links work inside any portal site.
 const BASE = location.pathname.replace(/admin(\/|\/index\.html)?$/, '').replace(/index\.html$/, '');
-const LAST_SLOT = 'ci_last_batch';
+// The last batch picked is saved on the account (users/{uid}/prefs/test), never in the browser.
+const lastSlot = () => Promise.race([prefs('test', { ci_last_batch: 'lastSlot' }).then((d) => d.lastSlot || ''), new Promise((r) => setTimeout(() => r(''), 1500))]);
 const inPortal = () => BASE !== '/';
 
 export const session = { user: null };
@@ -174,7 +176,7 @@ async function signedOut(message) {
     if (tok) return ssoSignIn(tok);
   }
   const key = (p) => `${p.batch.id}:${p.mode}`;
-  const last = localStorage.getItem(LAST_SLOT);
+  const last = await lastSlot();
   const opts = (mode) => slots.filter((p) => p.mode === mode)
     .map((p) => `<option value="${esc(key(p))}" ${key(p) === last ? 'selected' : ''}>${esc(p.batch.name)} · ${esc(mode === 'online' ? 'Online' : 'Offline')}</option>`).join('');
   render(`<section class="auth">
@@ -203,7 +205,7 @@ async function signedOut(message) {
     btn.disabled = true;
     try {
       const idToken = await signIn(form.email.value.trim(), form.password.value);
-      localStorage.setItem(LAST_SLOT, key(slot));
+      setPrefs('test', { lastSlot: key(slot) });
       await ssoSignIn(idToken);
     } catch (err) { $('#serr').textContent = err.message; btn.disabled = false; }
   });

@@ -2,6 +2,7 @@
 // Gemini and Groq both run on Code Init's keys, kept as Worker secrets (never in the browser).
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+import { prefs as accountPrefs, setPrefs } from "../../shared/account-store.js";
 import {
   getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, getDoc, getDocs, query, orderBy, limit, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
@@ -17,7 +18,6 @@ const firebaseConfig = {
   measurementId: "G-MQR44G1QYQ",
 };
 const OLD_KEY_STORE = "ci-grok-key";   // old Grok key storage (Grok removed); cleared on load
-const SYS_STORE = "ci-genai-system";
 const LABEL = {
   "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite", "gemini-3.7-flash": "Gemini 3.7 Flash",
   "gemini-3.6-flash": "Gemini 3.6 Flash", "gemini-3.5-flash": "Gemini 3.5 Flash", "gemini-3.1-flash-lite": "Gemini 3.1 Flash-Lite",
@@ -40,7 +40,6 @@ const OPTIONS = [
   ["groq", "llama-3.1-8b-instant", "Groq", "instant"],
 ];
 
-const PREF_STORE = "ci-genai-prefs";
 const PERSONAS = [
   ["", "Default", ""],
   ["tutor", "🐍 Python tutor", "You are a patient Python tutor for beginners. Explain step by step with short, runnable code examples and check understanding at the end."],
@@ -66,10 +65,10 @@ let user = null;
 let mode = "chat";
 // Models the server says work right now, per provider (filled by loadModels). null = not known yet.
 const available = { gemini: null, groq: null };
-let system = localStorage.getItem(SYS_STORE) || "";
-const prefs = (() => { try { return JSON.parse(localStorage.getItem(PREF_STORE) || "{}"); } catch { return {}; } })();
-let task = TASKS.some((t) => t.id === prefs.task) ? prefs.task : "summarise";
-const savePrefs = () => localStorage.setItem(PREF_STORE, JSON.stringify({ persona: $("gx-persona").value, temp: $("gx-temp").value, len: $("gx-len").value, task }));
+// System prompt and settings are saved on the account (users/{uid}/prefs/genai), applied once they load.
+let system = "";
+let task = "summarise";
+const savePrefs = () => setPrefs("genai", { prefs: { persona: $("gx-persona").value, temp: $("gx-temp").value, len: $("gx-len").value, task } });
 const personaPrompt = () => (PERSONAS.find((p) => p[0] === $("gx-persona").value) || PERSONAS[0])[2];
 // System prompt for normal chats: persona + the user's own instructions.
 const chatSystem = () => [personaPrompt(), system].filter(Boolean).join("\n\n");
@@ -656,7 +655,7 @@ $("gx-settings-cancel").addEventListener("click", () => dlg.close());
 $("gx-settings-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   system = $("gx-system").value.trim();
-  system ? localStorage.setItem(SYS_STORE, system) : localStorage.removeItem(SYS_STORE);
+  setPrefs("genai", { system: system || null });
   dlg.close();
 });
 
@@ -674,9 +673,14 @@ function fillPickers() {
 }
 fillPickers();
 $("gx-persona").replaceChildren(...PERSONAS.map(([id, name]) => { const o = h("option", "", name); o.value = id; return o; }));
-if (PERSONAS.some((p) => p[0] === prefs.persona)) $("gx-persona").value = prefs.persona;
-if ([...$("gx-temp").options].some((o) => o.value === prefs.temp)) $("gx-temp").value = prefs.temp;
-if ([...$("gx-len").options].some((o) => o.value === prefs.len)) $("gx-len").value = prefs.len;
+accountPrefs("genai", { "ci-genai-system": "system", "ci-genai-prefs": "prefs" }).then((saved) => {
+  const p = saved.prefs || {};
+  system = typeof saved.system === "string" ? saved.system : "";
+  if (TASKS.some((t) => t.id === p.task)) { task = p.task; renderTasks(); }
+  if (PERSONAS.some((x) => x[0] === p.persona)) $("gx-persona").value = p.persona;
+  if ([...$("gx-temp").options].some((o) => o.value === p.temp)) $("gx-temp").value = p.temp;
+  if ([...$("gx-len").options].some((o) => o.value === p.len)) $("gx-len").value = p.len;
+});
 ["gx-persona", "gx-temp", "gx-len"].forEach((id) => $(id).addEventListener("change", savePrefs));
 $("gx-export").addEventListener("click", exportChat);
 setupMic();

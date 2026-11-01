@@ -1,6 +1,7 @@
 // Code Init voice-first assistant: one Start orb, browser voice I/O, Cloudflare + Google Gemini.
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+import { prefs, setPrefs } from "../../shared/account-store.js";
 
 const API = "https://codeinit-genai.cloudgcp08.workers.dev";
 const SYSTEM = `You are Code Init's friendly voice-first assistant. Help with coding, cloud, DevOps, learning, debugging, and solution design. Reply in short, natural spoken paragraphs. Ask one concise clarification only when essential. Never claim you accessed anything not supplied. When the user asks to open a website, append [[action:{"type":"open","url":"https://..."}]]. When the request includes a safe-control map and the user asks to go to, select, press, focus, type, or scroll, use the matching safe control and append exactly one marker: [[action:{"type":"scroll","direction":"down"}]], [[action:{"type":"click","target":"e1"}]], [[action:{"type":"focus","target":"e1"}]], or [[action:{"type":"type","target":"e1","text":"safe text"}]]. Actions run immediately, so never propose submitting, deleting, purchasing, changing security settings, or entering secrets.`;
@@ -26,7 +27,9 @@ const MODEL_LABELS = {
   "gemini-3.5-flash": "Gemini 3.5 Flash",
   "gemini-3.1-flash-lite": "Gemini 3.1 Flash-Lite",
 };
-const STORE = { tag: "ci-voice-tag", model: "ci-voice-model", voice: "ci-voice-output", rate: "ci-voice-rate" };
+// Settings are saved on the account (users/{uid}/prefs/voice); older copies in this browser are moved there once.
+const LEGACY = { "ci-voice-tag": "tag", "ci-voice-model": "model", "ci-voice-output": "voice", "ci-voice-rate": "rate" };
+let saved = {};
 const MAX_HISTORY = 16;
 const MAX_MESSAGE_CHARS = 7800;
 const MAX_TOTAL_CHARS = 55000;
@@ -270,7 +273,7 @@ function selectedVoice() {
 function fillVoices() {
   if (!("speechSynthesis" in window)) return;
   voices = window.speechSynthesis.getVoices?.() || [];
-  const saved = localStorage.getItem(STORE.voice) || "";
+  const savedVoice = String(saved.voice || "");
   els.voice.replaceChildren();
   const fallback = document.createElement("option"); fallback.value = ""; fallback.textContent = "System default"; els.voice.append(fallback);
   for (const voice of voices) {
@@ -279,7 +282,7 @@ function fillVoices() {
     option.textContent = `${voice.name}${voice.lang ? ` (${voice.lang})` : ""}`;
     els.voice.append(option);
   }
-  if ([...els.voice.options].some((option) => option.value === saved)) els.voice.value = saved;
+  if ([...els.voice.options].some((option) => option.value === savedVoice)) els.voice.value = savedVoice;
 }
 
 function stopRecognition() {
@@ -355,9 +358,8 @@ async function loadModels() {
   for (const id of provider?.models || []) {
     const option = document.createElement("option"); option.value = id; option.textContent = MODEL_LABELS[id] || id; els.model.append(option);
   }
-  const saved = localStorage.getItem(STORE.model);
   const ids = [...els.model.options].map((option) => option.value);
-  els.model.value = ids.includes(saved) ? saved : (provider?.default && ids.includes(provider.default) ? provider.default : ids[0] || "");
+  els.model.value = ids.includes(saved.model) ? saved.model : (provider?.default && ids.includes(provider.default) ? provider.default : ids[0] || "");
   if (typeof provider?.left === "number") els.quota.textContent = `${provider.left}${provider.dailyLimit ? `/${provider.dailyLimit}` : ""} left`;
   else if (provider?.unlimited) els.quota.textContent = "Unlimited";
   syncControls();
@@ -674,11 +676,15 @@ function resetConversation() {
   else setVisual("ready", "Ready when you are", "Tap Start for a new conversation.");
 }
 
-const savedTag = localStorage.getItem(STORE.tag);
-if (TAGS.includes(savedTag)) els.tag.value = savedTag;
-const savedRate = localStorage.getItem(STORE.rate);
-if ([...els.rate.options].some((option) => option.value === savedRate)) els.rate.value = savedRate;
+function applySaved() {
+  if (TAGS.includes(saved.tag)) els.tag.value = saved.tag;
+  if ([...els.rate.options].some((option) => option.value === saved.rate)) els.rate.value = saved.rate;
+  fillVoices();
+  const ids = [...els.model.options].map((option) => option.value);
+  if (ids.includes(saved.model)) els.model.value = saved.model;
+}
 fillVoices();
+prefs("voice", LEGACY).then((data) => { saved = data; applySaved(); });
 window.speechSynthesis?.addEventListener?.("voiceschanged", fillVoices);
 if (!SpeechRecognition) setVisual("error", "Voice input is not supported", "Use Chrome or Edge with microphone permission.");
 
@@ -697,11 +703,12 @@ els.actionCancel.addEventListener("click", () => {
 els.fresh.addEventListener("click", resetConversation);
 els.tag.addEventListener("change", () => {
   if (!TAGS.includes(els.tag.value)) els.tag.value = "veera";
-  localStorage.setItem(STORE.tag, els.tag.value);
+  saved.tag = els.tag.value;
+  setPrefs("voice", { tag: els.tag.value });
 });
-els.model.addEventListener("change", () => localStorage.setItem(STORE.model, els.model.value));
-els.voice.addEventListener("change", () => localStorage.setItem(STORE.voice, els.voice.value));
-els.rate.addEventListener("change", () => localStorage.setItem(STORE.rate, els.rate.value));
+els.model.addEventListener("change", () => { saved.model = els.model.value; setPrefs("voice", { model: els.model.value }); });
+els.voice.addEventListener("change", () => { saved.voice = els.voice.value; setPrefs("voice", { voice: els.voice.value }); });
+els.rate.addEventListener("change", () => { saved.rate = els.rate.value; setPrefs("voice", { rate: els.rate.value }); });
 window.addEventListener?.("beforeunload", () => endSession(false));
 
 let app;

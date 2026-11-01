@@ -2,13 +2,13 @@
 // user's Firebase login. Provider keys are Cloudflare secrets; access is 4 hours per user per day.
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+import { prefs, setPrefs } from "../../shared/account-store.js";
 
 const API = "https://freellm-codeinti.cloudgcp08.workers.dev";
 const firebaseConfig = {
   apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw", authDomain: "codeinit-bf520.firebaseapp.com", projectId: "codeinit-bf520",
   storageBucket: "codeinit-bf520.firebasestorage.app", messagingSenderId: "85108962011", appId: "1:85108962011:web:f780a2207ee5db2d8812fe", measurementId: "G-MQR44G1QYQ",
 };
-const HISTORY_KEY = "ci-api-history";
 const PRESETS = [
   { label: "Explain an API", prompt: "Explain what an API is in two sentences." },
   { label: "Write Python", prompt: "Write a Python function that checks whether a string is a palindrome, with a short docstring." },
@@ -214,10 +214,11 @@ function renderMeta(state, info = {}) {
   if (typeof info.left === "number") meta.append(el("span", "apx-dim", `${info.left} requests left today`));
 }
 
-// ---------- history (this browser only) ----------
-const loadHistory = () => { try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch { return []; } };
+// ---------- history (saved on the account: users/{uid}/prefs/apis) ----------
+let history = [];
+const historyReady = prefs("apis", { "ci-api-history": "history" }).then((d) => { history = Array.isArray(d.history) ? d.history : []; });
 function renderHistory() {
-  const list = loadHistory();
+  const list = history;
   $("apx-history").hidden = !list.length;
   $("apx-history-list").replaceChildren(...list.map((hItem) => {
     const li = el("li");
@@ -234,8 +235,8 @@ function renderHistory() {
   }));
 }
 function remember(entry) {
-  const list = [entry, ...loadHistory()].slice(0, 6);
-  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); } catch { /* storage full */ }
+  history = [entry, ...history].slice(0, 6);
+  setPrefs("apis", { history });
   renderHistory();
 }
 
@@ -334,7 +335,7 @@ $("apx-sort").addEventListener("change", renderGrid);
 
 // Skeletons while the directory loads
 $("api-grid").replaceChildren(...Array.from({ length: 6 }, () => el("div", "apx-skel")));
-renderHistory();
+historyReady.then(renderHistory);
 
 let app;
 try { app = getApps().length ? getApp() : initializeApp(firebaseConfig); } catch { app = getApp(); }

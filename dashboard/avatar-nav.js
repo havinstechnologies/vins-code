@@ -8,6 +8,8 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { avatarSrc } from "../shared/avatar.js";
 import { cachedAvatar, loadAvatar } from "../shared/avatar-store.js";
+import { themeReady, saveTheme } from "../shared/account-theme.js";
+import { setPrefs } from "../shared/account-store.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
@@ -55,11 +57,12 @@ const paint = (user, config) => {
       root.classList.add("ci-theme-anim");
       const light = root.dataset.theme !== "light";
       if (light) root.dataset.theme = "light"; else delete root.dataset.theme;
-      try { localStorage.setItem("ci-theme", light ? "light" : "dark"); } catch { /* ignore */ }
+      saveTheme(light ? "light" : "dark");
       sync();
       setTimeout(() => root.classList.remove("ci-theme-anim"), 400);
     });
     sync();
+    window.addEventListener("theme:changed", sync);
     const link = panel.querySelector(".profile-view-link");
     link ? link.after(row) : panel.append(row);
   }
@@ -75,13 +78,16 @@ const whenHeader = (fn) => {
 };
 
 // After login: a small animated arrow + bubble pointing at the profile picture. Click it to edit your profile.
-// Shown once per browser session (and never on the profile page itself); dismissed on click, × or after 12s.
-const HINT_KEY = "ci-profile-hint-seen";
-const showProfileHint = () => {
-  if (sessionStorage.getItem(HINT_KEY) || location.pathname.includes("/profile/")) return;
+// Shown until the learner has seen it once (saved on the account: prefs/ui.profileHintSeen), never on the
+// profile page itself; dismissed on click, × or after 12s.
+const showProfileHint = async () => {
+  const ui = await themeReady;
+  try { sessionStorage.removeItem("ci-profile-hint-seen"); } catch { /* storage blocked */ }
+  if (ui.profileHintSeen || location.pathname.includes("/profile/")) return;
   const trigger = document.querySelector(".profile-trigger") || document.getElementById("user-avatar");
   if (!trigger || document.querySelector(".ci-profile-hint")) return;
-  sessionStorage.setItem(HINT_KEY, "1");
+  ui.profileHintSeen = true;
+  setPrefs("ui", { profileHintSeen: true });
   const hint = document.createElement("div");
   hint.className = "ci-profile-hint";
   hint.innerHTML = `
@@ -114,7 +120,7 @@ const showProfileHint = () => {
 
 onAuthStateChanged(getAuth(app), async (user) => {
   if (!user) return;
-  whenHeader(() => paint(user, cachedAvatar(user.uid)));        // instant, from this browser's cache
+  whenHeader(() => paint(user, cachedAvatar(user.uid)));        // instant if this page already loaded it
   whenHeader(() => setTimeout(showProfileHint, 700));            // after the page settles
   const saved = await loadAvatar(getFirestore(app, "default"), user.uid);
   whenHeader(() => paint(user, saved));

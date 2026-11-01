@@ -1,18 +1,11 @@
 // Practice points: the first thing a learner does in a Practice tool each day (typing, clicking a button,
 // working inside an embedded notebook) earns PRACTICE_DAY_POINTS once that day, saved by play-sync.js
-// (users/{uid}/practiceDays/{yyyymmdd} + playLeaderboard). Just opening a page doesn't count.
+// (users/{uid}/practiceDays/{yyyymmdd} + playLeaderboard). Just opening a page doesn't count. Nothing is kept in the browser.
 // Loaded on every Practice tool page: <script type="module" src="../../dashboard/practice-points.js"></script>
 import { signedIn, recordPracticeDay, practiceDayId } from "./play-sync.js";
 
-const KEY = "codeinit:practice-day";
 let busy = false;
-
-function claimedToday(uid) {
-  try { return localStorage.getItem(`${KEY}:${uid}`) === practiceDayId(); } catch { return false; }
-}
-function rememberToday(uid) {
-  try { localStorage.setItem(`${KEY}:${uid}`, practiceDayId()); } catch { /* storage blocked */ }
-}
+let claimedDay = "";   // the day already recorded on the account during this page visit
 
 function toast(text) {
   const el = document.createElement("div");
@@ -29,10 +22,10 @@ async function practised() {
   if (busy) return;
   busy = true;
   try {
-    const user = await signedIn;
-    if (claimedToday(user.uid)) return;
-    const r = await recordPracticeDay();
-    rememberToday(user.uid);
+    await signedIn;
+    if (claimedDay === practiceDayId()) return;
+    const r = await recordPracticeDay();   // checks the account first, so a day is only ever counted once
+    claimedDay = practiceDayId();
     if (r.firstToday) toast(`practice points for today · ${r.days} day${r.days === 1 ? "" : "s"} practised`);
   } catch (err) {
     console.error(err);   // try again on the next action

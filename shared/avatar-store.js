@@ -5,13 +5,12 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { cleanConfig } from "./avatar.js";
 
-const cacheKey = (uid) => `ci-avatar:${uid}`;
-
-export const cachedAvatar = (uid) => {
-  try { const v = JSON.parse(localStorage.getItem(cacheKey(uid)) || "null"); return v ? cleanConfig(v) : null; } catch { return null; }
-};
+// Kept in memory for this page only (never in the browser's storage); older versions' browser copies are deleted.
+const memory = new Map();
+export const cachedAvatar = (uid) => memory.get(uid) || null;
 const remember = (uid, cfg) => {
-  try { cfg ? localStorage.setItem(cacheKey(uid), JSON.stringify(cfg)) : localStorage.removeItem(cacheKey(uid)); } catch { /* storage full or blocked */ }
+  if (cfg) memory.set(uid, cfg); else memory.delete(uid);
+  try { localStorage.removeItem(`ci-avatar:${uid}`); } catch { /* storage blocked */ }
 };
 
 export async function loadAvatar(db, uid) {

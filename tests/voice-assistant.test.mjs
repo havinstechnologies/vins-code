@@ -137,8 +137,17 @@ fs.writeFileSync(path.join(tmp, "firebase-stub.js"), `
 export const initializeApp = () => ({}); export const getApps = () => []; export const getApp = () => ({});
 export const getAuth = () => ({}); export const onAuthStateChanged = (auth, cb) => { globalThis.__voiceAuth = cb; };
 `);
+fs.writeFileSync(path.join(tmp, "account-store-stub.js"), `
+const data = globalThis.__accountPrefs || (globalThis.__accountPrefs = {});
+export const accountUser = Promise.resolve({ uid: "user-1" });
+export const prefs = async (name) => (data[name] ||= {});
+export const setPrefs = async (name, patch) => { Object.assign(data[name] ||= {}, patch); };
+export const getDraft = async () => null;
+export const saveDraft = () => {};
+`);
 const source = fs.readFileSync(path.join(REPO, "dashboard/voice-assistant/voice-assistant.js"), "utf8")
-  .replace(/from "https:\/\/www\.gstatic\.com\/firebasejs\/[^\"]+"/g, 'from "./firebase-stub.js"');
+  .replace(/from "https:\/\/www\.gstatic\.com\/firebasejs\/[^\"]+"/g, 'from "./firebase-stub.js"')
+  .replace('from "../../shared/account-store.js"', 'from "./account-store-stub.js"');
 fs.writeFileSync(path.join(tmp, "voice-assistant.js"), source);
 let voiceApi;
 globalThis.__vaMock = (api) => { voiceApi = api; };

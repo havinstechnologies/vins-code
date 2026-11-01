@@ -282,6 +282,40 @@ service cloud.firestore {
           && request.resource.data.updatedAt == request.time;
         allow delete: if isOwner(uid);
       }
+
+      // Settings and work in progress kept on the account instead of the browser (shared/account-store.js):
+      // users/{uid}/prefs/{docId}, one JSON text per tool (theme, tool settings, API history, interview in progress...).
+      match /prefs/{docId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && docId in ['ui', 'voice', 'jupyter', 'genai', 'apis', 'interview', 'notes', 'test']
+          && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
+          && request.resource.data.data is string && request.resource.data.data.size() <= 400000
+          && request.resource.data.updatedAt == request.time;
+      }
+
+      // Code drafts (Static tasks editor): users/{uid}/drafts/{key}.
+      match /drafts/{key} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && key.matches('^[A-Za-z0-9_.:-]{1,120}$')
+          && request.resource.data.keys().hasOnly(['code', 'updatedAt'])
+          && request.resource.data.code is string && request.resource.data.code.size() <= 50000
+          && request.resource.data.updatedAt == request.time;
+      }
+
+      // Jupyter notebooks and files (JupyterLite keeps them in memory only): users/{uid}/notebooks/{fileId}.
+      match /notebooks/{fileId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && fileId.matches('^[A-Za-z0-9_-]{1,80}$')
+          && request.resource.data.keys().hasOnly(['path', 'type', 'format', 'content', 'updatedAt'])
+          && request.resource.data.path is string && request.resource.data.path.size() > 0 && request.resource.data.path.size() <= 300
+          && request.resource.data.type in ['notebook', 'file', 'directory']
+          && request.resource.data.format is string && request.resource.data.format.size() <= 10
+          && request.resource.data.content is string && request.resource.data.content.size() <= 900000
+          && request.resource.data.updatedAt == request.time;
+      }
     }
 
     function validGenaiChat(chatId) {
