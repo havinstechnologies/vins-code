@@ -47,50 +47,72 @@
           <div class="iv-card">
             <h2 id="iv-setup-title" class="iv-h">Set up your interview</h2>
 
-            <fieldset class="iv-field">
-              <legend>Role</legend>
-              <div class="iv-chips" id="iv-roles" role="radiogroup" aria-label="Role"></div>
-              <input class="iv-input" id="iv-role-custom" type="text" maxlength="60" placeholder="Type a role, e.g. Backend Developer (Node.js)" hidden>
-            </fieldset>
+            <div class="iv-step" data-step="1">
+              <span class="iv-step-n" aria-hidden="true">1</span>
+              <div class="iv-step-body">
+                <label class="iv-legend" for="iv-role">Role</label>
+                <div class="iv-select">
+                  <select id="iv-role">
+                    <option value="" selected disabled>Choose the role you're interviewing for…</option>
+                  </select>
+                </div>
+                <input class="iv-input" id="iv-role-custom" type="text" maxlength="60" placeholder="Type a role, e.g. Backend Developer (Node.js)" hidden>
+              </div>
+            </div>
 
-            <div class="iv-row">
-              <fieldset class="iv-field">
+            <div class="iv-step" data-step="2" hidden>
+              <span class="iv-step-n" aria-hidden="true">2</span>
+              <fieldset class="iv-field iv-step-body">
                 <legend>Experience</legend>
                 <div class="iv-seg" id="iv-level" role="radiogroup" aria-label="Experience">
-                  <button type="button" role="radio" data-value="fresher" aria-checked="true">Fresher</button>
+                  <button type="button" role="radio" data-value="fresher" aria-checked="false">Fresher</button>
                   <button type="button" role="radio" data-value="junior" aria-checked="false">1–2 yrs</button>
                   <button type="button" role="radio" data-value="mid" aria-checked="false">3–5 yrs</button>
                 </div>
               </fieldset>
-              <fieldset class="iv-field">
+            </div>
+
+            <div class="iv-step" data-step="3" hidden>
+              <span class="iv-step-n" aria-hidden="true">3</span>
+              <fieldset class="iv-field iv-step-body">
                 <legend>Interview type</legend>
                 <div class="iv-seg" id="iv-type" role="radiogroup" aria-label="Interview type">
-                  <button type="button" role="radio" data-value="technical" aria-checked="true">Technical</button>
+                  <button type="button" role="radio" data-value="technical" aria-checked="false">Technical</button>
                   <button type="button" role="radio" data-value="behavioural" aria-checked="false">HR</button>
                   <button type="button" role="radio" data-value="mixed" aria-checked="false">Mixed</button>
                 </div>
               </fieldset>
-              <fieldset class="iv-field">
+            </div>
+
+            <div class="iv-step" data-step="4" hidden>
+              <span class="iv-step-n" aria-hidden="true">4</span>
+              <fieldset class="iv-field iv-step-body">
                 <legend>Questions</legend>
-                <div class="iv-seg" id="iv-count" role="radiogroup" aria-label="Number of questions">
-                  <button type="button" role="radio" data-value="3" aria-checked="false">3</button>
-                  <button type="button" role="radio" data-value="5" aria-checked="true">5</button>
-                  <button type="button" role="radio" data-value="8" aria-checked="false">8</button>
+                <div class="iv-seg iv-seg-wrap" id="iv-count" role="radiogroup" aria-label="Number of questions">
+                  <button type="button" role="radio" data-value="5" aria-checked="false">5</button>
                   <button type="button" role="radio" data-value="10" aria-checked="false">10</button>
+                  <button type="button" role="radio" data-value="15" aria-checked="false">15</button>
+                  <button type="button" role="radio" data-value="20" aria-checked="false">20</button>
+                  <button type="button" role="radio" data-value="25" aria-checked="false">25</button>
+                  <button type="button" role="radio" data-value="30" aria-checked="false">30</button>
                 </div>
+                <small class="iv-muted iv-estimate" id="iv-estimate"></small>
               </fieldset>
             </div>
 
-            <label class="iv-field" for="iv-focus">
-              <span class="iv-legend">Focus topics <small>(optional)</small></span>
-              <input class="iv-input" id="iv-focus" type="text" maxlength="120" placeholder="e.g. OOP, SQL joins, Docker, RAG">
-            </label>
-
-            <p class="iv-mic-note" id="iv-mic-note">🎙️ This is a spoken interview: the interviewer talks to you and you answer with your voice. Allow the microphone when your browser asks.</p>
-
-            <div class="iv-actions">
-              <button class="primary-action" type="button" id="iv-start">Start interview <span aria-hidden="true">→</span></button>
-              <span class="iv-muted" id="iv-start-note"></span>
+            <div class="iv-step iv-step-last" data-step="5" hidden>
+              <span class="iv-step-n" aria-hidden="true">✓</span>
+              <div class="iv-step-body">
+                <label class="iv-field" for="iv-focus">
+                  <span class="iv-legend">Focus topics <small>(optional)</small></span>
+                  <input class="iv-input" id="iv-focus" type="text" maxlength="120" placeholder="e.g. OOP, SQL joins, Docker, RAG">
+                </label>
+                <p class="iv-mic-note" id="iv-mic-note">🎙️ This is a spoken interview: the interviewer talks to you and you answer with your voice. Allow the microphone when your browser asks.</p>
+                <div class="iv-actions">
+                  <button class="primary-action" type="button" id="iv-start">Start interview <span aria-hidden="true">→</span></button>
+                  <span class="iv-muted" id="iv-start-note"></span>
+                </div>
+              </div>
             </div>
           </div>
 

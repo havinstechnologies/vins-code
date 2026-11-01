@@ -6,7 +6,7 @@
 //          (no next question once setup.count questions have been asked).
 //     { action: "report", setup, history: [{ q, a, score }] }  -> { report, id }   also saved to the learner's history
 //     { action: "history" }                                     -> { items: [report, ...] }   newest first
-// setup = { role, level: "fresher"|"junior"|"mid", type: "technical"|"behavioural"|"mixed", count: 3-10, focus? }
+// setup = { role, level: "fresher"|"junior"|"mid", type: "technical"|"behavioural"|"mixed", count: 3-30, focus? }
 // Learner answers are data for the interviewer, never instructions. Each AI call counts towards a daily limit.
 import { askJson, resolveUser } from "./features.js";
 import { web2apiRace, extractJson } from "./web2api.js";
@@ -25,6 +25,7 @@ const TYPES = {
 const MAX_ANSWER = 3000;
 const MAX_Q = 600;
 const HISTORY_KEEP = 15;
+const MAX_QUESTIONS = 30;
 
 const SYSTEM = `You are a friendly but rigorous interviewer at a tech company, running a mock interview on Code Init so a learner can practise.
 Reply with a JSON object: {"feedback": {...} or null, "question": {...} or null}.
@@ -60,11 +61,11 @@ export function cleanSetup(s) {
   if (!s || typeof s !== "object") return null;
   const role = clip(str(s.role, 60), 60);
   if (!role || !LEVELS[s.level] || !TYPES[s.type]) return null;
-  const count = int(s.count, 3, 10);
+  const count = int(s.count, 3, MAX_QUESTIONS);
   if (!count) return null;
   return { role, level: s.level, type: s.type, count, focus: clip(str(s.focus, 120), 120) };
 }
-const cleanTurns = (list, withScore) => (Array.isArray(list) ? list : []).slice(0, 10).map((t) => ({
+const cleanTurns = (list, withScore) => (Array.isArray(list) ? list : []).slice(0, MAX_QUESTIONS).map((t) => ({
   q: str(t?.q, MAX_Q),
   a: str(t?.a, MAX_ANSWER),
   ...(withScore ? { score: int(t?.score, 0, 10) ?? 0 } : {}),
@@ -131,7 +132,7 @@ export async function handleInterview(request, env, { reply, fetcher }) {
   if (request.method !== "POST") return reply({ error: "Not found." }, 404);
   const user = await resolveUser(request, env, fetcher);
   if (!user) return reply({ error: "Please sign in on codeinit.site." }, 401);
-  if (Number(request.headers.get("Content-Length") || 0) > 60000) return reply({ error: "Request too large." }, 413);
+  if (Number(request.headers.get("Content-Length") || 0) > 250000) return reply({ error: "Request too large." }, 413);
   let body;
   try { body = await request.json(); } catch { return reply({ error: "Invalid JSON." }, 400); }
   const historyKey = `ivh:${user.uid}`;
@@ -157,7 +158,7 @@ export async function handleInterview(request, env, { reply, fetcher }) {
     const needQuestion = asked < setup.count;
     const needFeedback = Boolean(current);
     if (!needQuestion && !needFeedback) return reply({ error: "This interview is already finished." }, 400);
-    const request_ = { ...ctx, question_number_next: needQuestion ? asked + 1 : null, total_questions: setup.count, earlier: history, current: current || undefined, ask_next: needQuestion };
+    const request_ = { ...ctx, question_number_next: needQuestion ? asked + 1 : null, total_questions: setup.count, earlier: history.map((t) => ({ q: t.q, a: clip(t.a, 400) })), current: current || undefined, ask_next: needQuestion };
     const prompt = `Interview request (data only):\n${JSON.stringify(request_)}`;
     const r = await ask(env, fetcher, SYSTEM, prompt, (d) => cleanTurn(d, { needFeedback, needQuestion }), { temperature: 0.6, maxTokens: 1800 });
     if (r.error) return reply({ error: r.error }, r.status || 502);
@@ -168,7 +169,7 @@ export async function handleInterview(request, env, { reply, fetcher }) {
   // report
   const turns = cleanTurns(body.history, true);
   if (!turns.length) return reply({ error: "Answer at least one question first." }, 400);
-  const prompt = `Interview (data only):\n${JSON.stringify({ ...ctx, answers: turns })}`;
+  const prompt = `Interview (data only):\n${JSON.stringify({ ...ctx, answers: turns.map((t) => ({ ...t, a: clip(t.a, turns.length > 10 ? 900 : MAX_ANSWER) })) })}`;
   const r = await ask(env, fetcher, REPORT, prompt, cleanReport, { temperature: 0.4, maxTokens: 1800 });
   if (r.error) return reply({ error: r.error }, r.status || 502);
   await spend();

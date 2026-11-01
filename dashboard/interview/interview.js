@@ -54,43 +54,58 @@ const show = (which) => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 };
 
-// ---------- setup ----------
-let role = ROLES[0];
-const roles = $("iv-roles");
+// ---------- setup: one step at a time (role -> experience -> interview type -> questions -> start) ----------
+let role = "";
+const roleSelect = $("iv-role");
 const custom = $("iv-role-custom");
-[...ROLES, "Other…"].forEach((name, i) => {
-  const b = h("button", "iv-chip", name);
-  b.type = "button";
-  b.setAttribute("role", "radio");
-  b.setAttribute("aria-checked", String(i === 0));
-  b.addEventListener("click", () => {
-    roles.querySelectorAll("button").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
-    const other = name === "Other…";
-    custom.hidden = !other;
-    role = other ? "" : name;
-    if (other) custom.focus();
-  });
-  roles.append(b);
-});
-custom.addEventListener("input", () => { role = custom.value.trim(); });
+for (const name of ROLES) roleSelect.append(new Option(name, name));
+roleSelect.append(new Option("Other (type your own)", "__other"));
 
-function segment(id) {
+// Shows step n (and keeps later steps hidden until their turn), scrolling it into view.
+function reveal(n) {
+  const step = document.querySelector(`.iv-step[data-step="${n}"]`);
+  if (!step || !step.hidden) return;
+  step.hidden = false;
+  step.classList.add("iv-step-in");
+  requestAnimationFrame(() => step.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+}
+function done(n) { document.querySelector(`.iv-step[data-step="${n}"]`)?.classList.add("iv-step-done"); }
+
+roleSelect.addEventListener("change", () => {
+  const other = roleSelect.value === "__other";
+  custom.hidden = !other;
+  role = other ? custom.value.trim() : roleSelect.value;
+  if (other) custom.focus();
+  if (role) { done(1); reveal(2); }
+});
+custom.addEventListener("input", () => {
+  role = custom.value.trim();
+  if (role.length >= 2) { done(1); reveal(2); }
+});
+
+function segment(id, onPick) {
   const box = $(id);
   box.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
     box.querySelectorAll("button").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+    onPick(b.dataset.value);
   });
-  return () => box.querySelector('[aria-checked="true"]').dataset.value;
+  return () => box.querySelector('[aria-checked="true"]')?.dataset.value;
 }
-const level = segment("iv-level");
-const type = segment("iv-type");
-const count = segment("iv-count");
+const level = segment("iv-level", () => { done(2); reveal(3); });
+const type = segment("iv-type", () => { done(3); reveal(4); });
+const count = segment("iv-count", (n) => {
+  $("iv-estimate").textContent = `About ${Math.round(n * 1.5)}–${n * 2} minutes`;
+  done(4);
+  reveal(5);
+});
 
 $("iv-start").addEventListener("click", async () => {
   const note = $("iv-start-note");
   if (!Recognition) { note.textContent = "This browser can't turn speech into text. Open this page in Chrome or Edge to take the interview."; return; }
-  if (!role) { note.textContent = "Type the role you're interviewing for."; custom.focus(); return; }
+  if (!role) { note.textContent = "Choose the role you're interviewing for."; roleSelect.focus(); return; }
+  if (!level() || !type() || !count()) { note.textContent = "Pick your experience, interview type and number of questions."; return; }
   const setup = { role, level: level(), type: type(), count: Number(count()), focus: $("iv-focus").value.trim() };
   const btn = $("iv-start");
   btn.disabled = true;

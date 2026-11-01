@@ -48,7 +48,8 @@ const setup = { role: "Python Developer", level: "fresher", type: "technical", c
 assert.equal(cleanSetup({ ...setup, level: "senior" }), null);
 assert.equal(cleanSetup({ ...setup, type: "trivia" }), null);
 assert.equal(cleanSetup({ ...setup, role: "" }), null);
-assert.equal(cleanSetup({ ...setup, count: 50 }).count, 10);
+assert.equal(cleanSetup({ ...setup, count: 50 }).count, 30);
+assert.equal(cleanSetup({ ...setup, count: 25 }).count, 25);
 assert.equal(cleanSetup({ ...setup, count: 1 }).count, 3);
 assert.equal(cleanTurn({ feedback: { score: 5, verdict: "ok" } }, { needFeedback: true, needQuestion: false }), null);   // no ideal answer
 assert.equal(cleanTurn({ question: { text: "Hi?" } }, { needFeedback: false, needQuestion: true }), null);              // too short
