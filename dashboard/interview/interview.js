@@ -47,16 +47,27 @@ async function firstQuestion(setup) {
   return api({ action: "turn", setup, history: [] });
 }
 
-async function api(body) {
+// The AI service fails now and then, so a failed answer (or a dropped connection) is asked once more before the
+// learner sees an error. onRetry lets the page say it is still working.
+async function api(body, onRetry) {
   const user = await signedIn;
-  const res = await fetch(API, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${await user.getIdToken()}`, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "The AI interviewer couldn't answer right now. Try again.");
-  return data;
+  for (let attempt = 0; ; attempt++) {
+    let res, data;
+    try {
+      res = await fetch(API, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${await user.getIdToken()}`, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      data = await res.json().catch(() => ({}));
+    } catch (error) {
+      if (attempt === 0) { onRetry?.(); continue; }
+      throw new Error("Couldn't reach the AI interviewer. Check your connection and try again.");
+    }
+    if (res.ok) return data;
+    if (attempt === 0 && res.status >= 500) { onRetry?.(); continue; }
+    throw new Error(data.error || "The AI interviewer couldn't answer right now. Try again.");
+  }
 }
 
 function rich(tag, cls, text) {
@@ -371,7 +382,8 @@ async function submit(skip) {
   toon("thinking", "Thinking about your answer…");
   try {
     const history = state.turns.map((t) => ({ q: t.q, a: t.a }));
-    const { feedback, question } = await api({ action: "turn", setup: state.setup, history, current: { q: state.current.q, a: text } });
+    const { feedback, question } = await api({ action: "turn", setup: state.setup, history, current: { q: state.current.q, a: text } },
+      () => toon("thinking", "Still thinking — one moment…"));
     clearInterval(timer);
     state.turns.push({ q: state.current.q, topic: state.current.topic, a: text, feedback, secs: Math.round((Date.now() - qStart) / 1000) });
     state.current = question ? { q: question.text, topic: question.topic } : null;

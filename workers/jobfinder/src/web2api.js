@@ -51,23 +51,55 @@ async function askOne(env, send, model, messages, { temperature, maxTokens, time
   return content;
 }
 
-// Fires every model on every backend at once. Resolves { value, model } with the first reply that accept(content)
-// turns into a value (accept returns null to reject a reply), or { error, status } when none succeed.
-export async function web2apiRace(env, fetcher, messages, accept, { temperature = 0.3, maxTokens = 1024, timeoutMs = 30000 } = {}) {
+// Keeps RACE_WIDTH requests in flight on every backend (each with a different model). When one fails or its reply
+// is rejected, another starts on the same backend with the next model, until a reply is accepted, maxTries requests
+// were made or the timeoutMs budget runs out. web2api fails roughly one request in three (HTTP 502 after ~10 s), and
+// more often when a backend gets many requests at once, so retrying beats firing everything in one burst.
+// Resolves { value, model } with the first reply that accept(content) turns into a value (accept returns null to
+// reject a reply), or { error, status } when none succeed.
+const RACE_WIDTH = 2;
+const RACE_TRY_MS = 20000;
+// Indexes into MODELS for a backend's 1st, 2nd, ... request: both start with the two main models, in a different
+// order (the light models fail more often), then the light ones, then the main ones again.
+const MODEL_ORDER = [[0, 1, 2, 3, 0, 1], [1, 0, 3, 2, 1, 0]];
+export async function web2apiRace(env, fetcher, messages, accept, { temperature = 0.3, maxTokens = 1024, timeoutMs = 30000, maxTries = 12 } = {}) {
   const bes = backends(env, fetcher);
   if (!bes.length || !env.WEB2API_KEY) return { error: "AI is not set up yet.", status: 503 };
-  const tries = bes.flatMap((send) => MODELS.map(async (model) => {
-    const value = accept(await askOne(env, send, model, messages, { temperature, maxTokens, timeoutMs }));
-    if (value == null) throw new Error("rejected");
-    return { value, model };
-  }));
-  try { return await Promise.any(tries); }
-  catch (agg) {
-    const errors = agg.errors || [];
-    if (errors.some((e) => e.status === 429)) return { error: "The AI is busy (rate limit). Try again in a minute.", status: 429 };
-    if (errors.some((e) => e.message === "rejected")) return { error: "The AI made a task that didn't follow the rules. Try again.", status: 502 };
-    return { error: "The AI could not answer right now. Try again.", status: 502 };
-  }
+  const deadline = Date.now() + timeoutMs;
+  const errors = [];
+  const used = bes.map(() => 0);   // requests made per backend
+  let tries = 0, running = 0, done = false;
+  return new Promise((resolve) => {
+    const finish = (result) => { if (!done) { done = true; resolve(result); } };
+    const launch = (send, b) => {
+      if (done) return;
+      const left = deadline - Date.now();
+      if (tries >= maxTries || left < 2000) { if (!running) finish(failure(errors)); return; }
+      const order = MODEL_ORDER[b % MODEL_ORDER.length];
+      const model = MODELS[order[used[b]++ % order.length]];
+      tries++;
+      running++;
+      askOne(env, send, model, messages, { temperature, maxTokens, timeoutMs: Math.min(RACE_TRY_MS, left) })
+        .then((text) => {
+          const value = accept(text);
+          if (value == null) throw new Error("rejected");
+          finish({ value, model });
+        })
+        .catch((err) => { errors.push(err); })
+        .finally(() => {
+          running--;
+          // A busy backend gets a short pause before the next try.
+          if (errors.at(-1)?.status === 429) setTimeout(() => launch(send, b), 1500); else launch(send, b);
+        });
+    };
+    bes.forEach((send, b) => { for (let i = 0; i < RACE_WIDTH; i++) launch(send, b); });
+  });
+}
+
+function failure(errors) {
+  if (errors.some((e) => e.status === 429)) return { error: "The AI is busy (rate limit). Try again in a minute.", status: 429 };
+  if (errors.some((e) => e.message === "rejected")) return { error: "The AI made a task that didn't follow the rules. Try again.", status: 502 };
+  return { error: "The AI could not answer right now. Try again.", status: 502 };
 }
 
 // Pull the first {...} JSON object out of a model reply (tolerates stray text / code fences).

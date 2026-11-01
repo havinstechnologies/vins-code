@@ -54,9 +54,9 @@ assert.equal(r.body.left, 1);
 const sent = proxyCalls.at(-1).messages.at(-1).content;
 assert.ok(sent.includes("for loops") && sent.includes("Old task") && sent.includes("Medium"));
 
-// Every model is asked at once on the proxy
-const models = proxyCalls.slice(-4).map((c) => c.model);
-assert.equal(new Set(models).size, 4, `expected 4 different models, got ${models}`);
+// Two requests at once on the proxy, each with a different model
+const models = proxyCalls.slice(-2).map((c) => c.model);
+assert.equal(new Set(models).size, 2, `expected 2 different models, got ${models}`);
 
 // A rule-breaking reply (input()) from one model is skipped; a good reply from another model wins
 replies = [{ ...GOOD, solution: "n = int(input())\nprint(n)" }, GOOD];
@@ -69,16 +69,45 @@ replies = [GOOD];
 r = await post({ topic: "Loops" });
 assert.equal(r.status, 429);
 
-// With two proxy Workers bound, all models go to both: 8 requests at once
+// With two proxy Workers bound, both get two requests at once: the two main models, in a different order
 {
   const seen = [];
-  const binding = (name) => ({ fetch: async (req) => { const b = await req.json(); seen.push(`${name}:${b.model}`); return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(GOOD) } }] })); } });
+  const binding = (name) => ({ fetch: async (req) => { const b = await req.json(); seen.push(`${name}:${b.model}`); await new Promise((r) => setTimeout(r, 20)); return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(GOOD) } }] })); } });
   const env2 = { ...env, WEB2API_URL: undefined, WEB2API: binding("a"), WEB2API2: binding("b"), TASKS_DAILY_LIMIT: "5" };
   kv.clear();
   const res = await handle(new Request("https://w.example/tasks/generate", { method: "POST", headers: { "Content-Type": "application/json", Origin: SITE, Authorization: `Bearer ${await idToken()}` }, body: JSON.stringify({ topic: "Loops" }) }), env2, fetcher);
   assert.equal(res.status, 200);
-  assert.equal(seen.length, 8);
-  assert.equal(new Set(seen).size, 8);
+  assert.equal(seen.length, 4);
+  assert.deepEqual(seen.sort(), ["a:gemini-3.5-flash", "a:gemini-3.6-flash", "b:gemini-3.5-flash", "b:gemini-3.6-flash"]);
+}
+
+// A backend that keeps failing is retried with the next model, while the other backend is still asked
+{
+  const seen = [];
+  let failsLeft = 5;
+  const binding = (name, broken) => ({ fetch: async (req) => {
+    const b = await req.json(); seen.push(`${name}:${b.model}`);
+    if (broken || failsLeft-- > 0) return new Response(JSON.stringify({ error: { message: "upstream error: HTTP 405" } }), { status: 502 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(GOOD) } }] }));
+  } });
+  const env2 = { ...env, WEB2API_URL: undefined, WEB2API: binding("a", false), WEB2API2: binding("b", true), TASKS_DAILY_LIMIT: "5" };
+  kv.clear();
+  const res = await handle(new Request("https://w.example/tasks/generate", { method: "POST", headers: { "Content-Type": "application/json", Origin: SITE, Authorization: `Bearer ${await idToken()}` }, body: JSON.stringify({ topic: "Loops" }) }), env2, fetcher);
+  assert.equal(res.status, 200);
+  assert.ok(seen.length > 4 && seen.length <= 12, `retried: ${seen.length}`);
+}
+
+// Every request fails -> it stops after 12 tries with a clear error
+{
+  let calls = 0;
+  const binding = { fetch: async () => { calls++; return new Response("{}", { status: 502 }); } };
+  const env2 = { ...env, WEB2API_URL: undefined, WEB2API: binding, WEB2API2: binding, TASKS_DAILY_LIMIT: "5" };
+  kv.clear();
+  const res = await handle(new Request("https://w.example/tasks/generate", { method: "POST", headers: { "Content-Type": "application/json", Origin: SITE, Authorization: `Bearer ${await idToken()}` }, body: JSON.stringify({ topic: "Loops" }) }), env2, fetcher);
+  assert.equal(res.status, 502);
+  assert.match((await res.json()).error, /could not answer/);
+  assert.equal(calls, 12);
+  assert.equal([...kv.keys()].length, 0);
 }
 
 // All replies break the rules -> a clear error, and no quota is spent
