@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/shared/protect.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Practise job interviews with an AI interviewer on Code Init.">
+  <meta name="theme-color" content="#090705">
+  <link rel="icon" type="image/png" sizes="64x64" href="../../assets/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png">
+  <title>AI Interview — Code Init</title>
+  <script src="../../dashboard/theme-init.js"></script>
+  <link rel="stylesheet" href="../../dashboard/base.css">
+  <link rel="stylesheet" href="../../dashboard/dashboard.css">
+  <link rel="stylesheet" href="../../assets/ui.css">
+  <link rel="stylesheet" href="../../dashboard/theme-light.css">
+</head>
+<body data-auth="checking" data-page="tools">
+  <div class="auth-gate" role="status" aria-live="polite">
+    <div class="gate-content">
+      <img class="gate-logo" src="../../assets/code-init-logo.png" alt="Code Init">
+      <span class="gate-spinner" aria-hidden="true"></span>
+      <strong>Securing your workspace</strong>
+      <p id="auth-gate-message">Checking your CodeInit session before opening the interview room.</p>
+      <a class="gate-login" href="../../login/">Return to login</a>
+    </div>
+  </div>
+
+  <a class="skip-link" href="#main-content">Skip to page content</a>
+
+  <div class="app-shell">
+    <header id="app-header"></header>
+
+    <p class="site-banner" id="site-banner" role="status" hidden></p>
+
+    <main id="main-content" tabindex="-1">
+      <div class="container">
+        <a class="iv-back" href="../tools/"><span aria-hidden="true">←</span> Tools</a>
+        <div class="page-head">
+          <span class="eyebrow">AI Interview</span>
+          <h1 class="page-title">Practise your interview</h1>
+          <p>An AI interviewer asks real questions for the role you want, one at a time. Answer by typing or speaking, get a score and a model answer for each one, and a full report at the end.</p>
+        </div>
+
+        <!-- 1. Setup -->
+        <section class="iv-setup" id="iv-setup" aria-labelledby="iv-setup-title">
+          <div class="iv-card">
+            <h2 id="iv-setup-title" class="iv-h">Set up your interview</h2>
+
+            <fieldset class="iv-field">
+              <legend>Role</legend>
+              <div class="iv-chips" id="iv-roles" role="radiogroup" aria-label="Role"></div>
+              <input class="iv-input" id="iv-role-custom" type="text" maxlength="60" placeholder="Type a role, e.g. Backend Developer (Node.js)" hidden>
+            </fieldset>
+
+            <div class="iv-row">
+              <fieldset class="iv-field">
+                <legend>Experience</legend>
+                <div class="iv-seg" id="iv-level" role="radiogroup" aria-label="Experience">
+                  <button type="button" role="radio" data-value="fresher" aria-checked="true">Fresher</button>
+                  <button type="button" role="radio" data-value="junior" aria-checked="false">1–2 yrs</button>
+                  <button type="button" role="radio" data-value="mid" aria-checked="false">3–5 yrs</button>
+                </div>
+              </fieldset>
+              <fieldset class="iv-field">
+                <legend>Interview type</legend>
+                <div class="iv-seg" id="iv-type" role="radiogroup" aria-label="Interview type">
+                  <button type="button" role="radio" data-value="technical" aria-checked="true">Technical</button>
+                  <button type="button" role="radio" data-value="behavioural" aria-checked="false">HR</button>
+                  <button type="button" role="radio" data-value="mixed" aria-checked="false">Mixed</button>
+                </div>
+              </fieldset>
+              <fieldset class="iv-field">
+                <legend>Questions</legend>
+                <div class="iv-seg" id="iv-count" role="radiogroup" aria-label="Number of questions">
+                  <button type="button" role="radio" data-value="3" aria-checked="false">3</button>
+                  <button type="button" role="radio" data-value="5" aria-checked="true">5</button>
+                  <button type="button" role="radio" data-value="8" aria-checked="false">8</button>
+                  <button type="button" role="radio" data-value="10" aria-checked="false">10</button>
+                </div>
+              </fieldset>
+            </div>
+
+            <label class="iv-field" for="iv-focus">
+              <span class="iv-legend">Focus topics <small>(optional)</small></span>
+              <input class="iv-input" id="iv-focus" type="text" maxlength="120" placeholder="e.g. OOP, SQL joins, Docker, RAG">
+            </label>
+
+            <label class="iv-switch">
+              <input type="checkbox" id="iv-voice" checked>
+              <span class="iv-switch-ui" aria-hidden="true"></span>
+              <span>Read questions out loud</span>
+            </label>
+
+            <div class="iv-actions">
+              <button class="primary-action" type="button" id="iv-start">Start interview <span aria-hidden="true">→</span></button>
+              <span class="iv-muted" id="iv-start-note"></span>
+            </div>
+          </div>
+
+          <div class="iv-card iv-past" id="iv-past" hidden>
+            <h2 class="iv-h">Past interviews</h2>
+            <ul class="iv-past-list" id="iv-past-list"></ul>
+          </div>
+        </section>
+
+        <!-- 2. Interview room -->
+        <section class="iv-room" id="iv-room" hidden aria-label="Interview">
+          <div class="iv-room-top">
+            <span class="iv-progress-label" id="iv-progress-label">Question 1 of 5</span>
+            <span class="iv-timer" id="iv-timer" aria-label="Time on this question">0:00</span>
+            <button class="iv-ghost" type="button" id="iv-quit">End interview</button>
+          </div>
+          <div class="iv-progress" aria-hidden="true"><span id="iv-progress-bar"></span></div>
+
+          <div class="iv-card iv-q-card">
+            <div class="iv-interviewer">
+              <span class="iv-avatar" id="iv-avatar" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg>
+              </span>
+              <div>
+                <strong>AI Interviewer</strong>
+                <small id="iv-topic">Getting ready…</small>
+              </div>
+              <button class="iv-ghost iv-speak" type="button" id="iv-speak" aria-label="Read the question again" title="Read again">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
+              </button>
+            </div>
+            <p class="iv-question" id="iv-question" aria-live="polite"></p>
+          </div>
+
+          <div class="iv-card iv-answer-card" id="iv-answer-card">
+            <label class="iv-legend" for="iv-answer">Your answer</label>
+            <textarea class="iv-answer" id="iv-answer" rows="6" maxlength="3000" placeholder="Type your answer, or press the mic and speak…"></textarea>
+            <div class="iv-answer-bar">
+              <button class="iv-mic" type="button" id="iv-mic" aria-pressed="false">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg>
+                <span id="iv-mic-label">Speak</span>
+              </button>
+              <span class="iv-muted" id="iv-count-chars">0 / 3000</span>
+              <span class="iv-spacer"></span>
+              <button class="secondary-action" type="button" id="iv-skip">Skip</button>
+              <button class="primary-action" type="button" id="iv-submit">Submit answer</button>
+            </div>
+            <small class="iv-muted iv-kbd-tip">Tip: <kbd>Ctrl</kbd> + <kbd>Enter</kbd> submits.</small>
+          </div>
+
+          <div class="iv-card iv-feedback" id="iv-feedback" hidden aria-live="polite"></div>
+          <p class="iv-error" id="iv-error" role="alert" hidden></p>
+        </section>
+
+        <!-- 3. Report -->
+        <section class="iv-report" id="iv-report" hidden aria-live="polite"></section>
+      </div>
+    </main>
+
+    <footer><div class="container footer-inner"><span>Code Init — Learn. Build. Deploy. Innovate.</span><a href="../../">Return to main site</a></div></footer>
+  </div>
+
+  <script type="module" src="../../dashboard/dashboard.js"></script>
+  <script type="module" src="../../dashboard/avatar-nav.js"></script>
+  <script type="module" src="../../shared/session-limit.js"></script>
+  <script type="module" src="./interview.js"></script>
+</body>
+</html>

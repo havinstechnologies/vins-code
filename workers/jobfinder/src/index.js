@@ -10,6 +10,7 @@
 //   POST /jobs/find   (extension token)     -> a search plan (keywords, filters) from the resume
 //   POST /tasks/generate (Firebase ID token) -> an AI-made Python task for Tasks → Dynamic (see tasks.js)
 //   POST /notes/summary  (Firebase ID token) -> an AI summary of a Notes notebook in one of 7 languages (see notes.js)
+//   POST /interview      (Firebase ID token) -> AI mock interview: next question + feedback, final report, history (see interview.js)
 //
 // Security: signed-in Code Init users only; the Code Init site and the pinned extension are the only
 // allowed origins. The Gemini API key is a Worker secret and never reaches the browser. Page/job text
@@ -18,6 +19,7 @@ import { handleJobsAgent } from "./jobs.js";
 import { handleMatch, handleCover, handleFind } from "./features.js";
 import { handleTaskGenerate } from "./tasks.js";
 import { handleNoteSummary } from "./notes.js";
+import { handleInterview } from "./interview.js";
 
 const FIREBASE_PROJECT = "codeinit-bf520";
 const JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
@@ -106,6 +108,7 @@ export async function handle(request, env, fetcher = fetch, opts = {}) {
 
   if (url.pathname === "/tasks/generate") return handleTaskGenerate(request, env, { reply, fetcher });
   if (url.pathname === "/notes/summary") return handleNoteSummary(request, env, { reply, fetcher });
+  if (url.pathname === "/interview") return handleInterview(request, env, { reply, fetcher });
 
   if (url.pathname.startsWith("/jobs/")) {
     const ctx = { reply, fetcher, opts };

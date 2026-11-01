@@ -3884,6 +3884,263 @@ html[data-theme="light"] .gm-soon h2 {
 html[data-theme="light"] .gm-soon p {
   color: #484138;
 }
+html[data-theme="light"] .iv-back {
+  color: #514941;
+}
+html[data-theme="light"] .iv-back:hover {
+  color: #32210c;
+}
+html[data-theme="light"] .iv-card {
+  border: 1px solid rgba(255,126,26,0.27);
+  background: rgba(255,251,246,0.6);
+}
+html[data-theme="light"] .iv-h {
+  color: #32210c;
+}
+html[data-theme="light"] .iv-h3 {
+  color: #32210c;
+}
+html[data-theme="light"] .iv-muted {
+  color: #635d58;
+}
+html[data-theme="light"] .iv-field legend,
+html[data-theme="light"] .iv-legend {
+  color: #372d24;
+}
+html[data-theme="light"] .iv-legend small {
+  color: #635d58;
+}
+html[data-theme="light"] .iv-chip {
+  border: 1px solid rgba(60,38,20,0.15);
+  color: #3c342d;
+  background: rgba(60,38,20,0.027);
+}
+html[data-theme="light"] .iv-chip:hover {
+  border-color: rgba(255,126,26,0.675);
+}
+html[data-theme="light"] .iv-chips .iv-chip[aria-checked="true"] {
+  color: #180d05;
+}
+html[data-theme="light"] .iv-seg {
+  border: 1px solid rgba(60,38,20,0.125);
+  background: rgba(255,251,246,0.25);
+}
+html[data-theme="light"] .iv-seg button {
+  color: #514941;
+}
+html[data-theme="light"] .iv-seg button[aria-checked="true"],
+html[data-theme="light"] .iv-seg button[aria-checked="true"]:hover {
+  color: #32210c;
+  background: rgba(255,126,26,0.198);
+  box-shadow: inset 0 0 0 1px rgba(255,126,26,0.248);
+}
+html[data-theme="light"] .iv-input {
+  border: 1px solid rgba(60,38,20,0.15);
+  color: #32210c;
+  background: rgba(60,38,20,0.032);
+}
+html[data-theme="light"] .iv-input:focus,
+html[data-theme="light"] .iv-answer:focus {
+  border-color: #ff781e;
+  box-shadow: 0 0 0 4px rgba(255,92,0,0.066);
+}
+html[data-theme="light"] .iv-switch {
+  color: #3c342d;
+}
+html[data-theme="light"] .iv-switch-ui {
+  background: rgba(60,38,20,0.126);
+}
+html[data-theme="light"] .iv-switch-ui::after {
+  background: #fff6eb;
+}
+html[data-theme="light"] .iv-past-item {
+  border: 1px solid rgba(60,38,20,0.1);
+  background: rgba(60,38,20,0.018);
+}
+html[data-theme="light"] .iv-past-item:hover {
+  border-color: rgba(255,126,26,0.6);
+}
+html[data-theme="light"] .iv-past-text strong {
+  color: #32210c;
+}
+html[data-theme="light"] .iv-past-text small {
+  color: #635d58;
+}
+html[data-theme="light"] .iv-past-go {
+  color: #635d58;
+}
+html[data-theme="light"] .iv-progress-label {
+  color: #cc8400;
+}
+html[data-theme="light"] .iv-timer {
+  color: #514941;
+}
+html[data-theme="light"] .iv-ghost {
+  border: 1px solid rgba(60,38,20,0.15);
+  color: #3c342d;
+}
+html[data-theme="light"] .iv-ghost:hover {
+  border-color: rgba(255,126,26,0.675);
+  color: #32210c;
+}
+html[data-theme="light"] .iv-progress {
+  background: rgba(60,38,20,0.072);
+}
+html[data-theme="light"] .iv-interviewer strong {
+  color: #32210c;
+}
+html[data-theme="light"] .iv-interviewer small {
+  color: #635d58;
+}
+html[data-theme="light"] .iv-avatar {
+  border: 1px solid rgba(255,176,0,0.525);
+  color: #cc8d00;
+  background: linear-gradient(145deg, rgba(255,92,0,0.198), rgba(255,176,0,0.045));
+}
+html[data-theme="light"] .iv-question {
+  color: #32210c;
+}
+html[data-theme="light"] .iv-question code,
+html[data-theme="light"] .iv-feedback code,
+html[data-theme="light"] .iv-report code {
+  background: rgba(60,38,20,0.072);
+}
+html[data-theme="light"] .iv-answer {
+  border: 1px solid rgba(60,38,20,0.15);
+  color: #32210c;
+  background: rgba(255,251,246,0.25);
+}
+html[data-theme="light"] .iv-mic {
+  border: 1px solid rgba(60,38,20,0.175);
+  color: #3c342d;
+  background: rgba(60,38,20,0.027);
+}
+html[data-theme="light"] .iv-mic[aria-pressed="true"] {
+  border-color: rgba(255,90,70,0.9);
+  color: #cc1c00;
+  background: rgba(255,90,70,0.108);
+}
+html[data-theme="light"] .iv-kbd-tip kbd {
+  border: 1px solid rgba(60,38,20,0.225);
+}
+html[data-theme="light"] .iv-error {
+  border: 1px solid rgba(255,138,122,0.525);
+  color: #cc1800;
+  background: rgba(255,90,70,0.072);
+}
+html[data-theme="light"] .iv-error-card p {
+  color: #cc1800;
+}
+html[data-theme="light"] .iv-fb-head strong {
+  color: #32210c;
+}
+html[data-theme="light"] .iv-fb-head p {
+  color: #3c342d;
+}
+html[data-theme="light"] .iv-good {
+  color: #1ab267;
+  background: rgba(83,230,157,0.09);
+  box-shadow: inset 0 0 0 1px rgba(83,230,157,0.193);
+}
+html[data-theme="light"] .iv-ok {
+  color: #cc8400;
+  background: rgba(255,176,0,0.09);
+  box-shadow: inset 0 0 0 1px rgba(255,176,0,0.193);
+}
+html[data-theme="light"] .iv-low {
+  color: #cc1900;
+  background: rgba(255,90,70,0.09);
+  box-shadow: inset 0 0 0 1px rgba(255,90,70,0.193);
+}
+html[data-theme="light"] .iv-fb-col h4,
+html[data-theme="light"] .iv-fb-ideal h4,
+html[data-theme="light"] .iv-qa h4 {
+  color: #514941;
+}
+html[data-theme="light"] .iv-fb-col ul {
+  color: #3c342d;
+}
+html[data-theme="light"] .iv-fb-grid .iv-fb-col {
+  background: rgba(60,38,20,0.023);
+}
+html[data-theme="light"] .iv-fb-good h4,
+html[data-theme="light"] .iv-fb-good h3 {
+  color: #1ab267;
+}
+html[data-theme="light"] .iv-fb-improve h4,
+html[data-theme="light"] .iv-fb-improve h3 {
+  color: #cc8400;
+}
+html[data-theme="light"] .iv-fb-ideal {
+  background: rgba(255,126,26,0.054);
+}
+html[data-theme="light"] .iv-fb-ideal p {
+  color: #372d24;
+}
+html[data-theme="light"] .iv-fb-yours {
+  color: #514941;
+}
+html[data-theme="light"] .iv-loading {
+  color: #3c342d;
+}
+html[data-theme="light"] .iv-summary {
+  color: #3c342d;
+}
+html[data-theme="light"] .iv-ring {
+  background: conic-gradient(currentColor calc(var(--p) * 1%), rgba(60,38,20,0.072) 0);
+}
+html[data-theme="light"] .iv-ring::before {
+  background: #fcfbfa;
+}
+html[data-theme="light"] .iv-ring b {
+  color: #32210c;
+}
+html[data-theme="light"] .iv-ring small {
+  color: #635d58;
+}
+html[data-theme="light"] .iv-v-strong-hire,
+html[data-theme="light"] .iv-v-hire {
+  color: #1ab267;
+  background: rgba(83,230,157,0.09);
+}
+html[data-theme="light"] .iv-v-lean-hire {
+  color: #cc8400;
+  background: rgba(255,176,0,0.09);
+}
+html[data-theme="light"] .iv-v-not-yet {
+  color: #cc1900;
+  background: rgba(255,90,70,0.09);
+}
+html[data-theme="light"] .iv-skill {
+  color: #3c342d;
+}
+html[data-theme="light"] .iv-skill b {
+  color: #32210c;
+}
+html[data-theme="light"] .iv-skill-bar {
+  background: rgba(60,38,20,0.063);
+}
+html[data-theme="light"] .iv-skill-bar i.iv-good {
+  background: #53e69d;
+}
+html[data-theme="light"] .iv-skill-bar i.iv-ok {
+  background: #ffb000;
+}
+html[data-theme="light"] .iv-skill-bar i.iv-low {
+  background: #ff7a66;
+}
+html[data-theme="light"] .iv-qa {
+  border-top: 1px solid rgba(60,38,20,0.088);
+}
+html[data-theme="light"] .iv-qa-n {
+  color: #cc8400;
+}
+html[data-theme="light"] .iv-qa-q {
+  color: #372d24;
+}
+html[data-theme="light"] .iv-qa p {
+  color: #3c342d;
+}
 html[data-theme="light"] .ar-hud {
   color: #635d58;
 }
