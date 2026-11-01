@@ -3088,6 +3088,10 @@ h1 #user-name { overflow-wrap: anywhere; }
 .iv-toon .cz-listen, .iv-toon .cz-think, .iv-toon .cz-sparks { translate: calc(var(--px) * 9px) calc(var(--py) * 6px); }
 .iv-toon .cz-body { animation: cz-breathe 4.2s ease-in-out infinite; transform-box: view-box; transform-origin: 100px 220px; translate: calc(var(--px) * 2px) 0; }
 .iv-toon .cz-head { transform-box: view-box; transform-origin: 100px 140px; rotate: var(--head-rot, var(--tilt, 0deg)); translate: calc(var(--px) * 3px) calc(var(--head-y, 0px) + var(--py) * 2px); }
+/* Arm and hand colours live on the SVG itself, so the light theme leaves the skin and sleeves alone. */
+.iv-toon .cz-hand .cz-h-fist, .iv-toon .cz-hand .cz-h-thumb { display: none; }
+.iv-toon .cz-hand[data-shape="fist"] .cz-h-open, .iv-toon .cz-hand[data-shape="thumb"] .cz-h-open { display: none; }
+.iv-toon .cz-hand[data-shape="fist"] .cz-h-fist, .iv-toon .cz-hand[data-shape="thumb"] .cz-h-thumb { display: inline; }
 .iv-toon .cz-face { translate: calc(var(--px) * 3px) calc(var(--py) * 2px); }
 .iv-toon .cz-hair { translate: calc(var(--px) * -1px) calc(var(--py) * -1px); }
 .iv-toon .cz-eyes { transform-box: fill-box; transform-origin: center; translate: var(--ex) var(--ey); transition: scale .07s ease; }

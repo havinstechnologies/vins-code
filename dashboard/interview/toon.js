@@ -7,8 +7,10 @@
 //   --ex / --ey             where the eyes look: the cursor, idle glances, up while thinking, at the learner while listening
 //   --brow                  eyebrow lift on emphasised words
 //   --lvl 0..1              how loud the learner is speaking
-// The hands are posed directly (SVG transform): gestures while talking, hand on chin while thinking,
-// a thumbs-up when happy, the odd glasses adjust when idle. Blinks are random.
+// The arms are posed directly in SVG: each wrist springs towards a target, a two-segment arm bends at the
+// elbow to reach it from the shoulder, and the hand follows the forearm's angle. Poses: open-palm gestures
+// while talking, a hand cupped to the ear while listening, a fist under the chin while thinking, a thumbs-up
+// when happy, the odd glasses push when idle. Blinks are random.
 // Everything stops for prefers-reduced-motion (the cartoon then holds a still pose).
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -32,12 +34,15 @@ function viseme(word) {
   return [1, 1.05];
 }
 
-// Hand poses, relative to the hand's resting spot below the frame: [dx, dy, rotate].
-const REST = [0, 46, 0];
+// Arm poses: wrist target [x, y, twist] in viewBox units, plus the hand shape (open | fist | thumb).
+const ARM = 66;   // shoulder-to-wrist length when straight
+const SHOULDER = { l: [54, 176], r: [146, 176] };
+const REST = { l: [46, 244, 0], r: [154, 244, 0] };
 const POSE = {
-  thinkR: [-12, -50, -26],     // hand on chin
-  thumbR: [4, -46, 8],         // thumbs-up
-  glassesR: [15, -100, -30],   // pushes the glasses up
+  thinkR: [107, 161, 26],      // fist under the chin
+  thumbR: [152, 152, 14],      // thumbs-up
+  glassesR: [132, 114, -12],   // pushes the glasses up
+  earL: [34, 122, 8],          // hand cupped to the ear
 };
 
 export function createToon(svg) {
@@ -63,10 +68,34 @@ export function createToon(svg) {
   const par = { x: spring(0, 0.05, 0.82), y: spring(0, 0.05, 0.82) };
   const wide = spring(1, 0.3, 0.6);
   const brow = spring(0, 0.2, 0.68);
-  const hands = {
-    l: { el: svg.querySelector(".cz-hand-l"), s: REST.map((v) => spring(v, 0.09, 0.78)) },
-    r: { el: svg.querySelector(".cz-hand-r"), s: REST.map((v) => spring(v, 0.09, 0.78)) },
-  };
+  const arms = {};
+  for (const side of ["l", "r"]) {
+    arms[side] = {
+      side: side === "l" ? -1 : 1,
+      paths: svg.querySelectorAll(`.cz-arm-${side} path`),
+      hand: svg.querySelector(`.cz-hand-${side}`),
+      s: REST[side].map((v) => spring(v, 0.09, 0.78)),
+      shape: "open",
+    };
+  }
+  // Bends the arm at the elbow so it reaches (x, y) from the shoulder, and turns the hand along the forearm.
+  function poseArm(a, sx, sy, x, y, twist) {
+    let dx = x - sx, dy = y - sy, d = Math.hypot(dx, dy) || 1;
+    if (d > ARM - 1) { const k = (ARM - 1) / d; x = sx + dx * k; y = sy + dy * k; dx *= k; dy *= k; d = ARM - 1; }
+    const bend = Math.sqrt((ARM / 2) ** 2 - (d / 2) ** 2);
+    let nx = -dy / d, ny = dx / d;
+    if (nx * a.side * 0.4 + ny < 0) { nx = -nx; ny = -ny; }   // elbows point down and a little outwards
+    const mx = (sx + x) / 2, my = (sy + y) / 2;
+    const cx = 2 * (mx + nx * bend) - mx, cy = 2 * (my + ny * bend) - my;   // curve passes through the elbow
+    const path = `M${sx} ${sy} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
+    a.paths.forEach((p) => p.setAttribute("d", path));
+    // The hand follows the forearm, but only halfway when raised, so gestures stay upright and readable.
+    let forearm = (Math.atan2(y - cy, x - cx) * 180) / Math.PI + 90;
+    forearm = ((forearm + 540) % 360) - 180;
+    if (Math.abs(forearm) < 120) forearm *= 0.5;
+    const angle = forearm + twist * a.side;
+    a.hand.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(1)}) scale(${a.side < 0 ? -1.15 : 1.15} 1.15)`);
+  }
 
   const set = (name, value) => svg.style.setProperty(name, value);
 
@@ -90,20 +119,22 @@ export function createToon(svg) {
 
   const clamp = (v, lo = -1, hi = 1) => Math.max(lo, Math.min(hi, v));
 
-  function handTargets(t, now) {
+  // Wrist targets and hand shapes for the current state.
+  function armTargets(t, now) {
     const since = (now - stateAt) / 1000;
     if (state === "talking") {
-      const e = emphasis * 10;
+      const e = emphasis * 9;
       return {
-        l: [8 + Math.sin(t * 2.1) * 5, -24 + Math.sin(t * 3.3) * 7 - e, -12 + Math.sin(t * 2.7) * 9],
-        r: [-8 + Math.sin(t * 2.4 + 1) * 5, -30 + Math.sin(t * 2.9 + 2) * 8 - e * 1.3, 12 + Math.sin(t * 3.1 + 1) * 10],
+        l: [[70 + Math.sin(t * 2.1) * 6, 170 + Math.sin(t * 3.3) * 6 - e, -8 + Math.sin(t * 2.7) * 12], "open"],
+        r: [[130 + Math.sin(t * 2.4 + 1) * 6, 166 + Math.sin(t * 2.9 + 2) * 7 - e * 1.3, -8 + Math.sin(t * 3.1 + 1) * 12], "open"],
       };
     }
-    if (state === "thinking") return { l: REST, r: POSE.thinkR.map((v, i) => v + (i === 2 ? Math.sin(t * 1.6) * 3 : 0)) };
-    if (state === "happy" && since < 2.6) return { l: REST, r: POSE.thumbR };
-    if (state === "listening") return { l: REST, r: [0, 18 - level * 14, 6] };
-    if (now < glassesUntil) return { l: REST, r: POSE.glassesR };
-    return { l: REST, r: REST };
+    const rest = (side) => [REST[side], "open"];
+    if (state === "thinking") return { l: rest("l"), r: [[POSE.thinkR[0], POSE.thinkR[1] + Math.sin(t * 1.6) * 1.5, POSE.thinkR[2]], "fist"] };
+    if (state === "happy" && since < 2.6) return { l: rest("l"), r: [POSE.thumbR, "thumb"] };
+    if (state === "listening") return { l: [[POSE.earL[0], POSE.earL[1] + level * 3, POSE.earL[2]], "open"], r: rest("r") };
+    if (now < glassesUntil) return { l: rest("l"), r: [POSE.glassesR, "open"] };
+    return { l: rest("l"), r: rest("r") };
   }
 
   function frame(now) {
@@ -150,11 +181,16 @@ export function createToon(svg) {
 
     // Hands: the odd glasses adjust when idle; otherwise the pose for the state.
     if (state === "idle" && now > nextGlasses) { glassesUntil = now + 1300; nextGlasses = now + 14000 + Math.random() * 12000; }
-    const ht = handTargets(t, now);
+    const targets = armTargets(t, now);
     for (const side of ["l", "r"]) {
-      const hnd = hands[side];
-      const [x, y, r] = hnd.s.map((s, i) => s.step(ht[side][i]));
-      hnd.el?.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${r.toFixed(2)} 0 40)`);
+      const a = arms[side];
+      const [target, shape] = targets[side];
+      const [x, y, twist] = a.s.map((sp, i) => sp.step(target[i]));
+      // Switch the hand shape once the hand is nearly there (or on its way back down).
+      const near = Math.hypot(x - target[0], y - target[1]) < 14;
+      const next = near ? shape : a.shape === shape ? shape : "open";
+      if (next !== a.shape) { a.shape = next; a.hand.dataset.shape = next; }
+      poseArm(a, ...SHOULDER[side], x, y, twist);
     }
 
     set("--mouth", mouth.toFixed(3));
