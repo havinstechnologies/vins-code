@@ -1,11 +1,13 @@
 // AI Interview: a mock interview with an AI interviewer (jobfinder-codeinti Worker, POST /interview).
-//   setup -> one question at a time (read out loud if wanted) -> the learner types or speaks an answer
-//   -> score, strengths, what to improve and a model answer -> next question ... -> final report.
+//   setup -> a cartoon interviewer reads each question out loud -> the learner answers by voice only
+//   (speech-to-text, live transcript, no typing) -> score, strengths, what to improve and a model answer
+//   -> next question ... -> final report.
 // Reports are saved on the Worker for the learner's account and listed under "Past interviews".
 // An interview in progress is kept in sessionStorage, so a refresh doesn't lose it.
 // AI text is always shown as plain text (`backticks` become <code>), never parsed as HTML.
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { firebaseApp, h, timeAgo } from "../notes/notes-shared.js";
+import { createToon, micLevel } from "./toon.js";
 
 const API = "https://jobfinder-codeinti.cloudgcp08.workers.dev/interview";
 const ROLES = ["Python Developer", "GenAI Engineer", "Data Analyst", "Cloud / DevOps Engineer", "Full-stack Developer", "Forward Deployed Engineer"];
@@ -87,6 +89,7 @@ const count = segment("iv-count");
 
 $("iv-start").addEventListener("click", async () => {
   const note = $("iv-start-note");
+  if (!Recognition) { note.textContent = "This browser can't turn speech into text. Open this page in Chrome or Edge to take the interview."; return; }
   if (!role) { note.textContent = "Type the role you're interviewing for."; custom.focus(); return; }
   const setup = { role, level: level(), type: type(), count: Number(count()), focus: $("iv-focus").value.trim() };
   const btn = $("iv-start");
@@ -94,7 +97,7 @@ $("iv-start").addEventListener("click", async () => {
   note.textContent = "The interviewer is preparing your first question…";
   try {
     const { question } = await api({ action: "turn", setup, history: [] });
-    state = { setup, turns: [], current: { q: question.text, topic: question.topic }, startedAt: Date.now(), voice: $("iv-voice").checked };
+    state = { setup, turns: [], current: { q: question.text, topic: question.topic }, startedAt: Date.now() };
     store.set(state);
     note.textContent = "";
     openRoom();
@@ -106,11 +109,21 @@ $("iv-start").addEventListener("click", async () => {
 });
 
 // ---------- interview room ----------
-const answer = $("iv-answer");
 const feedbackBox = $("iv-feedback");
 const errorBox = $("iv-error");
+const transcript = $("iv-transcript");
+const toonEl = $("iv-toon");
+const face = createToon(toonEl);
 let qStart = Date.now();
 let timer = 0;
+let spoken = "";    // what the learner has said for this question (final speech results)
+let interim = "";   // words still being recognised
+
+// The cartoon: idle | talking | listening | thinking | happy
+function toon(stateName, status) {
+  face.setState(stateName);
+  $("iv-toon-status").textContent = status;
+}
 
 function openRoom() {
   show("room");
@@ -124,53 +137,100 @@ function renderQuestion() {
   $("iv-progress-bar").style.width = `${((n - 1) / total) * 100}%`;
   $("iv-topic").textContent = `${state.current.topic} · ${state.setup.role}`;
   const q = $("iv-question");
-  q.replaceChildren(rich("span", "", state.current.q));
+  q.replaceChildren(...spokenWords(state.current.q));
   q.classList.remove("iv-in");
   void q.offsetWidth;
   q.classList.add("iv-in");
   feedbackBox.hidden = true;
   errorBox.hidden = true;
   $("iv-answer-card").hidden = false;
-  answer.value = state.draft || "";
-  answer.readOnly = false;
-  updateChars();
+  spoken = state.draft || "";
+  interim = "";
+  renderTranscript();
   setBusy(false);
   qStart = Date.now();
   clearInterval(timer);
   timer = setInterval(tick, 1000);
   tick();
-  if (state.voice) speak(state.current.q);
-  answer.focus({ preventScroll: true });
+  askAloud();
+}
+
+// The question as word spans (code in backticks as <code>), each tagged with its offset in the text that is
+// spoken, so the word being said can be highlighted from speechSynthesis boundary events.
+function spokenWords(text) {
+  const nodes = [];
+  let at = 0;
+  String(text).split(/(`[^`\n]+`)/).forEach((part) => {
+    if (!part) return;
+    const code = /^`[^`]+`$/.test(part);
+    const body = code ? part.slice(1, -1) : part;
+    if (code) {
+      const c = h("code", "iv-w", body);
+      c.dataset.at = at;
+      nodes.push(c);
+      at += body.length;
+      return;
+    }
+    body.split(/(\s+)/).forEach((w) => {
+      if (!w) return;
+      if (/^\s+$/.test(w)) nodes.push(w);
+      else { const span = h("span", "iv-w", w); span.dataset.at = at; nodes.push(span); }
+      at += w.length;
+    });
+  });
+  return nodes;
+}
+function markSpoken(charIndex) {
+  const q = $("iv-question");
+  q.classList.toggle("iv-karaoke", charIndex >= 0 && charIndex !== Infinity);   // only when the browser reports words
+  const words = [...q.querySelectorAll(".iv-w")];
+  words.forEach((w) => {
+    const start = Number(w.dataset.at);
+    w.classList.toggle("iv-said", start < charIndex);
+    w.classList.toggle("iv-now", charIndex != null && start <= charIndex && charIndex < start + w.textContent.length);
+  });
+}
+
+// Reads the question, then starts listening for the answer.
+function askAloud() {
+  stopMic();
+  markSpoken(-1);
+  speak(state.current.q, () => {
+    markSpoken(Infinity);
+    if (state?.current && !$("iv-answer-card").hidden) startMic();
+  }, "Asking…", markSpoken);
 }
 
 function tick() {
   const s = Math.floor((Date.now() - qStart) / 1000);
   $("iv-timer").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
-function updateChars() { $("iv-count-chars").textContent = `${answer.value.length} / 3000`; }
-answer.addEventListener("input", () => {
-  updateChars();
-  if (state) { state.draft = answer.value; store.set(state); }
-});
-answer.addEventListener("keydown", (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); submit(false); }
-});
+
+function renderTranscript() {
+  const text = (spoken + (interim ? ` ${interim}` : "")).trim();
+  if (!text) { transcript.replaceChildren(h("span", "iv-placeholder", "Your words will appear here as you speak…")); return; }
+  transcript.replaceChildren(h("span", "", spoken.trim()), interim ? h("span", "iv-interim", ` ${interim}`) : "");
+  transcript.scrollTop = transcript.scrollHeight;
+}
 
 function setBusy(busy) {
-  for (const id of ["iv-submit", "iv-skip", "iv-mic"]) $(id).disabled = busy;
-  $("iv-submit").textContent = busy ? "Checking your answer…" : "Submit answer";
-  $("iv-answer-card").classList.toggle("iv-busy", busy);
+  for (const id of ["iv-submit", "iv-skip", "iv-mic", "iv-redo"]) $(id).disabled = busy;
+  $("iv-submit").textContent = busy ? "Checking your answer…" : "Done, submit answer";
 }
 
 async function submit(skip) {
   if (!state?.current) return;
-  const text = skip ? "" : answer.value.trim();
-  if (!skip && text.length < 3) { errorBox.textContent = "Write or say an answer first, or press Skip."; errorBox.hidden = false; return; }
+  const text = skip ? "" : `${spoken} ${interim}`.trim();
+  if (!skip && text.length < 3) {
+    errorBox.textContent = "I didn't catch an answer yet. Tap the mic and speak, or press Skip.";
+    errorBox.hidden = false;
+    return;
+  }
   stopMic();
   stopSpeaking();
   setBusy(true);
   errorBox.hidden = true;
-  answer.readOnly = true;
+  toon("thinking", "Thinking about your answer…");
   try {
     const history = state.turns.map((t) => ({ q: t.q, a: t.a }));
     const { feedback, question } = await api({ action: "turn", setup: state.setup, history, current: { q: state.current.q, a: text } });
@@ -180,15 +240,26 @@ async function submit(skip) {
     state.draft = "";
     store.set(state);
     renderFeedback(feedback, text);
+    toon(feedback.score >= 7 ? "happy" : "idle", feedback.score >= 7 ? "Nice answer!" : "Here's my feedback");
+    speak(`${feedback.score} out of 10. ${feedback.verdict}`, () => toon(feedback.score >= 7 ? "happy" : "idle", "Ready when you are"), "Feedback");
   } catch (error) {
     errorBox.textContent = error.message;
     errorBox.hidden = false;
-    answer.readOnly = false;
+    toon("idle", "Something went wrong — try again");
     setBusy(false);
   }
 }
 $("iv-submit").addEventListener("click", () => submit(false));
 $("iv-skip").addEventListener("click", () => submit(true));
+$("iv-redo").addEventListener("click", () => {
+  spoken = "";
+  interim = "";
+  state.draft = "";
+  store.set(state);
+  renderTranscript();
+  errorBox.hidden = true;
+  startMic();
+});
 
 function scoreClass(score) { return score >= 8 ? "good" : score >= 5 ? "ok" : "low"; }
 
@@ -247,6 +318,7 @@ $("iv-quit").addEventListener("click", () => {
 // ---------- report ----------
 async function finish() {
   stopSpeaking();
+  stopMic();
   const box = $("iv-report");
   box.replaceChildren(loadingCard("Writing your interview report…"));
   show("report");
@@ -340,7 +412,7 @@ async function startWith(setup) {
   box.replaceChildren(loadingCard("The interviewer is preparing your first question…"));
   try {
     const { question } = await api({ action: "turn", setup, history: [] });
-    state = { setup, turns: [], current: { q: question.text, topic: question.topic }, startedAt: Date.now(), voice: $("iv-voice").checked };
+    state = { setup, turns: [], current: { q: question.text, topic: question.topic }, startedAt: Date.now() };
     store.set(state);
     openRoom();
   } catch (error) {
@@ -370,60 +442,108 @@ async function loadPast() {
   } catch { /* past interviews are optional */ }
 }
 
-// ---------- voice: read questions out loud ----------
+// ---------- voice: the interviewer talks ----------
 const synth = window.speechSynthesis;
-function speak(text) {
-  if (!synth) return;
+let speakGuard = 0;
+function speak(text, after = () => {}, status = "Asking…", onWord = () => {}) {
+  clearTimeout(speakGuard);
+  if (!synth) { after(); return; }
   synth.cancel();
-  const u = new SpeechSynthesisUtterance(text.replace(/`/g, ""));
+  const u = new SpeechSynthesisUtterance(String(text).replace(/`/g, ""));
   u.lang = "en-US";
   u.rate = 1;
-  const voice = synth.getVoices().find((v) => /en[-_](US|GB|IN)/i.test(v.lang) && /natural|google|samantha|daniel/i.test(v.name)) || synth.getVoices().find((v) => /^en/i.test(v.lang));
+  const voices = synth.getVoices();
+  const voice = voices.find((v) => /en[-_](US|GB|IN)/i.test(v.lang) && /natural|google|samantha|daniel/i.test(v.name)) || voices.find((v) => /^en/i.test(v.lang));
   if (voice) u.voice = voice;
-  const avatar = $("iv-avatar");
-  u.onstart = () => avatar.classList.add("iv-talking");
-  u.onend = u.onerror = () => avatar.classList.remove("iv-talking");
+  let done = false;
+  const finish = () => { if (done) return; done = true; clearTimeout(speakGuard); if (toonEl.dataset.state === "talking") toon("idle", "Your turn"); after(); };
+  u.onstart = () => toon("talking", status);
+  u.onboundary = (e) => { if (!e.name || e.name === "word") { face.word(); onWord(e.charIndex); } };
+  u.onend = u.onerror = finish;
+  // Some browsers never fire onend: move on after a generous estimate of the speaking time.
+  speakGuard = setTimeout(finish, 2500 + String(text).length * 90);
+  toon("talking", status);
   synth.speak(u);
 }
-function stopSpeaking() { synth?.cancel(); $("iv-avatar").classList.remove("iv-talking"); }
-$("iv-speak").addEventListener("click", () => state?.current && speak(state.current.q));
-if (!synth) $("iv-speak").hidden = true;
+function stopSpeaking() { clearTimeout(speakGuard); synth?.cancel(); }
+$("iv-speak").addEventListener("click", () => state?.current && !$("iv-answer-card").hidden && askAloud());
 
-// ---------- voice: answer by speaking ----------
+// ---------- voice: the learner answers (speech only) ----------
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null;
-function stopMic() { if (rec) { rec.onend = null; rec.stop(); rec = null; } micUi(false); }
+let listening = false;   // the learner wants the mic on (the browser stops it after silences; we restart it)
+let stopLevel = () => {};
+let levelRun = 0;
+const micBtn = $("iv-mic");
+function meterOn() {
+  const run = ++levelRun;
+  micLevel((v) => { face.level(v); micBtn.style.setProperty("--lvl", v.toFixed(3)); })
+    .then((stop) => { if (run === levelRun && listening) stopLevel = stop; else stop(); });
+}
+function meterOff() { levelRun++; stopLevel(); stopLevel = () => {}; face.level(0); micBtn.style.setProperty("--lvl", 0); }
+
 function micUi(on) {
   $("iv-mic").setAttribute("aria-pressed", String(on));
-  $("iv-mic-label").textContent = on ? "Listening… tap to stop" : "Speak";
+  $("iv-mic-label").textContent = on ? "Listening… tap the mic to pause" : spoken ? "Paused. Tap the mic to keep talking" : "Tap the mic and answer out loud";
 }
-if (!Recognition) $("iv-mic").hidden = true;
-$("iv-mic").addEventListener("click", () => {
-  if (rec) { stopMic(); return; }
+function startMic() {
+  if (!Recognition || listening) return;
   stopSpeaking();
-  rec = new Recognition();
-  rec.lang = "en-IN";
-  rec.continuous = true;
-  rec.interimResults = true;
-  const base = answer.value ? `${answer.value.replace(/\s+$/, "")} ` : "";
-  let finalText = "";
-  rec.onresult = (e) => {
-    let interim = "";
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
-      else interim += e.results[i][0].transcript;
-    }
-    answer.value = (base + finalText + interim).slice(0, 3000);
-    updateChars();
-    if (state) { state.draft = answer.value; store.set(state); }
-  };
-  rec.onerror = (e) => {
-    if (e.error === "not-allowed") { errorBox.textContent = "Allow microphone access to answer by voice, or type your answer."; errorBox.hidden = false; }
-  };
-  rec.onend = () => { rec = null; micUi(false); };
-  rec.start();
+  listening = true;
   micUi(true);
-});
+  toon("listening", "Listening…");
+  meterOn();
+  const begin = () => {
+    const r = new Recognition();
+    rec = r;
+    r.lang = "en-IN";
+    r.continuous = true;
+    r.interimResults = true;
+    r.onresult = (e) => {
+      if (rec !== r) return;   // a stopped or replaced recogniser: ignore late words
+      interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) spoken = `${spoken} ${t}`.replace(/\s+/g, " ").trim().slice(0, 3000);
+        else interim += t;
+      }
+      renderTranscript();
+      if (state) { state.draft = spoken; store.set(state); }
+    };
+    r.onerror = (e) => {
+      if (rec !== r) return;
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        listening = false;
+        errorBox.textContent = "Allow microphone access in your browser to answer — this interview is spoken only.";
+        errorBox.hidden = false;
+        toon("idle", "I can't hear you yet");
+      }
+    };
+    r.onend = () => {
+      if (rec !== r) return;
+      rec = null;
+      if (listening) { try { begin(); } catch { listening = false; micUi(false); } }   // keep listening through pauses
+      else micUi(false);
+    };
+    r.start();
+  };
+  try { begin(); } catch { listening = false; micUi(false); }
+}
+function stopMic() {
+  listening = false;
+  meterOff();
+  const r = rec;
+  rec = null;
+  if (r) { try { r.abort(); } catch { /* already stopped */ } }
+  if (interim) { spoken = `${spoken} ${interim}`.trim(); interim = ""; renderTranscript(); }
+  micUi(false);
+  if (toonEl.dataset.state === "listening") toon("idle", spoken ? "Take your time" : "Your turn");
+}
+$("iv-mic").addEventListener("click", () => (listening ? stopMic() : startMic()));
+if (!Recognition) {
+  $("iv-mic-note").textContent = "⚠️ This browser can't turn speech into text, and this interview is spoken only. Please open it in Chrome or Edge.";
+  $("iv-mic-note").classList.add("iv-mic-warn");
+}
 
 // ---------- start ----------
 const saved = store.get();
