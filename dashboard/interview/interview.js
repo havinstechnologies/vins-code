@@ -213,19 +213,38 @@ function renderTranscript() {
   transcript.scrollTop = transcript.scrollHeight;
 }
 
+let sending = false;
 function setBusy(busy) {
-  for (const id of ["iv-submit", "iv-skip", "iv-mic", "iv-redo"]) $(id).disabled = busy;
-  $("iv-submit").textContent = busy ? "Checking your answer…" : "Done, submit answer";
+  sending = busy;
+  for (const id of ["iv-mic", "iv-redo"]) $(id).disabled = busy;
 }
 
-async function submit(skip) {
-  if (!state?.current) return;
-  const text = skip ? "" : `${spoken} ${interim}`.trim();
-  if (!skip && text.length < 3) {
-    errorBox.textContent = "I didn't catch an answer yet. Tap the mic and speak, or press Skip.";
-    errorBox.hidden = false;
-    return;
+// Answers send themselves: SILENCE_MS after the learner stops talking, or as "no answer" after NO_ANSWER_MS
+// without a word. A small bar shows the countdown; any new word restarts it.
+const SILENCE_MS = 3000;
+const NO_ANSWER_MS = 30000;
+let autoTimer = 0;
+const autoBox = $("iv-autosend");
+function armAutoSend() {
+  clearTimeout(autoTimer);
+  const said = `${spoken} ${interim}`.trim();
+  const has = said.length >= 3;
+  const wait = has ? SILENCE_MS : NO_ANSWER_MS;
+  autoBox.hidden = !has;
+  if (has) {
+    const bar = autoBox.querySelector("i");
+    bar.style.animation = "none";
+    void bar.offsetWidth;
+    bar.style.animation = `iv-fill ${wait}ms linear forwards`;
+    $("iv-autosend-text").textContent = interim ? "Listening…" : "Sending your answer when you stop talking…";
   }
+  autoTimer = setTimeout(() => { if (listening && !sending) submit(!has); }, wait);
+}
+function cancelAutoSend() { clearTimeout(autoTimer); autoBox.hidden = true; }
+
+async function submit(skip) {
+  if (!state?.current || sending) return;
+  const text = skip ? "" : `${spoken} ${interim}`.trim();
   stopMic();
   stopSpeaking();
   setBusy(true);
@@ -243,14 +262,12 @@ async function submit(skip) {
     toon(feedback.score >= 7 ? "happy" : "idle", feedback.score >= 7 ? "Nice answer!" : "Here's my feedback");
     speak(`${feedback.score} out of 10. ${feedback.verdict}`, () => toon(feedback.score >= 7 ? "happy" : "idle", "Ready when you are"), "Feedback");
   } catch (error) {
-    errorBox.textContent = error.message;
+    errorBox.textContent = `${error.message} Tap the mic to send your answer again.`;
     errorBox.hidden = false;
     toon("idle", "Something went wrong — try again");
     setBusy(false);
   }
 }
-$("iv-submit").addEventListener("click", () => submit(false));
-$("iv-skip").addEventListener("click", () => submit(true));
 $("iv-redo").addEventListener("click", () => {
   spoken = "";
   interim = "";
@@ -278,7 +295,7 @@ function renderFeedback(f, text) {
   if (f.improve.length) { const c = h("div", "iv-fb-col iv-fb-improve"); c.append(h("h4", "", "To improve"), list("", f.improve)); grid.append(c); }
 
   const yours = h("details", "iv-fb-yours");
-  yours.append(h("summary", "", "Your answer"), h("p", "", text || "(skipped)"));
+  yours.append(h("summary", "", "Your answer"), h("p", "", text || "(no answer)"));
   const ideal = h("div", "iv-fb-ideal");
   ideal.append(h("h4", "", "A strong answer"), rich("p", "", f.ideal));
 
@@ -484,7 +501,10 @@ function meterOff() { levelRun++; stopLevel(); stopLevel = () => {}; face.level(
 
 function micUi(on) {
   $("iv-mic").setAttribute("aria-pressed", String(on));
-  $("iv-mic-label").textContent = on ? "Listening… tap the mic to pause" : spoken ? "Paused. Tap the mic to keep talking" : "Tap the mic and answer out loud";
+  $("iv-mic").setAttribute("aria-label", on ? "Send my answer now" : "Start answering");
+  $("iv-mic-label").textContent = on
+    ? (spoken ? "Listening… stop talking to send, or tap the mic" : "Listening… answer out loud")
+    : (spoken ? "Tap the mic to keep talking" : "Tap the mic and answer out loud");
 }
 function startMic() {
   if (!Recognition || listening) return;
@@ -493,6 +513,7 @@ function startMic() {
   micUi(true);
   toon("listening", "Listening…");
   meterOn();
+  armAutoSend();
   const begin = () => {
     const r = new Recognition();
     rec = r;
@@ -508,6 +529,8 @@ function startMic() {
         else interim += t;
       }
       renderTranscript();
+      micUi(true);
+      armAutoSend();
       if (state) { state.draft = spoken; store.set(state); }
     };
     r.onerror = (e) => {
@@ -531,6 +554,7 @@ function startMic() {
 }
 function stopMic() {
   listening = false;
+  cancelAutoSend();
   meterOff();
   const r = rec;
   rec = null;
@@ -539,7 +563,12 @@ function stopMic() {
   micUi(false);
   if (toonEl.dataset.state === "listening") toon("idle", spoken ? "Take your time" : "Your turn");
 }
-$("iv-mic").addEventListener("click", () => (listening ? stopMic() : startMic()));
+// Tapping the mic while listening sends the answer now (or pauses if nothing was said yet).
+$("iv-mic").addEventListener("click", () => {
+  if (!listening) { startMic(); return; }
+  if (`${spoken} ${interim}`.trim().length >= 3) submit(false);
+  else stopMic();
+});
 if (!Recognition) {
   $("iv-mic-note").textContent = "⚠️ This browser can't turn speech into text, and this interview is spoken only. Please open it in Chrome or Edge.";
   $("iv-mic-note").classList.add("iv-mic-warn");

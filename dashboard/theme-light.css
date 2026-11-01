@@ -4158,6 +4158,12 @@ html[data-theme="light"] .iv-transcript {
 html[data-theme="light"] .iv-placeholder {
   color: #706861;
 }
+html[data-theme="light"] .iv-autosend-bar {
+  background: rgba(60,38,20,0.072);
+}
+html[data-theme="light"] .iv-autosend small {
+  color: #514941;
+}
 html[data-theme="light"] .iv-interim {
   color: #635d58;
 }
