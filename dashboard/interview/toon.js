@@ -1,26 +1,76 @@
-// The cartoon interviewer's motion. CSS owns the poses per state (data-state on the <svg>);
-// this drives the parts that need to feel alive, through CSS custom properties on the <svg>:
-//   --mouth  0..1  lip-sync: syllable-like movement while talking, with a kick on every spoken word
-//   --ex/--ey      where the eyes look: at the cursor, up while thinking, towards the learner while listening
-//   --sway         a slow idle head sway
-//   --lvl   0..1   how loud the learner is speaking (drives the listening waves and a small nod)
-// Blinks are random (with the odd double blink). Everything stops for prefers-reduced-motion.
+// The cartoon interviewer's motion. CSS owns the static looks per state (data-state on the <svg>);
+// this runs one animation loop that makes it feel alive, through CSS custom properties on the <svg>:
+//   --mouth 0..1 / --wide   lip-sync: mouth opening and width. Each spoken word sets a viseme from its letters
+//                           (round for o/u, wide for e/i, closed for m/b/p) on top of a syllable rhythm.
+//   --head-rot / --head-y   head tilt and bob, on springs (overshoot and settle), nodding to the learner's voice
+//   --px / --py  -1..1      parallax: aura, body, head and face shift by different amounts, so it reads as 3D
+//   --ex / --ey             where the eyes look: the cursor, idle glances, up while thinking, at the learner while listening
+//   --brow                  eyebrow lift on emphasised words
+//   --lvl 0..1              how loud the learner is speaking
+// The hands are posed directly (SVG transform): gestures while talking, hand on chin while thinking,
+// a thumbs-up when happy, the odd glasses adjust when idle. Blinks are random.
+// Everything stops for prefers-reduced-motion (the cartoon then holds a still pose).
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// A damped spring: call step(target) once a frame. Low damping overshoots a little, which reads as weight.
+function spring(value = 0, stiffness = 0.12, damping = 0.74) {
+  let v = 0;
+  return {
+    get value() { return value; },
+    step(target) { v = (v + (target - value) * stiffness) * damping; value += v; return value; },
+    kick(amount) { v += amount; },
+  };
+}
+
+// Mouth shape for a word: [opening, width].
+function viseme(word) {
+  const w = word.toLowerCase().replace(/[^a-z]/g, "");
+  if (!w) return [0.5, 1];
+  const vowel = (w.slice(1).match(/[aeiouy]/) || w.match(/[aeiouy]/) || ["a"])[0];
+  if (vowel === "o" || vowel === "u" || /oo|ow|ou/.test(w)) return [0.75, 0.62];
+  if (vowel === "e" || vowel === "i" || vowel === "y") return [0.45, 1.28];
+  return [1, 1.05];
+}
+
+// Hand poses, relative to the hand's resting spot below the frame: [dx, dy, rotate].
+const REST = [0, 46, 0];
+const POSE = {
+  thinkR: [-12, -50, -26],     // hand on chin
+  thumbR: [4, -46, 8],         // thumbs-up
+  glassesR: [15, -100, -30],   // pushes the glasses up
+};
 
 export function createToon(svg) {
   let state = svg.dataset.state || "idle";
+  let stateAt = performance.now();
   let mouth = 0;
-  let kick = 0;          // extra mouth opening from a word boundary, decays fast
-  let level = 0;         // learner's voice level, smoothed
+  let kick = 0;              // extra mouth opening from a word boundary, decays fast
+  let shape = [0.5, 1];      // current viseme
+  let closed = 0;            // frames left with lips closed (m/b/p)
+  let level = 0;             // learner's voice level, smoothed
   let levelTarget = 0;
-  let look = { x: 0, y: 0 };
-  let lookTarget = { x: 0, y: 0 };
+  let emphasis = 0;          // brow lift / gesture energy from word kicks
   let pointer = null;
+  let pointerAt = 0;
+  let glance = { x: 0, y: 0 };
+  let glanceAt = 0;
+  let glassesUntil = 0;
+  let nextGlasses = performance.now() + 9000;
   const start = performance.now();
+
+  const look = { x: spring(0, 0.18, 0.62), y: spring(0, 0.18, 0.62) };
+  const head = { rot: spring(0, 0.08, 0.8), y: spring(0, 0.1, 0.76) };
+  const par = { x: spring(0, 0.05, 0.82), y: spring(0, 0.05, 0.82) };
+  const wide = spring(1, 0.3, 0.6);
+  const brow = spring(0, 0.2, 0.68);
+  const hands = {
+    l: { el: svg.querySelector(".cz-hand-l"), s: REST.map((v) => spring(v, 0.09, 0.78)) },
+    r: { el: svg.querySelector(".cz-hand-r"), s: REST.map((v) => spring(v, 0.09, 0.78)) },
+  };
 
   const set = (name, value) => svg.style.setProperty(name, value);
 
-  // Random natural blinking.
+  // Random natural blinking, with the odd double blink.
   const eyes = svg.querySelector(".cz-eyes");
   function blink() {
     if (!reduced && state !== "thinking") {
@@ -35,31 +85,87 @@ export function createToon(svg) {
   addEventListener("pointermove", (e) => {
     const r = svg.getBoundingClientRect();
     pointer = { x: (e.clientX - (r.left + r.width / 2)) / r.width, y: (e.clientY - (r.top + r.height * 0.42)) / r.height };
+    pointerAt = performance.now();
   }, { passive: true });
+
+  const clamp = (v, lo = -1, hi = 1) => Math.max(lo, Math.min(hi, v));
+
+  function handTargets(t, now) {
+    const since = (now - stateAt) / 1000;
+    if (state === "talking") {
+      const e = emphasis * 10;
+      return {
+        l: [8 + Math.sin(t * 2.1) * 5, -24 + Math.sin(t * 3.3) * 7 - e, -12 + Math.sin(t * 2.7) * 9],
+        r: [-8 + Math.sin(t * 2.4 + 1) * 5, -30 + Math.sin(t * 2.9 + 2) * 8 - e * 1.3, 12 + Math.sin(t * 3.1 + 1) * 10],
+      };
+    }
+    if (state === "thinking") return { l: REST, r: POSE.thinkR.map((v, i) => v + (i === 2 ? Math.sin(t * 1.6) * 3 : 0)) };
+    if (state === "happy" && since < 2.6) return { l: REST, r: POSE.thumbR };
+    if (state === "listening") return { l: REST, r: [0, 18 - level * 14, 6] };
+    if (now < glassesUntil) return { l: REST, r: POSE.glassesR };
+    return { l: REST, r: REST };
+  }
 
   function frame(now) {
     const t = (now - start) / 1000;
-    // Mouth: layered sines give an uneven, speech-like rhythm; word boundaries add a kick.
+
+    // Mouth: a syllable rhythm shaped by the current word's viseme; m/b/p close the lips first.
     let mouthTarget = 0;
     if (state === "talking") {
       const syll = Math.max(0, Math.sin(t * 13.5 + Math.sin(t * 3.1) * 2)) * 0.55 + Math.max(0, Math.sin(t * 7.3 + 1)) * 0.2;
-      mouthTarget = Math.min(1, 0.05 + syll + kick * 0.6);
+      mouthTarget = closed > 0 ? 0 : Math.min(1, (0.05 + syll + kick * 0.6) * (0.55 + shape[0] * 0.5));
     }
+    if (closed > 0) closed--;
     kick *= 0.86;
+    emphasis *= 0.93;
     mouth += (mouthTarget - mouth) * (mouthTarget > mouth ? 0.55 : 0.3);
-    // Eyes
-    if (state === "thinking") lookTarget = { x: 2.6, y: -3 };
-    else if (state === "listening") lookTarget = { x: -1.2 + Math.sin(t * 0.7) * 0.6, y: 0.6 };
-    else if (pointer) lookTarget = { x: Math.max(-1, Math.min(1, pointer.x)) * 3.2, y: Math.max(-1, Math.min(1, pointer.y)) * 2.4 };
-    else lookTarget = { x: Math.sin(t * 0.5) * 1.2, y: 0 };
-    look.x += (lookTarget.x - look.x) * 0.12;
-    look.y += (lookTarget.y - look.y) * 0.12;
+    wide.step(state === "talking" ? shape[1] : state === "happy" ? 1.15 : 1);
+
+    // Eyes: thinking looks up, listening looks at the learner, otherwise the cursor or idle glances.
+    let lx = 0, ly = 0;
+    if (state === "thinking") { lx = 2.6; ly = -3; }
+    else if (state === "listening") { lx = -1.2 + Math.sin(t * 0.7) * 0.6; ly = 0.6; }
+    else if (pointer && now - pointerAt < 2500) { lx = clamp(pointer.x) * 3.2; ly = clamp(pointer.y) * 2.4; }
+    else {
+      if (now > glanceAt) { glance = Math.random() < 0.45 ? { x: 0, y: 0 } : { x: (Math.random() * 2 - 1) * 3, y: (Math.random() * 2 - 1) * 1.6 }; glanceAt = now + 900 + Math.random() * 2200; }
+      lx = glance.x; ly = glance.y;
+    }
+    look.x.step(lx);
+    look.y.step(ly);
     level += (levelTarget - level) * 0.25;
 
+    // Head: idle sway + per-state tilt + a nod that follows the learner's voice, all on springs.
+    const tilt = { listening: -6, thinking: 5, happy: Math.sin(t * 5) * 3 }[state] ?? 0;
+    const sway = Math.sin(t * 0.9) * (state === "talking" ? 2.2 : 1.4) + Math.sin(t * 2.3) * emphasis * 4;
+    const nod = state === "listening" ? Math.sin(t * 6) * level * 3 : 0;
+    head.rot.step(sway + tilt + (pointer && now - pointerAt < 2500 ? clamp(pointer.x) * 3 : 0));
+    head.y.step(level * 3 + nod - emphasis * 2);
+
+    // Parallax towards the cursor (or a slow drift when it's still).
+    const still = !pointer || now - pointerAt > 2500;
+    par.x.step(still ? Math.sin(t * 0.35) * 0.35 : clamp(pointer.x * 1.6));
+    par.y.step(still ? Math.cos(t * 0.27) * 0.25 : clamp(pointer.y * 1.6));
+
+    brow.step(emphasis * 3 + (state === "happy" ? 1.5 : 0));
+
+    // Hands: the odd glasses adjust when idle; otherwise the pose for the state.
+    if (state === "idle" && now > nextGlasses) { glassesUntil = now + 1300; nextGlasses = now + 14000 + Math.random() * 12000; }
+    const ht = handTargets(t, now);
+    for (const side of ["l", "r"]) {
+      const hnd = hands[side];
+      const [x, y, r] = hnd.s.map((s, i) => s.step(ht[side][i]));
+      hnd.el?.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${r.toFixed(2)} 0 40)`);
+    }
+
     set("--mouth", mouth.toFixed(3));
-    set("--ex", `${look.x.toFixed(2)}px`);
-    set("--ey", `${look.y.toFixed(2)}px`);
-    set("--sway", `${(Math.sin(t * 0.9) * (state === "talking" ? 2.2 : 1.4)).toFixed(2)}deg`);
+    set("--wide", wide.value.toFixed(3));
+    set("--ex", `${look.x.value.toFixed(2)}px`);
+    set("--ey", `${look.y.value.toFixed(2)}px`);
+    set("--head-rot", `${head.rot.value.toFixed(2)}deg`);
+    set("--head-y", `${head.y.value.toFixed(2)}px`);
+    set("--px", par.x.value.toFixed(3));
+    set("--py", par.y.value.toFixed(3));
+    set("--brow", `${(-brow.value).toFixed(2)}px`);
     set("--lvl", level.toFixed(3));
     requestAnimationFrame(frame);
   }
@@ -69,12 +175,21 @@ export function createToon(svg) {
     setState(next) {
       if (next === state) return;
       state = next;
+      stateAt = performance.now();
       svg.dataset.state = next;
+      head.rot.kick(next === "thinking" ? 2.5 : next === "listening" ? -2.5 : 1.2);   // a little jolt on every change
       if (next === "happy") { svg.classList.remove("cz-cheer"); void svg.getBoundingClientRect(); svg.classList.add("cz-cheer"); }
     },
     get state() { return state; },
-    word() { kick = 0.5; },            // call on each spoken word (speechSynthesis boundary event)
-    level(v) { levelTarget = Math.max(0, Math.min(1, v)); },
+    // Call on each spoken word (speechSynthesis boundary event), with the word when known.
+    word(text = "") {
+      kick = 0.5;
+      shape = viseme(text);
+      if (/^[mbp]/i.test(text)) closed = 3;
+      if (text.length > 6 || /[?!]$/.test(text)) emphasis = Math.min(1, emphasis + 0.6);
+      else emphasis = Math.min(1, emphasis + 0.15);
+    },
+    level(v) { levelTarget = clamp(v, 0, 1); },
   };
 }
 
@@ -100,4 +215,50 @@ export async function micLevel(onLevel) {
   };
   loop();
   return () => { cancelAnimationFrame(raf); stream.getTracks().forEach((tr) => tr.stop()); ctx.close().catch(() => {}); onLevel(0); };
+}
+
+// A one-off confetti burst over the page (for a hire verdict). Skipped for reduced motion.
+export function confetti() {
+  if (reduced) return;
+  const canvas = document.createElement("canvas");
+  canvas.className = "iv-confetti";
+  canvas.setAttribute("aria-hidden", "true");
+  document.body.append(canvas);
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  const resize = () => { canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr; };
+  resize();
+  const ctx = canvas.getContext("2d");
+  const colors = ["#ff5c00", "#ffb000", "#ffd27a", "#53e69d", "#fff6eb", "#ff8a7a"];
+  const parts = Array.from({ length: 160 }, (_, i) => {
+    const fromLeft = i % 2 === 0;
+    const a = (fromLeft ? -60 : -120) * (Math.PI / 180) + (Math.random() - 0.5) * 0.9;
+    const speed = 9 + Math.random() * 9;
+    return {
+      x: fromLeft ? -10 : innerWidth + 10, y: innerHeight * (0.55 + Math.random() * 0.2),
+      vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
+      w: 6 + Math.random() * 6, h: 8 + Math.random() * 8, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4,
+      c: colors[i % colors.length], flip: Math.random() * 6,
+    };
+  });
+  const startAt = performance.now();
+  const step = (now) => {
+    const life = (now - startAt) / 1000;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    for (const p of parts) {
+      p.vy += 0.32; p.vx *= 0.985; p.vy *= 0.985;
+      p.x += p.vx; p.y += p.vy; p.r += p.vr; p.flip += 0.12;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.r);
+      ctx.scale(1, Math.cos(p.flip));
+      ctx.globalAlpha = Math.max(0, 1 - Math.max(0, life - 2.2) / 1.2);
+      ctx.fillStyle = p.c;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+    if (life < 3.4) requestAnimationFrame(step);
+    else canvas.remove();
+  };
+  requestAnimationFrame(step);
 }

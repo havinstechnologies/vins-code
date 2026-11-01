@@ -2999,6 +2999,9 @@ h1 #user-name { overflow-wrap: anywhere; }
 .iv-speak { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; }
 .iv-question { margin: 18px 0 0; color: #fff6eb; font-size: clamp(1.05rem, 2.2vw, 1.3rem); font-weight: 650; line-height: 1.5; letter-spacing: -.01em; }
 .iv-question.iv-in { animation: iv-in .45s ease both; }
+.iv-question .iv-w { display: inline-block; }
+.iv-question.iv-in .iv-w { animation: iv-word .55s calc(var(--i, 0) * 32ms + .1s) cubic-bezier(.22,1,.36,1) both; }
+@keyframes iv-word { from { opacity: 0; filter: blur(6px); transform: translateY(8px); } }
 @keyframes iv-in { from { opacity: 0; transform: translateY(6px); } }
 .iv-question code, .iv-feedback code, .iv-report code { padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.08); font-size: .9em; }
 .iv-answer-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
@@ -3076,33 +3079,37 @@ h1 #user-name { overflow-wrap: anywhere; }
 .iv-toon-wrap { display: grid; justify-items: center; gap: 8px; }
 .iv-toon { width: 100%; max-width: 220px; height: auto; overflow: visible; }
 .iv-toon-status { padding: 4px 12px; border-radius: 99px; color: #ffc04d; background: rgba(255,176,0,.08); font: 800 .66rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; }
-.iv-toon { --mouth: 0; --ex: 0px; --ey: 0px; --sway: 0deg; --lvl: 0; }
+.iv-toon { --mouth: 0; --wide: 1; --ex: 0px; --ey: 0px; --lvl: 0; --px: 0; --py: 0; --brow: 0px; }
 .iv-room:not([hidden]) .iv-toon-wrap { animation: cz-enter .7s cubic-bezier(.34,1.56,.64,1) both; }
 .iv-room:not([hidden]) .iv-bubble { animation: cz-bubble .55s .15s cubic-bezier(.22,1,.36,1) both; }
 @keyframes cz-enter { from { opacity: 0; transform: translateY(18px) scale(.82); } }
 @keyframes cz-bubble { from { opacity: 0; transform: translateX(-14px) scale(.97); } }
-.iv-toon .cz-body { animation: cz-breathe 4.2s ease-in-out infinite; transform-box: view-box; transform-origin: 100px 220px; }
-.iv-toon .cz-head { transform-box: view-box; transform-origin: 100px 140px; rotate: calc(var(--sway) + var(--tilt, 0deg)); translate: 0 calc(var(--lvl) * 3px); transition: rotate .5s cubic-bezier(.34,1.56,.64,1); }
+.iv-toon .cz-aura-l { translate: calc(var(--px) * -7px) calc(var(--py) * -5px); }
+.iv-toon .cz-listen, .iv-toon .cz-think, .iv-toon .cz-sparks { translate: calc(var(--px) * 9px) calc(var(--py) * 6px); }
+.iv-toon .cz-body { animation: cz-breathe 4.2s ease-in-out infinite; transform-box: view-box; transform-origin: 100px 220px; translate: calc(var(--px) * 2px) 0; }
+.iv-toon .cz-head { transform-box: view-box; transform-origin: 100px 140px; rotate: var(--head-rot, var(--tilt, 0deg)); translate: calc(var(--px) * 3px) calc(var(--head-y, 0px) + var(--py) * 2px); }
+.iv-toon .cz-face { translate: calc(var(--px) * 3px) calc(var(--py) * 2px); }
+.iv-toon .cz-hair { translate: calc(var(--px) * -1px) calc(var(--py) * -1px); }
 .iv-toon .cz-eyes { transform-box: fill-box; transform-origin: center; translate: var(--ex) var(--ey); transition: scale .07s ease; }
 .iv-toon .cz-eyes.cz-blink { scale: 1 .08; }
-.iv-toon .cz-brows { transform-box: fill-box; transform-origin: center; transition: translate .35s cubic-bezier(.34,1.56,.64,1), rotate .35s; }
+.iv-toon .cz-brows { --brow-s: 0px; transform-box: fill-box; transform-origin: center; translate: 0 calc(var(--brow) + var(--brow-s)); transition: rotate .35s; }
 .iv-toon .cz-smile { transform-box: fill-box; transform-origin: center; opacity: calc(1 - var(--mouth) * 4); transition: scale .45s cubic-bezier(.34,1.56,.64,1); }
-.iv-toon .cz-talk { transform-box: fill-box; transform-origin: center top; scale: 1 calc(.15 + var(--mouth) * .95); opacity: min(1, calc(var(--mouth) * 4)); }
+.iv-toon .cz-talk { transform-box: fill-box; transform-origin: center top; scale: var(--wide) calc(.15 + var(--mouth) * .95); opacity: min(1, calc(var(--mouth) * 4)); }
 .iv-toon .cz-aura { transform-box: fill-box; transform-origin: center; scale: calc(1 + var(--lvl) * .12 + var(--mouth) * .04); transition: scale .1s; }
 .iv-toon .cz-listen, .iv-toon .cz-think, .iv-toon .cz-sparks { opacity: 0; transition: opacity .35s; }
 .iv-toon .cz-listen path { transform-box: fill-box; transform-origin: left center; scale: calc(.85 + var(--lvl) * .6); }
 .iv-toon[data-state="talking"] { --tilt: 0deg; }
 .iv-toon[data-state="listening"] { --tilt: -6deg; }
-.iv-toon[data-state="listening"] .cz-brows { translate: 0 -3px; }
+.iv-toon[data-state="listening"] .cz-brows { --brow-s: -3px; }
 .iv-toon[data-state="listening"] .cz-listen { opacity: calc(.35 + var(--lvl) * .65); }
 .iv-toon[data-state="thinking"] { --tilt: 5deg; }
-.iv-toon[data-state="thinking"] .cz-brows { translate: 0 -2px; rotate: -3deg; }
+.iv-toon[data-state="thinking"] .cz-brows { --brow-s: -2px; rotate: -3deg; }
 .iv-toon[data-state="thinking"] .cz-think { opacity: 1; }
 .iv-toon[data-state="thinking"] .cz-think circle { transform-box: fill-box; transform-origin: center; animation: cz-dot 1.2s ease-in-out infinite; }
 .iv-toon[data-state="thinking"] .cz-think circle:nth-child(2) { animation-delay: .18s; }
 .iv-toon[data-state="thinking"] .cz-think circle:nth-child(3) { animation-delay: .36s; }
 .iv-toon[data-state="happy"] .cz-smile { scale: 1.3; }
-.iv-toon[data-state="happy"] .cz-brows { translate: 0 -2px; }
+.iv-toon[data-state="happy"] .cz-brows { --brow-s: -2px; }
 .iv-toon.cz-cheer[data-state="happy"] .cz-body { animation: cz-hop .5s cubic-bezier(.34,1.56,.64,1) 2, cz-breathe 4.2s ease-in-out 1s infinite; }
 .iv-toon[data-state="happy"] .cz-sparks { opacity: 1; }
 .iv-toon[data-state="happy"] .cz-sparks path { transform-box: fill-box; transform-origin: center; animation: cz-spark 1.4s ease-in-out infinite; }
@@ -3152,7 +3159,51 @@ h1 #user-name { overflow-wrap: anywhere; }
   .iv-voice { flex-direction: column; text-align: center; }
   .iv-voice-text { width: 100%; }
 }
-@media (prefers-reduced-motion: reduce) { .iv-step-in, .iv-question.iv-in, .iv-feedback, .iv-toon *, .iv-mic-rings i { animation: none !important; } }
+/* Advanced motion: stage depth, particles, waveform, staggered results, phase crossfades */
+.iv-stage { --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 40%; transform: perspective(1000px) rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .5s cubic-bezier(.22,1,.36,1); }
+.iv-stage::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(420px circle at var(--mx) var(--my), rgba(255,140,40,.1), transparent 60%); pointer-events: none; }
+.iv-toon-wrap { position: relative; z-index: 1; }
+.iv-bubble { z-index: 1; }
+.iv-particles { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.iv-particles i { position: absolute; bottom: -10px; left: calc(var(--x) * 1%); width: var(--s); height: var(--s); border-radius: 50%; background: radial-gradient(circle, rgba(255,190,90,.9), rgba(255,120,30,0) 70%); opacity: 0; animation: iv-float var(--t) linear var(--d) infinite; }
+.iv-particles i:nth-child(1) { --x: 6; --s: 6px; --t: 9s; --d: 0s; }
+.iv-particles i:nth-child(2) { --x: 18; --s: 10px; --t: 12s; --d: -3s; }
+.iv-particles i:nth-child(3) { --x: 29; --s: 5px; --t: 8s; --d: -6s; }
+.iv-particles i:nth-child(4) { --x: 41; --s: 8px; --t: 11s; --d: -1s; }
+.iv-particles i:nth-child(5) { --x: 53; --s: 4px; --t: 7s; --d: -4s; }
+.iv-particles i:nth-child(6) { --x: 64; --s: 9px; --t: 13s; --d: -8s; }
+.iv-particles i:nth-child(7) { --x: 72; --s: 6px; --t: 10s; --d: -2s; }
+.iv-particles i:nth-child(8) { --x: 81; --s: 11px; --t: 14s; --d: -9s; }
+.iv-particles i:nth-child(9) { --x: 90; --s: 5px; --t: 9s; --d: -5s; }
+.iv-particles i:nth-child(10) { --x: 96; --s: 7px; --t: 12s; --d: -7s; }
+.iv-stage:has(.iv-toon[data-state="talking"]) .iv-particles i, .iv-stage:has(.iv-toon[data-state="happy"]) .iv-particles i { animation-duration: calc(var(--t) * .55); }
+@keyframes iv-float { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 15% { opacity: .7; } 50% { transform: translate(14px, -160px) scale(1); } 85% { opacity: .5; } 100% { opacity: 0; transform: translate(-8px, -320px) scale(.5); } }
+.iv-toon-status.iv-swap { animation: iv-swap .4s cubic-bezier(.34,1.56,.64,1); }
+@keyframes iv-swap { from { opacity: 0; transform: translateY(6px) scale(.9); filter: blur(3px); } }
+.iv-progress span { position: relative; overflow: hidden; transition: width .8s cubic-bezier(.22,1,.36,1); }
+.iv-progress span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); transform: translateX(-100%); animation: iv-sheen 2.4s ease-in-out infinite; }
+@keyframes iv-sheen { 60%, 100% { transform: translateX(100%); } }
+.iv-wave { display: flex; align-items: center; gap: 3px; height: 34px; opacity: .35; transition: opacity .3s; }
+.iv-wave i { flex: 1; height: 100%; max-width: 6px; border-radius: 99px; background: linear-gradient(var(--amber), var(--orange)); transform: scaleY(.06); transform-origin: center; transition: transform .12s ease-out; }
+.iv-wave.iv-wave-on { opacity: 1; }
+.iv-rise { animation: iv-rise .6s calc(var(--i, 0) * 90ms) cubic-bezier(.22,1,.36,1) both; }
+@keyframes iv-rise { from { opacity: 0; transform: translateY(18px) scale(.98); filter: blur(4px); } }
+.iv-li-in { animation: iv-li .45s calc(var(--i, 0) * 70ms + .35s) cubic-bezier(.22,1,.36,1) both; }
+@keyframes iv-li { from { opacity: 0; transform: translateX(-10px); } }
+.iv-score { animation: iv-pop .6s cubic-bezier(.34,1.56,.64,1) both; }
+@keyframes iv-pop { from { transform: scale(.4) rotate(-12deg); opacity: 0; } }
+.iv-ring { transition: none; filter: drop-shadow(0 0 18px color-mix(in srgb, currentColor 30%, transparent)); }
+.iv-skill-bar i { transform-origin: left; animation: iv-bar 1s var(--d, 0s) cubic-bezier(.22,1,.36,1) both; }
+@keyframes iv-bar { from { transform: scaleX(0); } }
+.iv-confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 9999; pointer-events: none; }
+::view-transition-old(root) { animation: iv-vt-out .3s ease both; }
+::view-transition-new(root) { animation: iv-vt-in .45s cubic-bezier(.22,1,.36,1) both; }
+@keyframes iv-vt-out { to { opacity: 0; filter: blur(6px); transform: scale(.985); } }
+@keyframes iv-vt-in { from { opacity: 0; filter: blur(6px); transform: scale(1.015); } }
+@media (prefers-reduced-motion: reduce) {
+  .iv-step-in, .iv-question.iv-in, .iv-question .iv-w, .iv-feedback, .iv-toon *, .iv-mic-rings i, .iv-particles i, .iv-rise, .iv-li-in, .iv-score, .iv-skill-bar i, .iv-toon-status, .iv-progress span::after { animation: none !important; }
+  .iv-stage { transform: none; }
+}
 
 .gm { max-width: 980px; }
 .ar { display: grid; gap: 10px; }

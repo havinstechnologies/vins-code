@@ -7,7 +7,7 @@
 // AI text is always shown as plain text (`backticks` become <code>), never parsed as HTML.
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { firebaseApp, h, timeAgo } from "../notes/notes-shared.js";
-import { createToon, micLevel } from "./toon.js";
+import { createToon, micLevel, confetti } from "./toon.js";
 
 const API = "https://jobfinder-codeinti.cloudgcp08.workers.dev/interview";
 const ROLES = ["Python Developer", "GenAI Engineer", "Data Analyst", "Cloud / DevOps Engineer", "Full-stack Developer", "Forward Deployed Engineer"];
@@ -15,6 +15,7 @@ const LEVEL_LABEL = { fresher: "Fresher", junior: "1–2 yrs", mid: "3–5 yrs" 
 const TYPE_LABEL = { technical: "Technical", behavioural: "HR", mixed: "Mixed" };
 const SAVE = "codeinit:interview";
 const $ = (id) => document.getElementById(id);
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const auth = getAuth(firebaseApp());
 const signedIn = new Promise((resolve) => onAuthStateChanged(auth, (u) => { if (u) resolve(u); }));
@@ -47,12 +48,32 @@ const store = {
 
 // ---------- state ----------
 let state = null;   // { setup, turns: [{ q, topic, a, feedback }], current: { q, topic } | null, startedAt }
+// Switches phase (setup / room / report) with a crossfade where the browser supports view transitions.
 const show = (which) => {
-  $("iv-setup").hidden = which !== "setup";
-  $("iv-room").hidden = which !== "room";
-  $("iv-report").hidden = which !== "report";
+  const apply = () => {
+    $("iv-setup").hidden = which !== "setup";
+    $("iv-room").hidden = which !== "room";
+    $("iv-report").hidden = which !== "report";
+  };
+  if (document.startViewTransition && !reducedMotion && $(`iv-${which}`).hidden) document.startViewTransition(apply);
+  else apply();
   window.scrollTo({ top: 0, behavior: "smooth" });
 };
+
+// Counts a number up from 0 with an ease-out (instant for reduced motion).
+function countUp(ms, to, onValue) {
+  if (reducedMotion) { onValue(to); return; }
+  const t0 = performance.now();
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / ms);
+    onValue(Math.round(to * (1 - (1 - k) ** 3)));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  onValue(0);
+  requestAnimationFrame(step);
+}
+// Staggered entrance: each element gets its index in --i (CSS turns it into a delay).
+function stagger(els, cls = "iv-rise") { els.forEach((el, i) => { el.style.setProperty("--i", i); el.classList.add(cls); }); }
 
 // ---------- setup: one step at a time (role -> experience -> interview type -> questions -> start) ----------
 let role = "";
@@ -137,8 +158,51 @@ let interim = "";   // words still being recognised
 // The cartoon: idle | talking | listening | thinking | happy
 function toon(stateName, status) {
   face.setState(stateName);
-  $("iv-toon-status").textContent = status;
+  const el = $("iv-toon-status");
+  if (el.textContent === status) return;
+  el.textContent = status;
+  el.classList.remove("iv-swap");
+  void el.offsetWidth;
+  el.classList.add("iv-swap");
 }
+
+// The stage card tilts a little towards the cursor, with a soft light that follows it.
+const stage = $("iv-stage");
+if (!reducedMotion && matchMedia("(pointer: fine)").matches) {
+  stage.addEventListener("pointermove", (e) => {
+    const r = stage.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width;
+    const y = (e.clientY - r.top) / r.height;
+    stage.style.setProperty("--ry", `${((x - 0.5) * 5).toFixed(2)}deg`);
+    stage.style.setProperty("--rx", `${((0.5 - y) * 4).toFixed(2)}deg`);
+    stage.style.setProperty("--mx", `${(x * 100).toFixed(1)}%`);
+    stage.style.setProperty("--my", `${(y * 100).toFixed(1)}%`);
+  });
+  stage.addEventListener("pointerleave", () => { for (const v of ["--rx", "--ry"]) stage.style.setProperty(v, "0deg"); });
+}
+
+// Live voice waveform under the mic: bars scroll left, fed by the mic level (desktop) or by
+// bursts of recognised speech (phones, where the level meter is off).
+const wave = $("iv-wave");
+const BARS = 36;
+const bars = Array.from({ length: BARS }, () => { const b = h("i"); wave.append(b); return b; });
+const heights = new Array(BARS).fill(0);
+let waveLevel = 0;
+let waveBurst = 0;
+let waveRaf = 0;
+let waveLast = 0;
+function waveLoop(now) {
+  waveRaf = requestAnimationFrame(waveLoop);
+  if (now - waveLast < 45) return;
+  waveLast = now;
+  waveBurst *= 0.86;
+  const energy = Math.max(waveLevel, waveBurst * (0.5 + Math.random() * 0.5));
+  heights.shift();
+  heights.push(Math.min(1, 0.06 + energy * (0.55 + Math.random() * 0.45)));
+  bars.forEach((b, i) => { b.style.transform = `scaleY(${heights[i].toFixed(3)})`; });
+}
+function waveOn() { wave.classList.add("iv-wave-on"); if (!waveRaf && !reducedMotion) waveRaf = requestAnimationFrame(waveLoop); }
+function waveOff() { wave.classList.remove("iv-wave-on"); cancelAnimationFrame(waveRaf); waveRaf = 0; waveLevel = waveBurst = 0; heights.fill(0); bars.forEach((b) => { b.style.transform = ""; }); }
 
 function openRoom() {
   show("room");
@@ -175,6 +239,7 @@ function renderQuestion() {
 function spokenWords(text) {
   const nodes = [];
   let at = 0;
+  let i = 0;
   String(text).split(/(`[^`\n]+`)/).forEach((part) => {
     if (!part) return;
     const code = /^`[^`]+`$/.test(part);
@@ -182,6 +247,7 @@ function spokenWords(text) {
     if (code) {
       const c = h("code", "iv-w", body);
       c.dataset.at = at;
+      c.style.setProperty("--i", i++);
       nodes.push(c);
       at += body.length;
       return;
@@ -189,7 +255,7 @@ function spokenWords(text) {
     body.split(/(\s+)/).forEach((w) => {
       if (!w) return;
       if (/^\s+$/.test(w)) nodes.push(w);
-      else { const span = h("span", "iv-w", w); span.dataset.at = at; nodes.push(span); }
+      else { const span = h("span", "iv-w", w); span.dataset.at = at; span.style.setProperty("--i", Math.min(i++, 40)); nodes.push(span); }
       at += w.length;
     });
   });
@@ -300,7 +366,9 @@ function renderFeedback(f, text) {
   $("iv-progress-bar").style.width = `${(state.turns.length / state.setup.count) * 100}%`;
   const head = h("div", "iv-fb-head");
   const badge = h("span", `iv-score iv-${scoreClass(f.score)}`);
-  badge.append(h("b", "", String(f.score)), h("small", "", "/10"));
+  const num = h("b", "", "0");
+  badge.append(num, h("small", "", "/10"));
+  countUp(700, f.score, (v) => { num.textContent = String(v); });
   const title = h("div");
   title.append(h("strong", "", "Feedback"), rich("p", "", f.verdict));
   head.append(badge, title);
@@ -323,6 +391,8 @@ function renderFeedback(f, text) {
   actions.append(next);
 
   feedbackBox.replaceChildren(head, grid, ideal, yours, actions);
+  stagger([head, ...grid.children, ideal, yours, actions]);
+  stagger([...feedbackBox.querySelectorAll("li")], "iv-li-in");
   feedbackBox.hidden = false;
   feedbackBox.scrollIntoView({ behavior: "smooth", block: "start" });
   next.focus({ preventScroll: true });
@@ -380,8 +450,9 @@ function loadingCard(text) {
 
 function ring(score) {
   const el = h("div", `iv-ring iv-${score >= 75 ? "good" : score >= 50 ? "ok" : "low"}`);
-  el.style.setProperty("--p", score);
-  el.append(h("b", "", String(score)), h("small", "", "/ 100"));
+  const num = h("b", "", "0");
+  el.append(num, h("small", "", "/ 100"));
+  setTimeout(() => countUp(1400, score, (v) => { num.textContent = String(v); el.style.setProperty("--p", v); }), 250);
   return el;
 }
 
@@ -401,6 +472,7 @@ function renderReport(r, local) {
     const bar = h("span", "iv-skill-bar");
     const fill = h("i", `iv-${scoreClass(s.score)}`);
     fill.style.width = `${s.score * 10}%`;
+    fill.style.setProperty("--d", `${400 + skills.childElementCount * 110}ms`);
     bar.append(fill);
     row.append(h("span", "", s.name), bar, h("b", "", `${s.score}/10`));
     skills.append(row);
@@ -437,6 +509,8 @@ function renderReport(r, local) {
   actions.append(again, fresh);
 
   box.replaceChildren(top, skills, cols, qs, actions);
+  stagger([top, skills, ...cols.children, qs, actions]);
+  if (/hire/i.test(r.verdict) && !/lean|not/i.test(r.verdict) && local) setTimeout(confetti, 700);
 }
 
 async function startWith(setup) {
@@ -490,7 +564,11 @@ function speak(text, after = () => {}, status = "Asking…", onWord = () => {}) 
   let done = false;
   const finish = () => { if (done) return; done = true; clearTimeout(speakGuard); if (toonEl.dataset.state === "talking") toon("idle", "Your turn"); after(); };
   u.onstart = () => toon("talking", status);
-  u.onboundary = (e) => { if (!e.name || e.name === "word") { face.word(); onWord(e.charIndex); } };
+  u.onboundary = (e) => {
+    if (e.name && e.name !== "word") return;
+    face.word((u.text.slice(e.charIndex).match(/^\S+/) || [""])[0]);
+    onWord(e.charIndex);
+  };
   u.onend = u.onerror = finish;
   // Some browsers never fire onend: move on after a generous estimate of the speaking time.
   speakGuard = setTimeout(finish, 2500 + String(text).length * 90);
@@ -509,7 +587,7 @@ let levelRun = 0;
 const micBtn = $("iv-mic");
 function meterOn() {
   const run = ++levelRun;
-  micLevel((v) => { face.level(v); micBtn.style.setProperty("--lvl", v.toFixed(3)); })
+  micLevel((v) => { face.level(v); waveLevel = v; micBtn.style.setProperty("--lvl", v.toFixed(3)); })
     .then((stop) => { if (run === levelRun && listening) stopLevel = stop; else stop(); });
 }
 function meterOff() { levelRun++; stopLevel(); stopLevel = () => {}; face.level(0); micBtn.style.setProperty("--lvl", 0); }
@@ -528,6 +606,7 @@ function startMic() {
   micUi(true);
   toon("listening", "Listening…");
   meterOn();
+  waveOn();
   armAutoSend();
   const begin = () => {
     const r = new Recognition();
@@ -543,6 +622,7 @@ function startMic() {
         if (e.results[i].isFinal) spoken = `${spoken} ${t}`.replace(/\s+/g, " ").trim().slice(0, 3000);
         else interim += t;
       }
+      waveBurst = 1;
       renderTranscript();
       micUi(true);
       armAutoSend();
@@ -571,6 +651,7 @@ function stopMic() {
   listening = false;
   cancelAutoSend();
   meterOff();
+  waveOff();
   const r = rec;
   rec = null;
   if (r) { try { r.abort(); } catch { /* already stopped */ } }
