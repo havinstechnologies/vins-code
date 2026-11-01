@@ -3361,3 +3361,11 @@ h1 #user-name { overflow-wrap: anywhere; }
 .ns-body code { padding: 1px 6px; border-radius: 6px; color: #ffc861; background: rgba(255,255,255,.06); font: .82em ui-monospace, SFMono-Regular, Menlo, monospace; direction: ltr; unicode-bidi: isolate; }
 .ns-note { color: #6f655d; font-size: .68rem; }
 @media (max-width: 600px) { .ns { padding: 14px; } .ns-terms > div { grid-template-columns: 1fr; gap: 2px; } }
+
+/* Practice points toast (dashboard/practice-points.js) */
+.pp-toast { position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 9000; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 40px); padding: 12px 16px; border: 1px solid rgba(255,176,0,.4); border-radius: 14px; color: #fff6eb; background: rgba(28,19,12,.96); box-shadow: 0 18px 40px -14px rgba(0,0,0,.6); font-size: .82rem; animation: pp-in .5s cubic-bezier(.34,1.56,.64,1) both; }
+.pp-toast b { padding: 4px 10px; border-radius: 99px; color: #180d05; background: linear-gradient(135deg, var(--amber, #ffb000), var(--orange, #ff5c00)); font-size: .85rem; }
+.pp-toast-out { animation: pp-out .5s ease both; }
+@keyframes pp-in { from { opacity: 0; transform: translateY(16px) scale(.94); } }
+@keyframes pp-out { to { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .pp-toast, .pp-toast-out { animation: none; } }

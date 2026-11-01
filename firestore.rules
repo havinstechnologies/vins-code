@@ -561,7 +561,7 @@ service cloud.firestore {
         && request.resource.data.topic is string && request.resource.data.topic.size() <= 200
         && request.resource.data.kind in ['write', 'fix']
         && request.resource.data.level in ['easy', 'medium', 'hard']
-        && request.resource.data.points == {'easy': 10, 'medium': 15, 'hard': 20}[request.resource.data.level]
+        && request.resource.data.points == 30
         && request.resource.data.code is string && request.resource.data.code.size() <= 20000
         && request.resource.data.solvedAt == request.time;
       allow update, delete: if false;
@@ -587,21 +587,36 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
-    // Games and Dynamic task points on the leaderboard: playLeaderboard/{uid} (name and numbers only).
-    // gamePoints = per game, best score / 10 (up to 100 per game); dynamicPoints = sum of solved Dynamic tasks.
+    // Practice (dashboard/practice tools): one record per day the learner practised, users/{uid}/practiceDays/{yyyymmdd}.
+    // The id must be today's date in India time (UTC+5:30), so a day can only be claimed on that day. Final.
+    match /users/{uid}/practiceDays/{day} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && day == string((request.time + duration.value(330, 'm')).year() * 10000
+          + (request.time + duration.value(330, 'm')).month() * 100
+          + (request.time + duration.value(330, 'm')).day())
+        && request.resource.data.keys().hasOnly(['at'])
+        && request.resource.data.at == request.time;
+      allow update, delete: if false;
+    }
+
+    // Games, Dynamic task and Practice points on the leaderboard: playLeaderboard/{uid} (name and numbers only).
+    // gamePoints = per game, best score / 10 (up to 100 per game); dynamicPoints = 30 per solved Dynamic task;
+    // practicePoints = 50 per day practised.
     match /playLeaderboard/{uid} {
       allow read: if request.auth != null;
       allow create, update: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['name', 'points', 'gamePoints', 'gamesPlayed', 'dynamicSolved', 'dynamicPoints', 'updatedAt'])
-        && request.resource.data.keys().hasAll(['name', 'points', 'gamePoints', 'gamesPlayed', 'dynamicSolved', 'dynamicPoints', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'points', 'gamePoints', 'gamesPlayed', 'dynamicSolved', 'dynamicPoints', 'practiceDays', 'practicePoints', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['name', 'points', 'gamePoints', 'gamesPlayed', 'dynamicSolved', 'dynamicPoints', 'practiceDays', 'practicePoints', 'updatedAt'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 120
         && request.resource.data.gamesPlayed is int && request.resource.data.gamesPlayed >= 0 && request.resource.data.gamesPlayed <= 4
         && request.resource.data.gamePoints is int && request.resource.data.gamePoints >= 0
         && request.resource.data.gamePoints <= request.resource.data.gamesPlayed * 100
         && request.resource.data.dynamicSolved is int && request.resource.data.dynamicSolved >= 0 && request.resource.data.dynamicSolved <= 100000
-        && request.resource.data.dynamicPoints is int && request.resource.data.dynamicPoints >= request.resource.data.dynamicSolved * 10
-        && request.resource.data.dynamicPoints <= request.resource.data.dynamicSolved * 20
-        && request.resource.data.points == request.resource.data.gamePoints + request.resource.data.dynamicPoints
+        && request.resource.data.dynamicPoints is int && request.resource.data.dynamicPoints == request.resource.data.dynamicSolved * 30
+        && request.resource.data.practiceDays is int && request.resource.data.practiceDays >= 0 && request.resource.data.practiceDays <= 100000
+        && request.resource.data.practicePoints is int && request.resource.data.practicePoints == request.resource.data.practiceDays * 50
+        && request.resource.data.points == request.resource.data.gamePoints + request.resource.data.dynamicPoints + request.resource.data.practicePoints
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }

@@ -1,13 +1,14 @@
 // Dashboard: the signed-in learner's static task points and test points.
 //   taskLeaderboard/{uid}  written by ./tasks/task-sync.js: finished days, quizzes, subtopic steps and tests
 //   testLeaderboard/{uid}  written by ./test/js/fde-sync.js: one point per correct answer
-//   playLeaderboard/{uid}  written by ./play-sync.js: Games best scores and solved Dynamic tasks
+//   playLeaderboard/{uid}  written by ./play-sync.js: Games best scores, solved Dynamic tasks (30 each) and practice days (50 each)
 // The leaderboard adds these to each learner's learning points (leaderboard/{uid}). dashboard.js shows only the
 // learning points, so this module puts the same total and rank as the leaderboard page into the Total points panel.
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
-import { getFirestore, doc, collection, query, orderBy, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, collection, query, orderBy, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { firebaseApp, DB_NAME } from "./notes/notes-shared.js";
 import { TOPICS } from "./tasks/static/tasks-data.js";
+import { refreshPlayTotal, practiceDayId, PRACTICE_DAY_POINTS } from "./play-sync.js";
 
 const $ = (id) => document.getElementById(id);
 const line = $("score-static");
@@ -36,9 +37,29 @@ function showTests(data) {
   if (line) line.hidden = false;
 }
 
+let refreshed = false;
+let playData = null;
+let practisedToday = null;   // null until checked
 function showPlay(data) {
-  setText("score-play-points", fmt(num(data, "points")));
+  playData = data;
+  // Totals saved before Practice points existed (or with the old 10/15/20 per Dynamic task): re-save them once.
+  if (data && !("practicePoints" in data) && !refreshed) { refreshed = true; refreshPlayTotal().catch(console.error); }
+  const solved = num(data, "dynamicSolved");
+  const days = num(data, "practiceDays");
+  const practice = num(data, "practicePoints");
+  setText("score-play-points", fmt(num(data, "points") - practice));
+  setText("score-practice-points", fmt(practice));
+  setText("dynamic-points-tile", fmt(num(data, "dynamicPoints")));
+  setText("dynamic-points-detail", solved ? `${fmt(solved)} task${solved === 1 ? "" : "s"} solved · 30 pts each` : "30 points per task solved");
+  setText("practice-points-tile", fmt(practice));
+  const today = practisedToday == null ? "" : practisedToday ? " · today ✓" : " · not yet today";
+  setText("practice-points-detail", `${days ? `${fmt(days)} day${days === 1 ? "" : "s"} practised` : `${PRACTICE_DAY_POINTS} points a day for practising`}${today}`);
   if (line) line.hidden = false;
+}
+// Whether today's practice points are already earned (shown on the Practice tile).
+async function showToday(uid) {
+  practisedToday = (await getDoc(doc(db, "users", uid, "practiceDays", practiceDayId()))).exists();
+  showPlay(playData);
 }
 
 // ---------- total and rank, worked out like leaderboard-plus.js ----------
@@ -84,6 +105,7 @@ onAuthStateChanged(getAuth(app), (user) => {
   });
   stops = [watch("taskLeaderboard", showStatic, "static-points-detail"), watch("testLeaderboard", showTests, "test-points-detail"),
     watch("playLeaderboard", showPlay, "score-play-points")];
+  showToday(user.uid).catch(() => {});
   me = user.uid;
   for (const b of BOARDS) {
     stops.push(onSnapshot(query(collection(db, b), orderBy("points", "desc"), limit(200)), (snap) => {

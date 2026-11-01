@@ -28,10 +28,10 @@ const SORTS = {
   points: { label: "Points", get: (r) => r.points },
   streak: { label: "Streak", get: (r) => r.currentStreak },
   tasks: { label: "Tasks", get: (r) => r.tasksDone },
-  practice: { label: "Practice", get: (r) => r.practiceSolved },
+  practice: { label: "Practice", get: (r) => r.practicePoints },
   tests: { label: "Tests", get: (r) => r.testPoints },
   static: { label: "Static", get: (r) => r.taskPoints },
-  play: { label: "Play", get: (r) => r.playPoints },
+  play: { label: "Play", get: (r) => r.playPoints - r.practicePoints },
 };
 const MEDALS = ["🥇", "🥈", "🥉"];
 const EASE = "cubic-bezier(.22,.9,.24,1)";
@@ -290,7 +290,7 @@ function createRow(id) {
   tasks.append(refs.tasks, refs.ring);
   const practice = h("span", "lbp-cell");
   refs.practice = h("b", "", "0");
-  practice.append(refs.practice, h("small", "", "solved"));
+  practice.append(refs.practice, h("small", "", "practice pts"));
   const tests = h("span", "lbp-cell");
   refs.tests = h("b", "", "0");
   tests.append(refs.tests, h("small", "", "test pts"));
@@ -329,12 +329,13 @@ function updateRow(li, r, max, maxStreak) {
   setText(x.tasks, `${r.tasksDone}/${r.tasksTotal}`);
   x.ring.style.setProperty("--p", rate);
   x.ring.title = `${rate}% of tasks done`;
-  tweenNumber(x.practice, r.practiceSolved);
+  tweenNumber(x.practice, r.practicePoints || 0);
+  x.practice.title = `${r.practiceDays || 0} day${r.practiceDays === 1 ? "" : "s"} practised (50 pts a day) · ${r.practiceSolved} practice problems solved`;
   tweenNumber(x.tests, r.testPoints);
   tweenNumber(x.statics, r.taskPoints || 0);
-  tweenNumber(x.play, r.playPoints || 0);
-  x.play.title = `Games ${r.gamePoints || 0} pts · ${r.dynamicSolved || 0} dynamic tasks, ${r.dynamicPoints || 0} pts`;
-  setAttr(li, "aria-label", `Rank ${r.rank}, ${r.name}, ${r.points} points, streak ${r.currentStreak} days, tasks ${r.tasksDone} of ${r.tasksTotal}, practice ${r.practiceSolved}, test points ${r.testPoints}, static task points ${r.taskPoints || 0}, games and dynamic task points ${r.playPoints || 0}`);
+  tweenNumber(x.play, (r.playPoints || 0) - (r.practicePoints || 0));
+  x.play.title = `Games ${r.gamePoints || 0} pts · ${r.dynamicSolved || 0} dynamic tasks, ${r.dynamicPoints || 0} pts (30 each)`;
+  setAttr(li, "aria-label", `Rank ${r.rank}, ${r.name}, ${r.points} points, streak ${r.currentStreak} days, tasks ${r.tasksDone} of ${r.tasksTotal}, practice points ${r.practicePoints || 0}, test points ${r.testPoints}, static task points ${r.taskPoints || 0}, games and dynamic task points ${(r.playPoints || 0) - (r.practicePoints || 0)}`);
   // A rank improvement gets a short glow so live changes are easy to follow.
   if (prevRank && r.rank < prevRank) animate(li, [{ boxShadow: "0 0 0 1px rgba(83,230,157,.7), 0 0 26px -6px rgba(83,230,157,.6)" }, { boxShadow: "0 0 0 0 rgba(83,230,157,0)" }], { duration: 1400, easing: "ease-out" });
 }
@@ -407,7 +408,7 @@ const scheduleRender = () => { if (!pending) pending = requestAnimationFrame(() 
 let learnRows = [];
 let testRows = new Map();
 let taskRows = new Map();   // static task points (dashboard/tasks): days, quizzes, subtopic steps and tests
-let playRows = new Map();   // Games best scores and solved Dynamic tasks (dashboard/play-sync.js)
+let playRows = new Map();   // Games best scores, solved Dynamic tasks and practice days (dashboard/play-sync.js)
 // Points from the other boards for one learner, added to their total.
 function extra(id) {
   const n = (map) => Number(map.get(id)?.points) || 0;
@@ -415,6 +416,7 @@ function extra(id) {
   return {
     testPoints: n(testRows), taskPoints: n(taskRows), playPoints: n(playRows),
     gamePoints: Number(p.gamePoints) || 0, dynamicSolved: Number(p.dynamicSolved) || 0, dynamicPoints: Number(p.dynamicPoints) || 0,
+    practiceDays: Number(p.practiceDays) || 0, practicePoints: Number(p.practicePoints) || 0,
   };
 }
 const extraTotal = (x) => x.testPoints + x.taskPoints + x.playPoints;

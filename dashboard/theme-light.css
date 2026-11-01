@@ -4468,6 +4468,15 @@ html[data-theme="light"] .ns-body code {
 html[data-theme="light"] .ns-note {
   color: #736d68;
 }
+html[data-theme="light"] .pp-toast {
+  border: 1px solid rgba(255,176,0,0.6);
+  color: #32210c;
+  background: rgba(255,251,246,0.96);
+  box-shadow: 0 18px 40px -14px rgba(70,45,25,0.132);
+}
+html[data-theme="light"] .pp-toast b {
+  background: linear-gradient(135deg, var(--amber, #ffb000), var(--orange, #ff5c00));
+}
 
 /* ---- assets/ui.css ---- */
 html[data-theme="light"] {
