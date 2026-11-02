@@ -55,6 +55,8 @@ def run(source, stdin_text):
     steps = []
     out = io.StringIO()
     stdin = stdin_text.splitlines()
+    call_ids = {}   # id(frame) -> call number; frame addresses can be reused by later calls, numbers are not
+    calls_made = [0]
 
     def fake_input(prompt=""):
         out.write(str(prompt))
@@ -82,7 +84,7 @@ def run(source, stdin_text):
                 loc = f.f_locals
                 argnames = code.co_varnames[: code.co_argcount + code.co_kwonlyargcount]
                 args = ", ".join(_short(repr(loc[a]), 24) for a in argnames if a in loc)
-                result.append({"id": id(f), "name": f"{code.co_name}({args})", "fn": True, "vars": [[k, _value(v)] for k, v in loc.items()]})
+                result.append({"id": call_ids.get(id(f), id(f)), "name": f"{code.co_name}({args})", "fn": True, "vars": [[k, _value(v)] for k, v in loc.items()]})
         return result
 
     def record(frame, event, extra=None):
@@ -95,6 +97,8 @@ def run(source, stdin_text):
             return None
         if event == "call":
             if frame.f_code.co_name != "<module>":
+                calls_made[0] += 1
+                call_ids[id(frame)] = calls_made[0]
                 record(frame, "call", {"fn": frame.f_code.co_name})
         elif event == "line":
             record(frame, "line")

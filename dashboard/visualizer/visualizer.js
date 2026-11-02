@@ -7,7 +7,7 @@ const $ = (id) => document.getElementById(id);
 const text = $("vz-text"), hl = $("vz-hl"), gutter = $("vz-gutter"), band = $("vz-band");
 const startBtn = $("vz-start"), startLabel = $("vz-start-label"), player = $("vz-player"), editBtn = $("vz-edit");
 const scrub = $("vz-scrub"), count = $("vz-count"), playBtn = $("vz-play"), speedBtn = $("vz-speed");
-const framesBox = $("vz-frames"), outBox = $("vz-out"), explain = $("vz-explain");
+const framesBox = $("vz-frames"), explain = $("vz-explain");
 const canvas = $("vz-canvas"), mainCol = $("vz-main-col"), fnCol = $("vz-fn-col"), arrowsSvg = $("vz-arrows");
 const env = $("vz-env"), envText = $("vz-env-text"), saveNote = $("vz-save");
 
@@ -138,7 +138,6 @@ async function start() {
     // Nothing ran (syntax error, timeout): show the error without entering step mode.
     const e = result.error;
     clearFrames();
-    outBox.textContent = "";
     explain.innerHTML = e ? `<span class="vz-err">${esc(e.type)}${e.line ? ` on line ${e.line}` : ""}:</span> ${esc(e.msg)}` : "There was nothing to run.";
     if (e?.line) showLine(e.line, true);
     return;
@@ -150,6 +149,7 @@ async function start() {
   player.hidden = false;
   editBtn.hidden = false;
   scrub.max = String(steps.length);
+  buildCalls();
   clearFrames();
   go(0);
 }
@@ -158,6 +158,7 @@ function clearFrames() {
   live.clear();
   drawnKeys = new Set();
   shownStep = null;
+  shownCalls = [];
   drawArrows();
 }
 function stopVisualizing() {
@@ -170,7 +171,6 @@ function stopVisualizing() {
   editBtn.hidden = true;
   band.hidden = true;
   clearFrames();
-  outBox.textContent = "";
   explain.innerHTML = "Edit your code, then press <strong>Start Visualizer</strong> again.";
 }
 
@@ -185,9 +185,6 @@ function go(i, animate = true) {
   if (at === steps.length - 1) pause();
   showLine(step.line, step.event === "error");
   renderFrames(step, prev, animate);
-  outBox.textContent = step.out;
-  if (step.event === "error") outBox.insertAdjacentHTML("beforeend", `<span class="vz-err">${esc(step.error.type)}: ${esc(step.error.msg)}</span>`);
-  outBox.scrollTop = outBox.scrollHeight;
   explain.innerHTML = describe(step);
 }
 
@@ -197,12 +194,18 @@ function describe(step) {
   switch (step.event) {
     case "call": return `<strong>Calling</strong> <code>${esc(step.frames.at(-1).name)}</code> — a new box opens for its variables.`;
     case "return": return `<code>${esc(step.fn)}</code> <strong>returns</strong> <code>${esc(valueText(step.ret))}</code> to where it was called.`;
-    case "error": return `<span class="vz-err">${esc(step.error.type)} on line ${step.line}:</span> ${esc(step.error.msg)}`;
-    case "end": return result.limited
+    case "error": return `<span class="vz-err">${esc(step.error.type)} on line ${step.line}:</span> ${esc(step.error.msg)}${outputBlock(step.out)}`;
+    case "end": return (result.limited
       ? `<strong>Stopped after ${result.max} steps</strong> — the visualizer shows the first ${result.max}. Is there a loop that never ends?`
-      : "<strong>Program finished.</strong> These are the final values.";
+      : "<strong>Program finished.</strong>") + outputBlock(step.out, true);
     default: return `<strong>Line ${step.line}</strong> runs next:${code}`;
   }
+}
+
+// The program's output, shown once it has finished (or stopped with an error).
+function outputBlock(out, finished) {
+  if (!out) return finished ? ' <span class="vz-muted">It printed nothing.</span>' : "";
+  return `<span class="vz-out-label">Output</span><pre class="vz-final-out">${esc(out.replace(/\n$/, ""))}</pre>`;
 }
 
 function showLine(line, isError) {
@@ -269,11 +272,13 @@ function makeFrame(frame) {
   if (frame.fn) head.append(el("span", "vz-frame-kind", "function"));
   const title = el("strong", "", frame.name);
   head.append(title);
-  box.append(head);
+  const badge = el("span", "vz-badge");
+  badge.hidden = true;
+  box.append(head, badge);
   if (!frame.fn) box.append(el("span", "vz-tab", "Variables"));
   const vars = el("div", "vz-vars");
   box.append(vars);
-  return { box, title, vars, rows: new Map() };
+  return { box, title, badge, vars, rows: new Map() };
 }
 function updateVars(f, frame, animate) {
   const seen = new Set();
@@ -300,39 +305,76 @@ function updateVars(f, frame, animate) {
   f.vars.dataset.empty = frame.fn ? "No variables yet" : "Variables appear here as lines run";
 }
 
-let shownStep = null;
+// Every call the program made, so finished calls stay on screen (dimmed, with what they returned):
+// id -> { id, parent, start, end, ret, last } where start/end are step indexes and last is the frame's final snapshot.
+let calls = new Map();
+function buildCalls() {
+  calls = new Map();
+  steps.forEach((step, k) => {
+    step.frames.forEach((fr, i) => {
+      let c = calls.get(fr.id);
+      if (!c) { c = { id: fr.id, parent: i ? step.frames[i - 1].id : null, start: k, end: null, ret: null, last: fr }; calls.set(fr.id, c); }
+      c.last = fr;
+    });
+    if (step.event === "return") { const c = calls.get(step.frames.at(-1).id); c.end = k; c.ret = step.ret; }
+  });
+}
+const MAX_BOXES = 60;   // long programs keep only the newest finished calls on screen
+function visibleCalls(k) {
+  const list = [...calls.values()].filter((c) => c.start <= k);
+  if (list.length <= MAX_BOXES) return list;
+  const running = new Set(steps[k].frames.map((fr) => fr.id));
+  const extra = list.length - MAX_BOXES;
+  let dropped = 0;
+  return list.filter((c) => running.has(c.id) || c.id === 0 || dropped++ >= extra);
+}
+
+let shownStep = null, shownCalls = [];
 function renderFrames(step, prev, animate) {
-  const ids = new Set(step.frames.map((fr) => String(fr.id)));
+  const visible = visibleCalls(at);
+  const stack = new Map(step.frames.map((fr, i) => [fr.id, i]));
+  const ids = new Set(visible.map((c) => String(c.id)));
   for (const [id, f] of live) {
     if (ids.has(id)) continue;
     live.delete(id);
     if (animate) { f.box.classList.add("vz-leaving"); setTimeout(() => { f.box.remove(); drawArrows(); }, 280); }
     else f.box.remove();
   }
-  step.frames.forEach((frame, i) => {
-    let f = live.get(String(frame.id));
+  for (const c of visible) {
+    const i = stack.get(c.id);
+    const running = i !== undefined;
+    const frame = running ? step.frames[i] : c.last;
+    let f = live.get(String(c.id));
     const fresh = !f;
     if (fresh) {
       f = makeFrame(frame);
-      live.set(String(frame.id), f);
+      live.set(String(c.id), f);
       (frame.fn ? fnCol : mainCol).append(f.box);
       if (animate) replay(f.box, "vz-enter");
     }
     f.title.textContent = frame.name;
-    updateVars(f, frame, animate && !fresh);
-    const last = i === step.frames.length - 1;
-    f.box.classList.toggle("vz-active", last && step.event !== "return");
+    updateVars(f, frame, animate && !fresh && running);
+    const last = running && i === step.frames.length - 1;
+    const done = !running && c.end !== null && c.end < at;
+    f.box.classList.toggle("vz-active", last && step.event !== "return" && step.event !== "end");
     f.box.classList.toggle("vz-calling", last && step.event === "call");
     f.box.classList.toggle("vz-returning", last && step.event === "return");
     f.box.classList.toggle("vz-failed", last && step.event === "error");
-  });
+    if (f.box.classList.contains("vz-done") !== done && done && animate) replay(f.box, "vz-finish");
+    f.box.classList.toggle("vz-done", done);
+    f.badge.hidden = !done;
+    if (done) f.badge.textContent = `returned ${valueText(c.ret)}`;
+  }
+  // Keep boxes in call order (a call made after a jump back is appended at the end).
+  for (const c of visible) { const box = live.get(String(c.id))?.box; if (box && box.parentNode === fnCol) fnCol.append(box); }
   shownStep = step;
+  shownCalls = visible;
   drawArrows(animate);
   const active = live.get(String(step.frames.at(-1).id))?.box;
   active?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: animate ? "smooth" : "auto" });
 }
 
-// Arrows from each frame to the one it called; the newest one is labelled with the call or the return value.
+// Arrows from each call to the calls it made; the newest one is labelled with the call or the return value.
 let drawnKeys = new Set();
 const SVGNS = "http://www.w3.org/2000/svg";
 function drawArrows(animate = false) {
@@ -343,28 +385,38 @@ function drawArrows(animate = false) {
   arrowsSvg.setAttribute("width", canvas.scrollWidth);
   arrowsSvg.setAttribute("height", canvas.scrollHeight);
   const keys = new Set();
-  for (let i = 1; i < step.frames.length; i++) {
-    const from = live.get(String(step.frames[i - 1].id))?.box, to = live.get(String(step.frames[i].id))?.box;
+  const stackIds = step.frames.map((fr) => fr.id);
+  const newest = stackIds.at(-1);
+  const fnBoxes = [...fnCol.children].filter((b) => !b.classList.contains("vz-leaving"));
+  const rightEdge = Math.max(0, ...fnBoxes.map((b) => b.offsetLeft + b.offsetWidth));
+  for (const c of shownCalls) {
+    if (c.parent === null) continue;
+    const from = live.get(String(c.parent))?.box, to = live.get(String(c.id))?.box;
     if (!from || !to) continue;
-    const key = `${step.frames[i - 1].id}>${step.frames[i].id}`;
+    const key = `${c.parent}>${c.id}`;
     keys.add(key);
-    const last = i === step.frames.length - 1;
-    const kind = !last ? "dim" : step.event === "return" ? "ret" : "live";
+    const isNewest = c.id === newest && (step.event === "call" || step.event === "return" || step.event === "line" || step.event === "error");
+    const kind = isNewest ? (step.event === "return" ? "ret" : "live") : stackIds.includes(c.id) ? "dim" : "done";
     const a = { x: from.offsetLeft, y: from.offsetTop, w: from.offsetWidth, h: from.offsetHeight };
     const b = { x: to.offsetLeft, y: to.offsetTop, w: to.offsetWidth, h: to.offsetHeight };
+    const rev = kind === "ret";
     let d, mid;
     if (b.x > a.x + a.w) {
-      // Main block -> first call, to the right: a curve from the box's side into the call's header.
-      const sx = a.x + a.w + (kind === "ret" ? 4 : 0), sy = a.y + Math.min(a.h - 18, 62), ex = b.x - (kind === "ret" ? 0 : 4), ey = b.y + 20;
-      d = kind === "ret"
-        ? `M${ex} ${ey} C${ex - 46} ${ey}, ${sx + 46} ${sy}, ${sx} ${sy}`   // drawn back towards the caller
-        : `M${sx} ${sy} C${sx + 46} ${sy}, ${ex - 46} ${ey}, ${ex} ${ey}`;
+      // Main block -> a call on the right: a curve from the box's side into the call's header.
+      const sx = a.x + a.w + (rev ? 4 : 0), sy = a.y + Math.min(a.h - 18, 62), ex = b.x - (rev ? 0 : 4), ey = b.y + 20;
+      d = rev ? `M${ex} ${ey} C${ex - 46} ${ey}, ${sx + 46} ${sy}, ${sx} ${sy}` : `M${sx} ${sy} C${sx + 46} ${sy}, ${ex - 46} ${ey}, ${ex} ${ey}`;
       mid = { x: (sx + ex) / 2, y: Math.min(sy, ey) - 14, side: "above" };
-    } else {
-      // Caller above callee: a straight line down (or back up for a return), labelled on its left.
+    } else if (to.previousElementSibling === from || (!from.classList.contains("vz-fn") && fnBoxes[0] === to)) {
+      // Caller right above callee: a straight line down (or back up for a return), labelled on its left.
       const x = b.x + 26;
-      d = kind === "ret" ? `M${x} ${b.y} L${x} ${a.y + a.h + 4}` : `M${x} ${a.y + a.h} L${x} ${b.y - 4}`;
+      d = rev ? `M${x} ${b.y} L${x} ${a.y + a.h + 4}` : `M${x} ${a.y + a.h} L${x} ${b.y - 4}`;
       mid = { x: x - 12, y: (a.y + a.h + b.y) / 2, side: "left" };
+    } else {
+      // Caller further up (its earlier calls are in between): a bracket around the right side of the column.
+      const sy = a.y + 22, ey = b.y + 22, bx = rightEdge + 34 + Math.min(40, (ey - sy) / 12);
+      const sx = a.x + a.w, ex = b.x + b.w + 4;
+      d = rev ? `M${ex - 4} ${ey} C${bx} ${ey}, ${bx} ${sy}, ${sx + 4} ${sy}` : `M${sx} ${sy} C${bx} ${sy}, ${bx} ${ey}, ${ex} ${ey}`;
+      mid = { x: bx - 6, y: (sy + ey) / 2, side: "right" };
     }
     const path = document.createElementNS(SVGNS, "path");
     path.setAttribute("d", d);
@@ -375,11 +427,11 @@ function drawArrows(animate = false) {
       const len = path.getTotalLength();
       path.animate([{ strokeDasharray: `${len}`, strokeDashoffset: `${len}` }, { strokeDasharray: `${len}`, strokeDashoffset: "0" }], { duration: 480, easing: "cubic-bezier(.4,0,.2,1)" });
     }
-    if (last && (step.event === "call" || step.event === "return")) {
-      const label = el("div", `vz-arrow-label vz-label-${mid.side}${kind === "ret" ? " vz-label-ret" : ""}`);
-      if (kind === "ret") label.append("Returns ", el("b", "", valueText(step.ret)));
+    if (isNewest && (step.event === "call" || step.event === "return")) {
+      const label = el("div", `vz-arrow-label vz-label-${mid.side}${rev ? " vz-label-ret" : ""}`);
+      if (rev) label.append("Returns ", el("b", "", valueText(step.ret)));
       else {
-        const args = step.frames[i].name.slice(step.frames[i].name.indexOf("(") + 1, -1);
+        const name = step.frames.at(-1).name, args = name.slice(name.indexOf("(") + 1, -1);
         label.append(args ? "Calls function with arguments " : "Calls function", ...(args ? [el("b", "", args)] : []));
       }
       label.style.left = `${mid.x}px`;
