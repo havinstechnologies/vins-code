@@ -41,14 +41,23 @@
           <a class="lab-back" href="../practice/"><span aria-hidden="true">←</span> Practice</a>
           <h1 class="lab-title">Python Code Visualizer</h1>
           <div class="lab-tools">
-            <button class="lab-tool" type="button" id="lab-fullscreen" aria-pressed="false">
+            <button class="lab-tool" type="button" data-vis-launch>
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
-              <span id="lab-fullscreen-label">Full screen</span>
+              <span>Open full screen</span>
             </button>
           </div>
         </div>
-        <!-- Programiz's free Python visualizer: write code, press Start Visualizer and step through it line by line. -->
-        <iframe class="lab-frame" id="lab-frame" title="Python Code Visualizer by Programiz" src="https://programiz.pro/code-visualizer/python" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals" allow="clipboard-read; clipboard-write; fullscreen" allowfullscreen></iframe>
+        <section class="colab-launch" aria-labelledby="vis-heading">
+          <div class="colab-card">
+            <svg class="colab-logo" viewBox="0 0 48 24" width="72" height="36" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="#22c3d8" stroke-width="3"/><path d="M10 8l6 4-6 4z" fill="#22c3d8"/><path d="M27 7h18M27 12h12M27 17h15" stroke="#22c3d8" stroke-width="3" stroke-linecap="round"/></svg>
+            <h2 id="vis-heading">Python Code Visualizer</h2>
+            <p>Write your own Python code, press Start Visualizer and step through it line by line: see variables, function calls and output change at every step.</p>
+            <button class="colab-primary" type="button" data-vis-launch>Launch Visualizer <span aria-hidden="true">↗</span></button>
+            <p class="colab-status" id="vis-status" role="status" aria-live="polite"></p>
+            <p class="colab-note">Programiz locks the code editor when the visualizer runs inside another website, so it opens in a large window on top of this page where you can type freely. Close that window to come back here.</p>
+            <a class="colab-alt" href="../python/">Want to run Python and save it to your account? Use Python instead →</a>
+          </div>
+        </section>
       </div>
       <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>
     </main>
@@ -58,22 +67,25 @@
   <script type="module" src="../../dashboard/avatar-nav.js"></script>
   <script type="module" src="../../dashboard/practice-points.js"></script>
   <script>
-    // Full screen toggle for the visualizer (Esc also exits).
+    // Opens the visualizer in one large reusable window (inside a frame Programiz makes the editor read-only).
     (() => {
-      const stage = document.getElementById("lab-stage");
-      const btn = document.getElementById("lab-fullscreen");
-      const label = document.getElementById("lab-fullscreen-label");
-      if (!stage || !btn) return;
-      if (!document.fullscreenEnabled) { btn.hidden = true; return; }
-      btn.addEventListener("click", () => {
-        if (document.fullscreenElement) document.exitFullscreen();
-        else stage.requestFullscreen().catch(() => {});
-      });
-      document.addEventListener("fullscreenchange", () => {
-        const on = document.fullscreenElement === stage;
-        btn.setAttribute("aria-pressed", String(on));
-        label.textContent = on ? "Exit full screen" : "Full screen";
-      });
+      const URL_VIS = "https://programiz.pro/code-visualizer/python";
+      const status = document.getElementById("vis-status");
+      let win = null;
+      const launch = () => {
+        if (win && !win.closed) { win.focus(); return; }
+        const w = screen.availWidth, h = screen.availHeight;
+        win = window.open(URL_VIS, "codeinit-visualizer", `popup=yes,width=${w},height=${h},left=0,top=0`);
+        if (win) {
+          try { win.opener = null; } catch {}
+          status.textContent = "The visualizer is open in its own window.";
+        } else {
+          // Pop-up blocked: fall back to a normal new tab.
+          window.open(URL_VIS, "_blank", "noopener");
+          status.textContent = "Your browser blocked the window, so the visualizer opened in a new tab.";
+        }
+      };
+      document.querySelectorAll("[data-vis-launch]").forEach((b) => b.addEventListener("click", launch));
     })();
   </script>
 <script type="module" src="../../shared/session-limit.js"></script>
