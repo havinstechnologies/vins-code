@@ -4,7 +4,6 @@
 // aborted quickly. This is far more reliable and faster than hammering one proxy with many models.
 const MODELS = ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-flash-lite", "gemini-auto"];
 const URL1 = "https://web2api.internal/v1/chat/completions";
-const PER_TRY_MS = 14000;
 
 function backends(env, fetcher) {
   const list = [];
@@ -17,23 +16,12 @@ function backends(env, fetcher) {
   return list;
 }
 
-// Returns { content } on success, or { error, status }.
+// Returns { content } on success, or { error, status }. Uses the same retrying race as web2apiRace; a reply without
+// a JSON object in it counts as a failure and is asked again.
 export async function web2apiChat(env, fetcher, messages, { temperature = 0.3, maxTokens = 1024 } = {}) {
-  const bes = backends(env, fetcher);
-  if (!bes.length || !env.WEB2API_KEY) return { error: "AI is not set up yet.", status: 503 };
-  const models = env.WEB2API_MODEL ? [env.WEB2API_MODEL, ...MODELS.filter((m) => m !== env.WEB2API_MODEL)] : MODELS;
-
-  const attempt = (send, model) => askOne(env, send, model, messages, { temperature, maxTokens, timeoutMs: PER_TRY_MS });
-
-  // Up to 2 rounds. Each round fires one request per backend (different model each), in parallel.
-  let rateLimited = false;
-  for (let round = 0; round < 2; round++) {
-    const batch = bes.map((send, i) => attempt(send, models[(round * bes.length + i) % models.length]));
-    try { return { content: await Promise.any(batch) }; }
-    catch (agg) { if ((agg.errors || []).some((e) => e.status === 429)) rateLimited = true; }
-  }
-  return rateLimited ? { error: "The AI is busy (rate limit). Try again in a minute.", status: 429 }
-    : { error: "The AI could not answer right now. Try again.", status: 502 };
+  const r = await web2apiRace(env, fetcher, messages, (text) => (extractJson(text) ? text : null), { temperature, maxTokens, timeoutMs: 30000 });
+  if (!r.error) return { content: r.value };
+  return r.status === 502 ? { error: "The AI could not answer right now. Try again.", status: 502 } : r;
 }
 
 // One request to one backend with one model. Resolves with the reply text; rejects on error, empty reply or timeout.
