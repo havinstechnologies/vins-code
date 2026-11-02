@@ -3399,6 +3399,45 @@ html[data-theme="light"] .apx-note {
   color: #6b6560;
 }
 html[data-theme="light"] .apx-note[data-bad="true"] {
+  color: #ae591e;
+}
+html[data-theme="light"] .apx-keyrow {
+  border: 1px solid rgba(34,195,216,0.42);
+  background: rgba(34,195,216,0.045);
+}
+html[data-theme="light"] .apx-keyrow input {
+  border: 1px solid rgba(60,38,20,0.175);
+  color: #2f261d;
+  background: #fefefe;
+}
+html[data-theme="light"] .apx-key-save {
+  background: #22c3d8;
+}
+html[data-theme="light"] .apx-key-save:hover {
+  background: #4ad4e6;
+}
+html[data-theme="light"] .apx-key-remove {
+  color: #332b23;
+  border-color: rgba(60,38,20,0.2);
+}
+html[data-theme="light"] .apx-key-remove:hover {
+  border-color: rgba(255,107,107,0.75);
+  color: #cc0000;
+}
+html[data-theme="light"] .apx-key-link {
+  color: #0068cc;
+}
+html[data-theme="light"] .apx-keynote {
+  color: #6b6560;
+}
+html[data-theme="light"] .apx-keyrow[data-saved="true"] {
+  border-color: rgba(83,230,157,0.525);
+  background: rgba(83,230,157,0.045);
+}
+html[data-theme="light"] .apx-keyrow[data-saved="true"] .apx-keynote::before {
+  color: #1ab267;
+}
+html[data-theme="light"] .apx-note[data-bad="true"] {
   color: #cc6d00;
 }
 html[data-theme="light"] .apx-subtabs,

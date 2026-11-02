@@ -21,6 +21,9 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 
 let user = null, providers = [], win = null, tab = "answer", last = null, sending = false, modality = "all";
+let keys = {};   // providerId -> the learner's own API key, saved to their account
+const hasKey = (p) => Boolean(p && keys[p.id]) && !p.binding && !p.keyless;
+const usable = (p) => Boolean(p) && (p.enabled || hasKey(p));
 
 async function call(path, body) {
   let res;
@@ -70,15 +73,14 @@ const current = () => providers.find((p) => p.id === $("api-provider").value);
 const baseFor = (p) => (p.binding ? "https://api.cloudflare.com/client/v4/accounts/YOUR_ACCOUNT_ID/ai/v1" : p.baseUrl);
 const keyFor = (p) => (p.keyless && !p.binding ? null : p.binding ? "CLOUDFLARE_API_TOKEN" : p.secretName);
 function syncSend() {
-  const p = current();
-  $("api-send").disabled = sending || !p?.enabled || Boolean(win?.expired);
+  $("api-send").disabled = sending || !usable(current()) || Boolean(win?.expired);
 }
 function fillProviders() {
   const sel = $("api-provider"); sel.replaceChildren();
-  const ready = providers.filter((p) => p.enabled), rest = providers.filter((p) => !p.enabled);
-  const group = (label, list) => { const g = el("optgroup"); g.label = label; list.forEach((p) => { const o = el("option", "", p.name + (p.enabled ? "" : " — needs key")); o.value = p.id; g.append(o); }); return g; };
+  const ready = providers.filter(usable), rest = providers.filter((p) => !usable(p));
+  const group = (label, list) => { const g = el("optgroup"); g.label = label; list.forEach((p) => { const o = el("option", "", p.name + (usable(p) ? "" : " — needs key")); o.value = p.id; g.append(o); }); return g; };
   if (ready.length) sel.append(group("Ready to try", ready));
-  if (rest.length) sel.append(group("Needs an API key", rest));
+  if (rest.length) sel.append(group("Needs your key", rest));
   sel.value = (ready.find((p) => p.id === "cloudflare-workers-ai") || ready[0] || providers[0])?.id || "";
   fillModels();
 }
@@ -87,14 +89,51 @@ function fillModels() {
   $("api-models").replaceChildren(...p.models.map((m) => { const o = el("option"); o.value = m.id; o.label = `${m.name} · ${m.context}${m.rateLimit ? " · " + m.rateLimit : ""}`; return o; }));
   $("api-model").value = p.models[0]?.id || "";
   $("apx-url").textContent = `${baseFor(p)}/chat/completions`;
-  const note = $("api-note");
-  note.textContent = p.enabled ? `${p.name} · ${p.keyless ? "no key needed" : "key is kept on the server"}${p.note ? ` · ${p.note}` : ""}` : `${p.name} needs an API key — admin: add the Cloudflare secret ${p.secretName}.`;
-  note.dataset.bad = String(!p.enabled);
-  syncSend();
+  refreshState();
   show();
   document.querySelectorAll(".apx-card").forEach((c) => c.toggleAttribute("data-selected", c.dataset.id === p.id));
 }
 $("api-provider").addEventListener("change", fillModels);
+
+// Shows the provider's state in the note, and the "bring your own key" row when it needs one.
+function refreshState() {
+  const p = current(); if (!p) return;
+  const note = $("api-note");
+  if (usable(p)) note.textContent = `${p.name} · ${p.keyless ? "no key needed" : hasKey(p) ? "using your saved key" : "key is kept on the server"}${p.note ? ` · ${p.note}` : ""}`;
+  else note.textContent = `${p.name} needs a free API key — get one with the link below, then paste it to unlock it.`;
+  note.dataset.bad = String(!usable(p));
+  renderKeyRow();
+  syncSend();
+}
+function renderKeyRow() {
+  const p = current(), row = $("apx-keyrow");
+  if (!p || p.enabled || p.binding || p.keyless) { row.hidden = true; return; }
+  row.hidden = false;
+  row.dataset.saved = String(hasKey(p));
+  const link = $("api-key-link");
+  if (p.keyUrl) { link.hidden = false; link.href = p.keyUrl; link.textContent = `Get a free ${p.name} key ↗`; } else link.hidden = true;
+  $("api-key").value = "";
+  $("api-key").placeholder = hasKey(p) ? "Paste a new key to replace it" : `Paste your ${p.name} API key`;
+  $("apx-keynote").textContent = hasKey(p)
+    ? `Saved to your account. It's sent only to ${p.name} and never shown to anyone else.`
+    : `Only you can see it: it's saved to your account and sent only to ${p.name}.`;
+}
+function saveKey(id, val) { if (val) keys[id] = val; else delete keys[id]; setPrefs("apis", { keys }); }
+function afterKeyChange() {
+  const p = current();
+  const opt = [...$("api-provider").options].find((o) => o.value === p?.id);
+  if (opt) opt.textContent = p.name + (usable(p) ? "" : " — needs key");
+  refreshState(); renderStats(); renderGrid();
+}
+$("api-key-save").addEventListener("click", () => {
+  const p = current(); if (!p) return;
+  const val = $("api-key").value.trim();
+  if (!val) { $("api-key").focus(); return; }
+  saveKey(p.id, val); afterKeyChange();
+  const s = $("api-key-save"); s.textContent = "Saved ✓"; setTimeout(() => { s.textContent = "Save key"; }, 1400);
+});
+$("api-key-remove").addEventListener("click", () => { const p = current(); if (p) { saveKey(p.id, ""); afterKeyChange(); } });
+$("api-key").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("api-key-save").click(); } });
 
 function payload() {
   const messages = [];
@@ -216,7 +255,7 @@ function renderMeta(state, info = {}) {
 
 // ---------- history (saved on the account: users/{uid}/prefs/apis) ----------
 let history = [];
-const historyReady = prefs("apis", { "ci-api-history": "history" }).then((d) => { history = Array.isArray(d.history) ? d.history : []; });
+const historyReady = prefs("apis", { "ci-api-history": "history" }).then((d) => { history = Array.isArray(d.history) ? d.history : []; keys = (d.keys && typeof d.keys === "object") ? d.keys : {}; });
 function renderHistory() {
   const list = history;
   $("apx-history").hidden = !list.length;
@@ -244,14 +283,14 @@ function remember(entry) {
 $("api-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const p = current();
-  if (sending || !p?.enabled || !$("api-prompt").value.trim() || !$("api-model").value.trim()) return;
+  if (sending || !usable(p) || !$("api-prompt").value.trim() || !$("api-model").value.trim()) return;
   sending = true; syncSend();
   const body = payload();
   renderMeta("sending", { provider: p.name, model: body.model });
   $("apx-loading").hidden = false;
   $("api-pre").dataset.busy = "true";
   try {
-    last = await call("/chat", { provider: p.id, ...body });
+    last = await call("/chat", { provider: p.id, ...body, ...(hasKey(p) ? { apiKey: keys[p.id] } : {}) });
     const ok = last.status >= 200 && last.status < 300;
     renderMeta("done", { status: last.status, ms: last.ms, provider: p.name, left: last.left, usage: last.response?.usage });
     tab = ok ? "answer" : "response";
@@ -275,7 +314,7 @@ const ctxValue = (v) => { const m = String(v || "").match(/([\d.]+)\s*([KMB])?/i
 const hue = (s) => { let x = 0; for (const c of s) x = (x * 31 + c.charCodeAt(0)) % 360; return x; };
 function renderStats() {
   $("apx-s-providers").textContent = String(providers.length);
-  $("apx-s-ready").textContent = String(providers.filter((p) => p.enabled).length);
+  $("apx-s-ready").textContent = String(providers.filter(usable).length);
   $("apx-s-models").textContent = providers.reduce((n, p) => n + (Number(p.freeModels) || 0), 0).toLocaleString();
 }
 function renderChips() {
@@ -302,7 +341,8 @@ function renderGrid() {
   $("apx-dir-count").textContent = `${list.length} of ${providers.length} providers`;
   $("api-grid").replaceChildren(...list.map((p, i) => {
     const card = el("article", "apx-card");
-    card.dataset.ready = String(p.enabled);
+    const ready = usable(p);
+    card.dataset.ready = String(ready);
     card.dataset.id = p.id;
     card.style.setProperty("--h", hue(p.id));
     card.style.setProperty("--i", Math.min(i, 12));
@@ -311,7 +351,7 @@ function renderGrid() {
     const logo = el("span", "apx-logo", p.name.replace(/[^A-Za-z0-9]/g, "").slice(0, 2));
     logo.setAttribute("aria-hidden", "true");
     const title = el("div", "apx-card-title");
-    title.append(el("h3", "", p.name), el("span", `apx-badge ${p.enabled ? "ok" : ""}`, p.enabled ? (p.keyless ? "Ready · no key" : "Ready") : "Needs key"));
+    title.append(el("h3", "", p.name), el("span", `apx-badge ${ready ? "ok" : ""}`, ready ? (p.keyless ? "Ready · no key" : hasKey(p) ? "Ready · your key" : "Ready") : "Needs key"));
     head.append(logo, title);
     const facts = el("dl", "apx-facts");
     for (const [k, v] of [["Free models", p.freeModels], ["Context", p.maxContext], ["Card", p.card]]) { const d = el("div"); d.append(el("dt", "", k), el("dd", "", String(v ?? "—"))); facts.append(d); }
@@ -320,8 +360,13 @@ function renderGrid() {
     const tags = el("div", "apx-tags"); (p.modalities || []).slice(0, 5).forEach((m) => tags.append(el("span", "", m))); card.append(tags);
     const ul = el("ul", "apx-models"); p.models.slice(0, 3).forEach((m) => { const li = el("li"); li.append(el("code", "", m.id), el("small", "", `${m.context}${m.rateLimit ? " · " + m.rateLimit : ""}`)); ul.append(li); }); card.append(ul);
     const row = el("div", "apx-card-actions");
-    const tryBtn = el("button", "apx-try", p.enabled ? "Try in console" : "Needs a key"); tryBtn.type = "button"; tryBtn.disabled = !p.enabled;
-    tryBtn.addEventListener("click", () => { $("api-provider").value = p.id; fillModels(); document.querySelector(".apx-console").scrollIntoView({ behavior: "smooth", block: "start" }); $("api-prompt").focus({ preventScroll: true }); });
+    const tryBtn = el("button", "apx-try", ready ? "Try in console" : "Add your key"); tryBtn.type = "button";
+    tryBtn.addEventListener("click", () => {
+      $("api-provider").value = p.id; fillModels();
+      document.querySelector(".apx-console").scrollIntoView({ behavior: "smooth", block: "start" });
+      if (usable(p)) $("api-prompt").focus({ preventScroll: true });
+      else { $("apx-keyrow").hidden = false; $("api-key").focus({ preventScroll: true }); }
+    });
     row.append(tryBtn);
     if (p.keyUrl) { const a = el("a", "apx-key", "Get a free key ↗"); a.href = p.keyUrl; a.target = "_blank"; a.rel = "noopener noreferrer"; row.append(a); }
     card.append(row);

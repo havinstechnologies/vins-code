@@ -105,17 +105,22 @@ export function validateChat(b) {
   }
   if (b.max_tokens !== undefined && !(Number.isInteger(b.max_tokens) && b.max_tokens >= 1 && b.max_tokens <= MAX_TOKENS)) return `max_tokens must be 1–${MAX_TOKENS}.`;
   if (b.temperature !== undefined && !(typeof b.temperature === "number" && b.temperature >= 0 && b.temperature <= 2)) return "temperature must be 0–2.";
+  // Optional: the learner's own provider key for this request (printable ASCII, no spaces/newlines).
+  if (b.apiKey !== undefined && !(typeof b.apiKey === "string" && b.apiKey.length <= 400 && /^[\x21-\x7E]+$/.test(b.apiKey))) return "That API key doesn't look right.";
   return null;
 }
 
 // Strip anything that could echo a key back (some providers include request headers in errors).
-const scrub = (text, env) => {
+// `extra` holds a learner's own key for this request, which must also never be reflected back.
+const scrub = (text, env, extra = []) => {
   let s = String(text);
   for (const p of DATA.providers) if (p.secret && env[p.secret]) s = s.split(env[p.secret]).join("[hidden]");
+  for (const k of extra) if (k) s = s.split(k).join("[hidden]");
   return s;
 };
 
 async function callProvider(p, body, env, fetcher) {
+  const userKey = typeof body.apiKey === "string" ? body.apiKey.trim() : "";
   const req = { model: body.model, messages: body.messages, max_tokens: body.max_tokens ?? 512, ...(body.temperature !== undefined ? { temperature: body.temperature } : {}) };
   const started = Date.now();
   if (p.binding) {   // Cloudflare Workers AI, free on this account, no key
@@ -131,14 +136,16 @@ async function callProvider(p, body, env, fetcher) {
     }
   }
   const headers = { "Content-Type": "application/json" };
-  if (env[p.secret]) headers.Authorization = `Bearer ${env[p.secret]}`;
+  // A server secret (set by the admin) is preferred; otherwise the learner's own key for this request.
+  const key = env[p.secret] || userKey;
+  if (key) headers.Authorization = `Bearer ${key}`;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
     const res = await fetcher(`${p.baseUrl.replace(/\/+$/, "")}/chat/completions`, { method: "POST", headers, body: JSON.stringify(req), signal: ctrl.signal });
     const raw = await res.text();
     let response;
-    try { response = JSON.parse(scrub(raw, env)); } catch { response = { raw: scrub(raw, env).slice(0, 4000) }; }
+    try { response = JSON.parse(scrub(raw, env, [userKey])); } catch { response = { raw: scrub(raw, env, [userKey]).slice(0, 4000) }; }
     return { status: res.status, ms: Date.now() - started, response, request: req };
   } catch (e) {
     return { status: 504, ms: Date.now() - started, response: { error: { message: e?.name === "AbortError" ? `No answer after ${TIMEOUT_MS / 1000}s.` : "Could not reach the provider." } }, request: req };
@@ -171,7 +178,9 @@ export async function handle(request, env, fetcher = fetch) {
   const problem = validateChat(body);
   if (problem) return reply({ error: problem }, 400);
   const p = providerById(body.provider);
-  if (!isEnabled(p, env)) return reply({ error: `${p.name} needs an API key. The admin adds it as the Cloudflare secret ${p.secret}.`, needsKey: true }, 400);
+  const userKey = typeof body.apiKey === "string" ? body.apiKey.trim() : "";
+  // The provider works if it's keyless/has a server secret, or the learner supplied their own key.
+  if (!isEnabled(p, env) && !(userKey && !p.binding)) return reply({ error: `${p.name} needs an API key. Add your own free key to use it — there's a link to get one on the provider card.`, needsKey: true }, 400);
   const before = await accessWindow(env, user.uid);
   if (before.expired) return reply({ error: `Your ${before.hours} hours of API access for today are over. It resets at midnight UTC.`, window: before, expired: true }, 403);
   const q = await quota(env, user.uid);

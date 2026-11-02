@@ -60,6 +60,19 @@
               <label class="apx-field apx-grow"><span>Model</span><input id="api-model" list="api-models" maxlength="120" autocomplete="off" spellcheck="false"><datalist id="api-models"></datalist></label>
             </div>
             <p class="apx-note" id="api-note"></p>
+            <div class="apx-keyrow" id="apx-keyrow" hidden>
+              <div class="apx-keyrow-top">
+                <span class="apx-key-icon" aria-hidden="true">🔑</span>
+                <label class="visually-hidden" for="api-key">Your API key</label>
+                <input id="api-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="400" placeholder="Paste your API key">
+                <button type="button" class="apx-key-save" id="api-key-save">Save key</button>
+                <button type="button" class="apx-key-remove" id="api-key-remove">Remove</button>
+              </div>
+              <div class="apx-keyrow-foot">
+                <a class="apx-key-link" id="api-key-link" target="_blank" rel="noopener noreferrer">Get a free key ↗</a>
+                <span class="apx-keynote" id="apx-keynote"></span>
+              </div>
+            </div>
             <div class="apx-subtabs" role="tablist" aria-label="Request">
               <button type="button" role="tab" aria-selected="true" data-req="messages">Messages</button>
               <button type="button" role="tab" aria-selected="false" data-req="params">Parameters</button>

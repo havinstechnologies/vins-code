@@ -2742,6 +2742,24 @@ h1 #user-name { overflow-wrap: anywhere; }
 .apx-field input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .74rem; }
 .apx-field select:focus, .apx-field input:focus, .apx-msg input:focus, .apx-msg textarea:focus { outline: none; border-color: rgba(34,211,238,.55); box-shadow: 0 0 0 3px rgba(34,211,238,.12); }
 .apx-note { margin: -4px 0 0; color: #7f746b; font-size: .68rem; line-height: 1.5; }
+.apx-note[data-bad="true"] { color: #e8a87c; }
+.apx-keyrow { display: grid; gap: 8px; margin-top: 2px; padding: 12px; border: 1px solid rgba(34,195,216,.28); border-radius: 12px; background: rgba(34,195,216,.05); }
+.apx-keyrow-top { display: flex; align-items: center; gap: 8px; }
+.apx-key-icon { flex: 0 0 auto; font-size: .9rem; }
+.apx-keyrow input { flex: 1 1 auto; min-width: 0; min-height: 36px; padding: 0 12px; border: 1px solid rgba(255,255,255,.14); border-radius: 8px; color: #f1e8df; background: #15110e; font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.apx-key-save, .apx-key-remove { flex: 0 0 auto; min-height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid transparent; font: inherit; font-size: .74rem; font-weight: 700; cursor: pointer; }
+.apx-key-save { color: #06262b; background: #22c3d8; }
+.apx-key-save:hover { background: #4ad4e6; }
+.apx-key-remove { color: #e9dfd5; background: transparent; border-color: rgba(255,255,255,.16); }
+.apx-key-remove:hover { border-color: rgba(255,107,107,.5); color: #ff9a9a; }
+.apx-keyrow:not([data-saved="true"]) .apx-key-remove { display: none; }
+.apx-keyrow-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.apx-key-link { color: #4ea8ff; font-size: .72rem; font-weight: 700; }
+.apx-key-link:hover { text-decoration: underline; }
+.apx-keynote { color: #7f746b; font-size: .68rem; }
+.apx-keyrow[data-saved="true"] { border-color: rgba(83,230,157,.35); background: rgba(83,230,157,.05); }
+.apx-keyrow[data-saved="true"] .apx-keynote::before { content: "✓ "; color: #53e69d; font-weight: 700; }
+@media (max-width: 540px) { .apx-keyrow-top { flex-wrap: wrap; } .apx-keyrow input { flex-basis: 100%; } }
 .apx-note[data-bad="true"] { color: #ffb45e; }
 .apx-subtabs, .apx-tabs { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--apx-line); border-radius: 11px; background: #090706; }
 .apx-subtabs { justify-self: start; }

@@ -62,7 +62,23 @@ await t("chat: secret is sent, and scrubbed from provider errors", async () => {
   assert.equal(r.data.status, 401); assert.ok(!JSON.stringify(r.data).includes("sk-groq-secret-123"));
   delete env.GROQ_API_KEY;
 });
+await t("chat: a learner's own key unlocks a provider and is scrubbed from errors", async () => {
+  const r = await run(req("/chat", { method: "POST", body: { provider: "groq", model: "llama-3.3-70b-versatile", messages: [{ role: "user", content: "hello" }], apiKey: "sk-groq-secret-123" }, tok: await token("byok") }));
+  assert.equal(calls.at(-1).init.headers.Authorization, "Bearer sk-groq-secret-123");   // the user key is used
+  assert.equal(r.data.status, 401);                                                      // (the mock provider rejects it)
+  assert.ok(!JSON.stringify(r.data).includes("sk-groq-secret-123"));                     // never reflected back
+  assert.equal(JSON.stringify(r.data.request).includes("apiKey"), false);               // not echoed in the shown request
+});
+await t("chat: a server secret still wins over a supplied key", async () => {
+  env.GROQ_API_KEY = "sk-server-999";
+  const r = await run(req("/chat", { method: "POST", body: { provider: "groq", model: "llama-3.3-70b-versatile", messages: [{ role: "user", content: "hi" }], apiKey: "sk-user-should-be-ignored" }, tok: await token("byok2") }));
+  assert.equal(calls.at(-1).init.headers.Authorization, "Bearer sk-server-999");
+  assert.equal(r.data.status, 401); delete env.GROQ_API_KEY;
+});
 await t("validation", async () => {
+  assert.ok(validateChat({ provider: "groq", model: "m", messages: [{ role: "user", content: "a" }], apiKey: "has space" }));
+  assert.ok(validateChat({ provider: "groq", model: "m", messages: [{ role: "user", content: "a" }], apiKey: 123 }));
+  assert.equal(validateChat({ provider: "groq", model: "llama-3.3-70b-versatile", messages: [{ role: "user", content: "a" }], apiKey: "sk-abc_DEF-123" }), null);
   assert.ok(validateChat({ provider: "nope", model: "x", messages: [{ role: "user", content: "a" }] }));
   assert.ok(validateChat({ provider: "groq", model: "bad model!", messages: [{ role: "user", content: "a" }] }));
   assert.ok(validateChat({ provider: "groq", model: "m", messages: [{ role: "tool", content: "a" }] }));
