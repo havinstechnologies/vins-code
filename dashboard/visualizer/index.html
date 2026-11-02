@@ -53,10 +53,6 @@
         <!-- Start / step controls -->
         <div class="vz-controls">
           <div class="vz-controls-side">
-            <label class="visually-hidden" for="vz-example">Example program</label>
-            <select id="vz-example" class="vz-select">
-              <option value="mine">My code</option>
-            </select>
           </div>
           <div class="vz-controls-main">
             <button class="vz-start" type="button" id="vz-start" disabled>
@@ -103,8 +99,8 @@
 
           <!-- What the program is doing -->
           <section class="vz-view" aria-label="Visualization">
-            <p class="vz-explain" id="vz-explain" role="status" aria-live="polite">Write some Python on the left (or pick an example), then press <strong>Start Visualizer</strong> to watch it run step by step.</p>
-            <div class="vz-frames" id="vz-frames"></div>
+            <p class="vz-explain" id="vz-explain" role="status" aria-live="polite">Write some Python on the left, then press <strong>Start Visualizer</strong> to watch it run step by step.</p>
+            <div class="vz-frames" id="vz-frames"><div class="vz-canvas" id="vz-canvas"><svg class="vz-arrows" id="vz-arrows" aria-hidden="true" focusable="false"><defs><marker id="vz-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#22c3d8"/></marker><marker id="vz-head-dim" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6f655c"/></marker><marker id="vz-head-ret" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#53e69d"/></marker></defs></svg><div class="vz-main-col" id="vz-main-col"></div><div class="vz-fn-col" id="vz-fn-col"></div></div></div>
             <div class="vz-out-wrap">
               <div class="vz-out-head"><strong>Output</strong></div>
               <pre class="vz-out" id="vz-out"></pre>

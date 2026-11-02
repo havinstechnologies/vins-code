@@ -77,12 +77,12 @@ def run(source, stdin_text):
             code = f.f_code
             if code.co_name == "<module>":
                 names = [k for k in f.f_globals if not k.startswith("__")]
-                result.append({"name": "Main block", "fn": False, "vars": [[k, _value(f.f_globals[k])] for k in names]})
+                result.append({"id": 0, "name": "Main block", "fn": False, "vars": [[k, _value(f.f_globals[k])] for k in names]})
             else:
                 loc = f.f_locals
                 argnames = code.co_varnames[: code.co_argcount + code.co_kwonlyargcount]
                 args = ", ".join(_short(repr(loc[a]), 24) for a in argnames if a in loc)
-                result.append({"name": f"{code.co_name}({args})", "fn": True, "vars": [[k, _value(v)] for k, v in loc.items()]})
+                result.append({"id": id(f), "name": f"{code.co_name}({args})", "fn": True, "vars": [[k, _value(v)] for k, v in loc.items()]})
         return result
 
     def record(frame, event, extra=None):
@@ -134,7 +134,7 @@ def run(source, stdin_text):
     if error and steps:
         steps.append({**steps[-1], "event": "error", "line": error["line"] or steps[-1]["line"], "out": out.getvalue(), "error": error})
     elif steps:
-        main = {"name": "Main block", "fn": False, "vars": [[k, _value(v)] for k, v in env.items() if not k.startswith("__")]}
+        main = {"id": 0, "name": "Main block", "fn": False, "vars": [[k, _value(v)] for k, v in env.items() if not k.startswith("__")]}
         last = next((st["line"] for st in reversed(steps) if len(st["frames"]) == 1), steps[-1]["line"])
         steps.append({"line": last, "event": "end", "frames": [main], "out": out.getvalue()})
     return json.dumps({"steps": steps, "error": error, "limited": limited, "max": MAX_STEPS})
