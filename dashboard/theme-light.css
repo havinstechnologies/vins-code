@@ -789,6 +789,9 @@ html[data-theme="light"] .lab-panel iframe {
 html[data-theme="light"] .track.colab {
   --track: #f9ab00;
 }
+html[data-theme="light"] .track.visualizer {
+  --track: #22c3d8;
+}
 html[data-theme="light"] .tk-card:focus-visible {
   outline: 2px solid #ffb000;
 }
