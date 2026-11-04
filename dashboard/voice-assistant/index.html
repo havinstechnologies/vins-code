@@ -57,6 +57,7 @@
             <div class="va-session-state" id="va-session-state" hidden>
               <span id="va-mic-state"><i aria-hidden="true"></i> Microphone ready</span>
               <span id="va-screen-state"><i aria-hidden="true"></i> Screen not shared</span>
+              <span id="va-workspace-state" hidden></span>
             </div>
 
             <button class="lab-tool va-allow-screen" id="va-allow-screen" type="button" hidden>Allow screen sharing</button>
@@ -87,7 +88,7 @@
             <video id="va-screen" autoplay muted playsinline hidden></video>
             <div class="visually-hidden" id="va-live" role="log" aria-live="polite" aria-label="Voice assistant activity"></div>
           </section>
-          <p class="va-privacy">Start requests microphone and screen permission up front. The assistant sends a compressed screenshot only after you say “see my screen.” Screenshots are processed through the authenticated Cloudflare Worker by Google Gemini and are not stored. Page actions affect only the current CodeInit page and require your spoken or button confirmation.</p>
+          <p class="va-privacy">Start requests microphone and screen permission up front. The assistant sends a compressed screenshot only after you say “see my screen.” Screenshots are processed through the authenticated Cloudflare Worker by Google Gemini and are not stored. Say things like “open tasks”, “click Start”, “type hello in search” or “select Hard in level”: CodeInit pages open in a workspace window that the assistant can click, type and choose in while you keep talking (allow pop-ups for this site). Steps that delete, sign out, reset or pay wait for your “yes”. Other websites can be opened and searched, but browsers don’t let any site click inside them.</p>
         </div>
       </div>
       <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>

@@ -4,7 +4,35 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { prefs, setPrefs } from "../../shared/account-store.js";
 
 const API = "https://codeinit-genai.cloudgcp08.workers.dev";
-const SYSTEM = `You are Code Init's friendly voice-first assistant. Help with coding, cloud, DevOps, learning, debugging, and solution design. Reply in short, natural spoken paragraphs. Ask one concise clarification only when essential. Never claim you accessed anything not supplied. When the user asks to open a website, append [[action:{"type":"open","url":"https://..."}]]. When the request includes a safe-control map and the user asks to go to, select, press, focus, type, or scroll, use the matching safe control and append exactly one marker: [[action:{"type":"scroll","direction":"down"}]], [[action:{"type":"click","target":"e1"}]], [[action:{"type":"focus","target":"e1"}]], or [[action:{"type":"type","target":"e1","text":"safe text"}]]. Actions run immediately, so never propose submitting, deleting, purchasing, changing security settings, or entering secrets.`;
+// CodeInit pages the assistant can open in its workspace window, by spoken name (spaces removed).
+const PAGES = {
+  dashboard: "/dashboard/", home: "/dashboard/", tasks: "/dashboard/tasks/", statictasks: "/dashboard/tasks/static/",
+  dynamictasks: "/dashboard/tasks/dynamic/", aitasks: "/dashboard/tasks/dynamic/", leaderboard: "/dashboard/leaderboard/",
+  python: "/dashboard/python/", jupyter: "/dashboard/jupyter/", colab: "/dashboard/colab/", googlecolab: "/dashboard/colab/",
+  notes: "/dashboard/notes/", mynotes: "/dashboard/notes/", profile: "/dashboard/profile/", myprofile: "/dashboard/profile/",
+  messages: "/dashboard/messaging/", messaging: "/dashboard/messaging/", courses: "/dashboard/courses/", course: "/dashboard/course/",
+  learn: "/dashboard/learn/", practice: "/dashboard/practice/", games: "/dashboard/games/", interview: "/dashboard/interview/",
+  aiinterview: "/dashboard/interview/", resume: "/dashboard/resume/", resumebuilder: "/dashboard/resume/",
+  airesumebuilder: "/dashboard/resume/", atsjobmatch: "/dashboard/ats-job-match/", ats: "/dashboard/ats-job-match/",
+  atsscore: "/dashboard/ats-job-match/", jobfinder: "/dashboard/job-finder/", jobs: "/dashboard/job-finder/",
+  cli: "/dashboard/cli/", apis: "/dashboard/apis/", api: "/dashboard/apis/", genai: "/dashboard/genai/",
+  genaiplayground: "/dashboard/genai/", playground: "/dashboard/genai/", visualizer: "/dashboard/visualizer/",
+  codevisualizer: "/dashboard/visualizer/", activity: "/dashboard/activity/", myactivity: "/dashboard/activity/",
+  certificate: "/dashboard/certificate/", certificates: "/dashboard/certificate/", test: "/dashboard/test/",
+  tests: "/dashboard/test/", tools: "/dashboard/tools/", voiceassistant: "/dashboard/voice-assistant/",
+};
+const PAGE_LIST = [...new Set(Object.values(PAGES))].join(" ");
+const SYSTEM = `You are Code Init's friendly voice-first assistant. Help with coding, cloud, DevOps, learning, debugging, and solution design. Reply in short, natural spoken paragraphs. Ask one concise clarification only when essential. Never claim you accessed anything not supplied.
+You can also operate the CodeInit site. Each request ends with a map of the page you control: its title, path, some visible text, and controls e1, e2, ... with their kind, value and options. Answer questions about that page from the map. To act, end your reply with one marker on one line: [[actions:[step, ...]]] with 1 to 8 steps, run in order:
+{"type":"page","path":"/dashboard/tasks/"} opens a CodeInit page in the workspace window. Paths: ${PAGE_LIST}
+{"type":"click","target":"e3"} or {"type":"focus","target":"e3"}
+{"type":"type","target":"e3","text":"hello","enter":true} (enter is optional)
+{"type":"select","target":"e3","option":"Hard"} and {"type":"check","target":"e3","checked":true}
+{"type":"submit","target":"e3"} submits the form that control is in
+{"type":"scroll","direction":"down"} (up, down, top or bottom), {"type":"back"}, {"type":"forward"}, {"type":"reload"}
+{"type":"open","url":"https://..."} opens another website in a new tab.
+After a page step, or a click that loads a new page, the e-numbers no longer apply: target later steps by their visible label instead, e.g. {"type":"click","label":"Start"}.
+You cannot click inside other websites, only open or search them; say so if asked. Never type passwords or secrets. Steps that delete, sign out, reset or pay ask the user to confirm first, so include them only when the user clearly asked. Say briefly what you are doing.`;
 // Common sites resolved locally so "open YouTube" opens instantly without a Gemini round trip.
 const SITES = {
   youtube: "https://www.youtube.com", google: "https://www.google.com", gmail: "https://mail.google.com",
@@ -35,11 +63,18 @@ const MAX_MESSAGE_CHARS = 7800;
 const MAX_TOTAL_CHARS = 55000;
 const MAX_SCREEN_WIDTH = 1280;
 const MAX_SCREEN_DATA_CHARS = 1_600_000;
-const ACTION_RE = /\[\[action:(\{[^\n]+\})\]\]/;
+// [[action:{...}]] (one step) or [[actions:[...]]] (several). Greedy, so the closing ]] of an array is kept.
+const ACTION_RE = /\[\[(actions?):([\s\S]*)\]\]/;
+const MAX_STEPS = 8;
 const SCREEN_COMMAND = /\b(see|show|look at|analy[sz]e|check|read)\b[\s\S]{0,30}\b(my |the )?screen\b/i;
 const STOP_COMMAND = /^(stop|stop listening|end|end session|goodbye|bye)$/i;
 const YES_COMMAND = /^(yes|yeah|yep|confirm|do it|do that|open it|go ahead|proceed|okay|ok)$/i;
 const NO_COMMAND = /^(no|nope|cancel|don't|do not)$/i;
+// Steps whose control matches this wait for a spoken or tapped yes.
+const RISKY = /\b(delete|remove|erase|discard|sign ?out|log ?out|reset|deactivate|unsubscribe|pay|payment|purchase|buy|checkout|place order)\b/i;
+const WORKSPACE = "ci-workspace";
+const CLICKABLE = "a[href], button, [role=button], [role=link], [role=tab], [role=menuitem], [role=option], [role=checkbox], [role=switch], summary, input[type=submit], input[type=button], input[type=checkbox], input[type=radio]";
+const CONTROLS = `${CLICKABLE}, input, textarea, select, [contenteditable=true]`;
 const firebaseConfig = {
   apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
   authDomain: "codeinit-bf520.firebaseapp.com",
@@ -59,7 +94,7 @@ const els = {
   micState: $("va-mic-state"), screenState: $("va-screen-state"), allowScreen: $("va-allow-screen"),
   stopShare: $("va-stop-share"), stopSession: $("va-stop-session"), screen: $("va-screen"),
   action: $("va-action"), actionText: $("va-action-text"), actionConfirm: $("va-action-confirm"),
-  actionCancel: $("va-action-cancel"),
+  actionCancel: $("va-action-cancel"), workspaceState: $("va-workspace-state"),
 };
 
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -72,7 +107,8 @@ let recognition = null;
 let speaking = false;
 let speechToken = 0;
 let screenStream = null;
-let pendingAction = null;
+let pendingSteps = null;   // steps waiting for a yes, starting with the risky one
+let workspace = null;      // the CodeInit window the assistant controls
 let history = [];
 let voices = [];
 let restartTimer = 0;
@@ -126,7 +162,23 @@ export function resolveSite(name) {
   return null;
 }
 
-// Fast local intents: open/search websites, scroll, and click page controls with no AI call and no confirmation.
+// Turns a spoken page name ("tasks", "the leaderboard page", "AI interview") into a CodeInit path, or null.
+export function resolvePage(name) {
+  const key = String(name).toLowerCase().replace(FILLER, " ").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, "");
+  return PAGES[key] || null;
+}
+
+// A same-site path like /dashboard/tasks/ (no scheme, no //host). Anything else is refused.
+export function pagePath(path) {
+  const value = String(path || "");
+  return /^\/(?!\/)[\w\-./]*$/.test(value) && !value.includes("..") ? value : null;
+}
+
+const TEXT_TYPES = /^(|text|search|email|url|tel|number|date|time|datetime-local|month|week)$/;
+const isTextField = (el) => el?.tagName === "TEXTAREA" || (el?.tagName === "INPUT" && TEXT_TYPES.test(el.type || "")) || el?.isContentEditable === true;
+const isToggle = (el) => (el?.tagName === "INPUT" && ["checkbox", "radio"].includes(el.type)) || ["checkbox", "switch"].includes(el?.getAttribute?.("role"));
+
+// Fast local intents: open pages and websites, search, scroll, go back, click, type, select and tick, with no AI call.
 export function quickCommand(rawText) {
   const text = String(rawText).trim().replace(/[.!?]+$/, "");
   const lower = text.toLowerCase();
@@ -136,15 +188,47 @@ export function quickCommand(rawText) {
   const webSearch = lower.match(/^(?:google|search(?: google)?(?: for)?)\s+(.+?)(?:\s+on google)?$/);
   if (webSearch) return { type: "open", url: `https://www.google.com/search?q=${encodeURIComponent(webSearch[1])}`, say: `Searching for ${webSearch[1]}` };
 
+  if (/^(?:go\s+)?back$|^(?:go\s+to\s+)?(?:the\s+)?previous page$/.test(lower)) return { type: "back", say: "Going back" };
+  if (/^(?:go\s+)?forward$/.test(lower)) return { type: "forward", say: "Going forward" };
+  if (/^(?:reload|refresh)(?:\s+(?:the|this))?(?:\s+page)?$/.test(lower)) return { type: "reload", say: "Reloading" };
+  if (/^close\s+(?:the\s+)?(?:workspace|window)$/.test(lower)) return { type: "close", say: "Closed the workspace" };
+
   if (/\b(scroll|go|page|move)\s+(to\s+)?(the\s+)?top\b/.test(lower)) return { type: "scroll", direction: "top", say: "Top" };
   if (/\b(scroll|go|page|move)\s+(to\s+)?(the\s+)?bottom\b/.test(lower)) return { type: "scroll", direction: "bottom", say: "Bottom" };
   const scroll = lower.match(/\b(?:scroll|page|move|go)\s+(up|down)\b/) || lower.match(/^(up|down)( more)?$/);
   if (scroll) return { type: "scroll", direction: scroll[1], say: `Scrolling ${scroll[1]}` };
 
+  if (/^(?:press|hit)\s+enter$|^submit(?:\s+(?:it|this|the form))?$/.test(lower)) {
+    const field = focusedField();
+    if (field) return { type: "submit", element: field, say: "Submitted" };
+  }
+  const typeInto = text.match(/^(?:type|write|enter|fill in|fill)\s+(.+?)\s+(?:in|into|in the|into the)\s+(?:the\s+)?(.+?)(?:\s+(?:box|field|input))?$/i);
+  if (typeInto) {
+    const field = findControl(typeInto[2], "field");
+    if (field) return { type: "type", element: field, text: typeInto[1], say: `Typed into ${typeInto[2]}` };
+  }
+  const typeHere = text.match(/^(?:type|write)\s+(.+)$/i);
+  if (typeHere) {
+    const field = focusedField();
+    if (field) return { type: "type", element: field, text: typeHere[1], say: "Typed it" };
+  }
+  const choose = text.match(/^(?:select|choose|pick)\s+(.+?)\s+(?:in|from|for|as)\s+(?:the\s+)?(.+)$/i);
+  if (choose) {
+    const field = findControl(choose[2], "select");
+    if (field && optionFor(field, choose[1])) return { type: "select", element: field, option: choose[1], say: `Selected ${choose[1]}` };
+  }
+  const tick = text.match(/^(check|tick|enable|turn on|uncheck|untick|disable|turn off)\s+(.+)$/i);
+  if (tick) {
+    const box = findControl(tick[2], "toggle");
+    if (box) return { type: "check", element: box, checked: !/^(un|disable|turn off)/i.test(tick[1]), say: `${tick[1][0].toUpperCase()}${tick[1].slice(1).toLowerCase()} ${tick[2]}` };
+  }
+
   const open = text.match(/^(?:open|launch|go to|goto|visit|navigate to|take me to|show me)\s+(.+)$/i);
   if (open) {
     const control = findControl(open[1]);
     if (control) return { type: "click", element: control, say: `Opening ${open[1]}` };
+    const path = resolvePage(open[1]);
+    if (path) return { type: "page", path, say: `Opening ${open[1].replace(FILLER, " ").replace(/\s+/g, " ").trim()}` };
     const url = resolveSite(open[1]);
     if (url) return { type: "open", url, say: `Opening ${open[1].replace(FILLER, " ").trim()}` };
   }
@@ -156,27 +240,117 @@ export function quickCommand(rawText) {
   return null;
 }
 
-function controlLabel(element) {
-  return String(element.getAttribute?.("aria-label") || element.textContent || element.placeholder || element.value || "")
-    .replace(/\s+/g, " ").trim().toLowerCase();
+// ---------- workspace: the CodeInit window the assistant controls ----------
+// Pages open in a separate window so the voice session here keeps running. Browsers only let a page
+// control windows from its own site, so other websites can be opened and searched but not clicked inside.
+function workspaceDoc() {
+  try { return workspace && !workspace.closed && workspace.document?.documentElement ? workspace.document : null; }
+  catch { return null; }   // an isolated page (such as Python) can't be reached
+}
+const targetDoc = () => workspaceDoc() || document;
+const targetWin = () => (workspaceDoc() ? workspace : window);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function updateWorkspaceState() {
+  const doc = workspaceDoc();
+  if (!els.workspaceState) return;
+  els.workspaceState.hidden = !doc;
+  els.workspaceState.dataset.active = String(Boolean(doc));
+  els.workspaceState.textContent = doc ? `● Working on ${String(doc.title || "a page").replace(/\s+—\s+Code Init.*$/, "")}` : "";
 }
 
-// Finds the best visible, enabled control whose label matches the spoken name. Assistant controls are excluded.
-function findControl(name) {
-  const wanted = String(name).toLowerCase().replace(/\b(the|button|link|tab|option|please)\b/g, " ").replace(/\s+/g, " ").trim();
+// Waits for the controlled page to finish loading and for its sign-in check, then lets it render.
+async function waitLoaded() {
+  for (let i = 0; i < 60; i++) {
+    const doc = targetDoc();
+    if (!doc.readyState || doc.readyState === "complete") break;
+    await sleep(150);
+  }
+  for (let i = 0; i < 25 && targetDoc().body?.dataset?.auth === "checking"; i++) await sleep(150);
+  await sleep(250);
+  updateWorkspaceState();
+}
+
+const snapshot = () => ({ doc: targetDoc(), href: targetWin().location?.href });
+// After a click or Enter: if the page starts changing, wait for the new one.
+async function afterChange(before) {
+  for (let i = 0; i < 7; i++) {
+    await sleep(100);
+    if (targetDoc() !== before.doc || targetWin().location?.href !== before.href) { await waitLoaded(); return; }
+  }
+}
+
+export async function openPage(path) {
+  const clean = pagePath(path);
+  if (!clean) return "invalid";
+  const href = new URL(clean, window.location?.origin || "https://codeinit.invalid").href;
+  if (workspaceDoc()) workspace.location.assign(href);
+  else {
+    const win = window.open?.(href, WORKSPACE, "popup,width=1180,height=820");
+    if (!win) return "blocked";
+    workspace = win;
+  }
+  for (let i = 0; i < 40; i++) {
+    await sleep(150);
+    if (workspace.closed) break;
+    const doc = workspaceDoc();
+    if (doc && workspace.location.pathname === new URL(href).pathname && doc.readyState === "complete") { await waitLoaded(); return true; }
+  }
+  updateWorkspaceState();
+  return workspaceDoc() ? true : "isolated";
+}
+
+function closeWorkspace() {
+  try { workspace?.close(); } catch { /* already gone */ }
+  workspace = null;
+  updateWorkspaceState();
+}
+
+function rawLabel(element) {
+  const own = element.getAttribute?.("aria-label") || element.labels?.[0]?.textContent || element.textContent
+    || element.placeholder || element.title || element.getAttribute?.("name") || (element.type === "password" ? "" : element.value) || element.id || "";
+  return String(own).replace(/\s+/g, " ").trim();
+}
+const controlLabel = (element) => rawLabel(element).toLowerCase();
+
+function usable(element, doc) {
+  if (element.disabled || element.type === "hidden" || element.type === "password") return false;
+  if (doc === document && element.id?.startsWith("va-")) return false;   // the assistant's own controls
+  const rect = element.getBoundingClientRect?.();
+  return !rect || (rect.width > 0 && rect.height > 0);
+}
+
+// Finds the best visible, enabled control on the controlled page whose label matches the spoken name.
+// kind: "click" (buttons, links, tabs), "field" (text boxes), "select" (dropdowns) or "toggle" (check boxes).
+function findControl(name, kind = "click") {
+  const wanted = String(name).toLowerCase().replace(/\b(the|button|link|tab|option|please|box|field|dropdown|menu|checkbox)\b/g, " ").replace(/\s+/g, " ").trim();
   if (!wanted) return null;
+  const doc = targetDoc();
+  const selector = kind === "click" ? CLICKABLE : kind === "select" ? "select" : kind === "toggle" ? "input[type=checkbox], input[type=radio], [role=checkbox], [role=switch]" : "input, textarea, [contenteditable=true]";
   let best = null;
   let bestScore = 0;
-  for (const element of [...(document.querySelectorAll?.("a[href], button, [role=button], [role=link], [role=tab], summary, input[type=submit], input[type=button]") || [])]) {
-    if (element.disabled || element.id?.startsWith("va-")) continue;
-    const rect = element.getBoundingClientRect?.();
-    if (rect && (!rect.width || !rect.height)) continue;
+  for (const element of [...(doc.querySelectorAll?.(selector) || [])]) {
+    if (!usable(element, doc) || (kind === "field" && !isTextField(element))) continue;
     const label = controlLabel(element);
     if (!label) continue;
     const score = label === wanted ? 3 : label.startsWith(wanted) ? 2 : label.includes(wanted) ? 1 : 0;
     if (score > bestScore) { best = element; bestScore = score; if (score === 3) break; }
   }
   return best;
+}
+
+// The text box the user is in, or the first one on the page.
+function focusedField() {
+  const doc = targetDoc();
+  if (isTextField(doc.activeElement) && usable(doc.activeElement, doc)) return doc.activeElement;
+  return [...(doc.querySelectorAll?.("input, textarea, [contenteditable=true]") || [])].find((el) => isTextField(el) && usable(el, doc)) || null;
+}
+
+function optionFor(select, wanted) {
+  const want = String(wanted).toLowerCase().trim();
+  const options = [...(select.options || [])];
+  return options.find((o) => String(o.textContent).trim().toLowerCase() === want || String(o.value).toLowerCase() === want)
+    || options.find((o) => String(o.textContent).toLowerCase().includes(want)) || null;
 }
 
 export function openSite(url) {
@@ -190,43 +364,56 @@ export function openSite(url) {
 }
 
 export function scrollPage(direction) {
-  const top = direction === "top" ? 0 : direction === "bottom" ? (document.documentElement?.scrollHeight || 1e7) : null;
-  if (top !== null) window.scrollTo?.({ top, behavior: "smooth" });
-  else window.scrollBy({ top: (direction === "down" ? 1 : -1) * Math.max(300, window.innerHeight * 0.7), behavior: "smooth" });
+  const win = targetWin();
+  const top = direction === "top" ? 0 : direction === "bottom" ? (targetDoc().documentElement?.scrollHeight || 1e7) : null;
+  if (top !== null) win.scrollTo?.({ top, behavior: "smooth" });
+  else win.scrollBy({ top: (direction === "down" ? 1 : -1) * Math.max(300, (win.innerHeight || 800) * 0.7), behavior: "smooth" });
   return true;
 }
 
-function runQuick(command) {
-  let result = true;
-  if (command.type === "open") result = openSite(command.url);
-  else if (command.type === "scroll") result = scrollPage(command.direction);
-  else if (command.type === "click") command.element.click();
-  if (result === "blocked") {
-    // Pop-ups blocked (no click gesture): go to the site in this tab so the command still works.
-    activity("assistant", `${command.say} (same tab — allow pop-ups to keep the assistant open)`);
-    endSession(false);
-    window.location?.assign?.(safeUrl(command.url));
-    return true;
-  }
-  activity("assistant", command.say);
-  els.caption.textContent = `✓ ${command.say}`;
+async function runQuick(command) {
+  busy = true;
+  stopRecognition();
+  const result = await runSteps([command]);
+  busy = false;
+  if (result.navigated) return;
+  const say = result.paused ? `Say yes to ${result.paused}, or no to cancel.`
+    : result.failed ? `I couldn't ${result.failed}.` : command.say;
+  activity("assistant", say);
+  if (result.paused || result.failed) { speakText(say, () => listenSoon()); return; }
   // No spoken reply and no pause: the mic restarts right away for the next command.
-  setVisual("listening", "Listening…", `✓ ${command.say}`);
+  setVisual("listening", "Listening…", `✓ ${say}`);
   listenSoon(0);
-  return true;
 }
 
+function validStep(step) {
+  if (!step || typeof step !== "object") return false;
+  const target = /^e\d+$/.test(step.target || "") || (typeof step.label === "string" && step.label.trim().length > 0 && step.label.length <= 80);
+  switch (step.type) {
+    case "scroll": return ["up", "down", "top", "bottom"].includes(step.direction);
+    case "open": return Boolean(safeUrl(step.url));
+    case "page": return Boolean(pagePath(step.path));
+    case "back": case "forward": case "reload": return true;
+    case "type": return target && typeof step.text === "string" && step.text.length <= 500 && (step.enter === undefined || typeof step.enter === "boolean");
+    case "select": return target && typeof step.option === "string" && step.option.length <= 120;
+    case "check": return target && (step.checked === undefined || typeof step.checked === "boolean");
+    case "click": case "focus": case "submit": return target;
+    default: return false;
+  }
+}
+
+// Reads the action marker. Returns the text without it, the steps (all valid, or none), and whether a marker was there.
 export function parseAction(text) {
   const match = String(text).match(ACTION_RE);
-  if (!match) return { text: String(text).trim(), action: null };
-  let action = null;
-  try { action = JSON.parse(match[1]); } catch { action = null; }
-  const valid = action && ["scroll", "click", "focus", "type", "open"].includes(action.type)
-    && (action.type === "scroll" ? ["up", "down"].includes(action.direction)
-      : action.type === "open" ? Boolean(safeUrl(action.url))
-      : /^e\d+$/.test(action.target || ""))
-    && (action.type !== "type" || (typeof action.text === "string" && action.text.length <= 500));
-  return { text: String(text).replace(match[0], "").trim(), action: valid ? action : null };
+  if (!match) return { text: String(text).trim(), action: null, actions: [], marked: false };
+  let steps = null;
+  try {
+    const value = JSON.parse(match[2].trim());
+    steps = match[1] === "actions" ? value : [value];
+  } catch { steps = null; }
+  const ok = Array.isArray(steps) && steps.length > 0 && steps.length <= MAX_STEPS && steps.every(validStep);
+  const actions = ok ? steps : [];
+  return { text: String(text).replace(match[0], "").trim(), action: actions[0] || null, actions, marked: true };
 }
 
 function activity(role, text) {
@@ -415,58 +602,185 @@ export function captureScreen() {
   return { mimeType: "image/jpeg", data };
 }
 
+function describeControl(element) {
+  const tag = element.tagName?.toLowerCase() || "control";
+  if (tag === "select") {
+    const options = [...(element.options || [])].slice(0, 15).map((o) => String(o.textContent).trim()).filter(Boolean);
+    const chosen = element.selectedOptions?.[0]?.textContent || element.value || "";
+    return `dropdown (now "${String(chosen).trim().slice(0, 40)}"; options: ${options.join(" | ")})`;
+  }
+  if (isToggle(element)) return `${element.type || element.getAttribute?.("role")} (${element.checked || element.getAttribute?.("aria-checked") === "true" ? "on" : "off"})`;
+  if (isTextField(element)) return `${tag === "textarea" ? "text area" : "text box"}${element.value ? ` (has "${String(element.value).slice(0, 40)}")` : ""}`;
+  return tag === "a" ? "link" : tag;
+}
+
+function pageText(doc) {
+  const root = doc.querySelector?.("main") || doc.body;
+  return String(root?.innerText || "").replace(/\s+/g, " ").trim().slice(0, 1200);
+}
+
+// Describes the controlled page (workspace window, or this page) with numbered controls for Gemini.
 function safeControlMap() {
   pageTargets.clear();
+  const doc = targetDoc();
   const lines = [];
-  for (const element of [...(document.querySelectorAll?.("a[href], button, input, textarea, select") || [])]) {
-    if (lines.length >= 40 || element.disabled || element.type === "password" || element.id?.startsWith("va-action")) continue;
+  for (const element of [...(doc.querySelectorAll?.(CONTROLS) || [])]) {
+    if (lines.length >= 60) break;
+    // The assistant's own buttons stay in the map (e.g. "new conversation"), except the yes/no prompt.
+    if (element.disabled || element.type === "password" || element.type === "hidden" || element.id?.startsWith("va-action")) continue;
     const rect = element.getBoundingClientRect?.();
     if (rect && (!rect.width || !rect.height)) continue;
-    const label = (element.getAttribute?.("aria-label") || element.textContent || element.placeholder || element.id || element.tagName).replace(/\s+/g, " ").trim().slice(0, 100);
+    const label = rawLabel(element).slice(0, 80);
     if (!label) continue;
     const token = `e${lines.length + 1}`;
     pageTargets.set(token, element);
-    lines.push(`${token}: ${element.tagName.toLowerCase()} — ${label}`);
+    lines.push(`${token}: ${describeControl(element)} — ${label}`);
   }
-  return lines.length ? `\n\nSafe controls on the current CodeInit page:\n${lines.join("\n")}` : "";
+  const where = doc === document ? "this assistant page (no workspace window open yet)" : "the workspace window";
+  const path = targetWin().location?.pathname || "";
+  const text = pageText(doc);
+  const head = `\n\nPage you control: ${where}, "${String(doc.title || "").slice(0, 80)}" at ${path}.${text ? `\nVisible text: ${text}` : ""}`;
+  return `${head}${lines.length ? `\nControls:\n${lines.join("\n")}` : ""}`.slice(0, 5200);
 }
 
-function actionDescription(action) {
-  if (action.type === "open") return `open ${new URL(action.url).hostname}`;
-  if (action.type === "scroll") return `scroll ${action.direction}`;
-  const target = pageTargets.get(action.target);
-  const label = target?.getAttribute?.("aria-label") || target?.textContent || target?.placeholder || action.target;
-  if (action.type === "type") return `type into ${String(label).trim()}`;
-  return `${action.type} ${String(label).trim()}`;
+const resolveTarget = (step) => step.element || (step.target ? pageTargets.get(step.target) : findControl(step.label, step.type === "type" ? "field" : step.type === "select" ? "select" : step.type === "check" ? "toggle" : "click"));
+
+function describeStep(step) {
+  if (step.type === "open") return `open ${new URL(step.url).hostname}`;
+  if (step.type === "page") return `open ${step.path}`;
+  if (step.type === "scroll") return `scroll ${step.direction}`;
+  if (["back", "forward", "reload"].includes(step.type)) return `go ${step.type}`;
+  const target = resolveTarget(step);
+  const label = target ? rawLabel(target) : step.label || step.target;
+  if (step.type === "type") return `type into ${label}`;
+  if (step.type === "select") return `choose ${step.option} in ${label}`;
+  if (step.type === "check") return `${step.checked === false ? "untick" : "tick"} ${label}`;
+  return `${step.type} ${label}`;
 }
 
-function offerAction(action) {
-  if (!action || (!["scroll", "open"].includes(action.type) && !pageTargets.has(action.target))) return false;
-  pendingAction = action;
-  els.actionText.textContent = `The assistant wants to ${actionDescription(action)}.`;
+function isRisky(step) {
+  if (!["click", "submit", "check", "select"].includes(step.type)) return false;
+  const target = resolveTarget(step);
+  return RISKY.test(target ? rawLabel(target) : step.label || "") || (step.type === "select" && RISKY.test(step.option));
+}
+
+const eventFor = (element, type, init = {}) => {
+  const view = element.ownerDocument?.defaultView;
+  const Ctor = (type.startsWith("key") ? view?.KeyboardEvent || globalThis.KeyboardEvent : null) || view?.Event || Event;
+  return new Ctor(type, { bubbles: true, cancelable: true, ...init });
+};
+
+function typeText(element, text) {
+  if (!isTextField(element) && !["INPUT", "TEXTAREA"].includes(element.tagName)) return false;
+  if (element.type === "password") return false;
+  element.focus?.();
+  if (element.isContentEditable) element.textContent = text;
+  else element.value = text;
+  element.dispatchEvent(eventFor(element, "input"));
+  element.dispatchEvent(eventFor(element, "change"));
+  return true;
+}
+
+function pressEnter(element) {
+  const down = eventFor(element, "keydown", { key: "Enter", code: "Enter" });
+  const handled = element.dispatchEvent(down) === false || down.defaultPrevented;
+  element.dispatchEvent(eventFor(element, "keyup", { key: "Enter", code: "Enter" }));
+  const form = element.form || element.closest?.("form");
+  if (!handled && form) form.requestSubmit ? form.requestSubmit() : form.submit();
+}
+
+function submitFrom(element) {
+  const form = element.form || element.closest?.("form");
+  if (form) form.requestSubmit ? form.requestSubmit() : form.submit();
+  else if (element.tagName === "BUTTON" || element.type === "submit") element.click();
+  else pressEnter(element);
+}
+
+// Runs one step. Returns true, "navigated" (this page is leaving), or a short reason it could not run.
+async function runStep(step) {
+  if (step.type === "open") {
+    const opened = openSite(step.url);
+    if (opened === "blocked") {
+      // Pop-ups blocked (no click gesture): go to the site in this tab so the command still works.
+      activity("assistant", `${step.say || describeStep(step)} (same tab — allow pop-ups to keep the assistant open)`);
+      endSession(false);
+      window.location?.assign?.(safeUrl(step.url));
+      return "navigated";
+    }
+    return opened === true || "blocked";
+  }
+  if (step.type === "scroll") return scrollPage(step.direction);
+  if (step.type === "close") { closeWorkspace(); return true; }
+  if (step.type === "page") {
+    const result = await openPage(step.path);
+    return result === true ? true
+      : result === "blocked" ? "open that page because pop-ups are blocked. Allow pop-ups for this site and ask again"
+      : result === "isolated" ? "control that page; it opened, but it is isolated from the assistant"
+      : "open that page";
+  }
+  const win = targetWin();
+  if (["back", "forward", "reload"].includes(step.type)) {
+    const before = snapshot();
+    if (step.type === "reload") win.location?.reload?.();
+    else win.history?.[step.type]?.();
+    await afterChange(before);
+    return true;
+  }
+  const element = resolveTarget(step);
+  if (!element || element.isConnected === false) return `find ${step.label || "that control"}`;
+  const before = snapshot();
+  element.scrollIntoView?.({ block: "center", behavior: "smooth" });
+  if (step.type === "click") { element.click(); await afterChange(before); }
+  else if (step.type === "focus") element.focus?.();
+  else if (step.type === "type") {
+    if (!typeText(element, step.text)) return `type into ${rawLabel(element)}`;
+    if (step.enter) { pressEnter(element); await afterChange(before); }
+  } else if (step.type === "select") {
+    const option = optionFor(element, step.option);
+    if (element.tagName !== "SELECT" || !option) return `find ${step.option} in ${rawLabel(element)}`;
+    element.value = option.value;
+    element.dispatchEvent(eventFor(element, "input"));
+    element.dispatchEvent(eventFor(element, "change"));
+  } else if (step.type === "check") {
+    const on = element.checked ?? element.getAttribute?.("aria-checked") === "true";
+    if (Boolean(on) !== (step.checked !== false)) element.click();
+  } else if (step.type === "submit") { submitFrom(element); await afterChange(before); }
+  else return "do that";
+  return true;
+}
+
+// Runs steps in order. A risky step pauses the run until the user says yes (confirmed covers that one step).
+export async function runSteps(steps, confirmed = false) {
+  let done = 0;
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i];
+    if (!confirmed && isRisky(step)) { offerSteps(steps.slice(i)); return { done, paused: describeStep(step) }; }
+    confirmed = false;
+    const result = await runStep(step);
+    if (result === "navigated") return { done, navigated: true };
+    if (result !== true) return { done, failed: typeof result === "string" ? result : describeStep(step) };
+    done += 1;
+  }
+  return { done };
+}
+
+function offerSteps(steps) {
+  pendingSteps = steps;
+  els.actionText.textContent = `The assistant wants to ${describeStep(steps[0])}.`;
   els.action.hidden = false;
-  return true;
 }
 
-export function executePendingAction() {
-  const action = pendingAction;
-  pendingAction = null;
+export async function executePendingAction() {
+  const steps = pendingSteps;
+  pendingSteps = null;
   els.action.hidden = true;
-  if (!action) return false;
-  if (action.type === "open") return openSite(action.url) === true;
-  if (action.type === "scroll") return scrollPage(action.direction);
-  const target = pageTargets.get(action.target);
-  if (!target?.isConnected) return false;
-  if (action.type === "click") target.click();
-  else if (action.type === "focus") target.focus();
-  else if (action.type === "type" && ["INPUT", "TEXTAREA"].includes(target.tagName) && target.type !== "password") {
-    target.focus(); target.value = action.text; target.dispatchEvent(new Event("input", { bubbles: true }));
-  } else return false;
-  return true;
+  if (!steps) return false;
+  const result = await runSteps(steps, true);
+  return !result.failed && !result.paused;
 }
 
 function cancelPendingAction() {
-  pendingAction = null;
+  pendingSteps = null;
   els.action.hidden = true;
 }
 
@@ -567,14 +881,20 @@ async function sendQuestion(text, useScreen = false) {
     });
     if (typeof data.text !== "string" || !data.text.trim()) throw new Error("Gemini returned an empty answer.");
     const parsed = parseAction(data.text.trim());
-    const answer = parsed.text || "I found a possible action.";
+    const answer = parsed.text || "Done.";
     history.push({ role: "assistant", content: answer });
     history = boundedMessages(history);
     activity("assistant", answer);
     if (typeof data.left === "number") els.quota.textContent = `${data.left} left`;
-    // Actions run immediately — no "say yes" confirmation round trip.
-    const hasAction = offerAction(parsed.action) && executePendingAction();
-    const spokenAnswer = hasAction || !parsed.action ? answer : `${answer} That action is not available right now.`;
+    // Steps run right away; only risky ones (delete, sign out, pay…) wait for a yes.
+    let spokenAnswer = answer;
+    if (parsed.actions.length) {
+      setVisual("thinking", "Working on it…", answer);
+      const result = await runSteps(parsed.actions);
+      if (result.navigated) { busy = false; return true; }
+      if (result.paused) spokenAnswer = `${answer} Say yes to ${result.paused}, or no to cancel.`;
+      else if (result.failed) spokenAnswer = `${answer} I couldn't ${result.failed}.`;
+    } else if (parsed.marked) spokenAnswer = `${answer} That action is not available right now.`;
     busy = false;
     syncControls();
     speakText(spokenAnswer, () => listenSoon());
@@ -592,12 +912,16 @@ export function handleSpoken(rawText) {
   const text = rawText.trim();
   if (!text || !sessionActive) return false;
   els.caption.textContent = `You said: ${text}`;
-  if (pendingAction && YES_COMMAND.test(text)) {
-    const done = executePendingAction();
-    speakText(done ? "Done." : "That action is no longer available.", () => listenSoon());
+  if (pendingSteps && YES_COMMAND.test(text)) {
+    stopRecognition();
+    busy = true;
+    executePendingAction().then((done) => {
+      busy = false;
+      speakText(done ? "Done." : "That action is no longer available.", () => listenSoon());
+    });
     return true;
   }
-  if (pendingAction && NO_COMMAND.test(text)) {
+  if (pendingSteps && NO_COMMAND.test(text)) {
     cancelPendingAction();
     speakText("Cancelled.", () => listenSoon());
     return true;
@@ -617,7 +941,7 @@ export function handleSpoken(rawText) {
     return true;
   }
   const quick = quickCommand(text);
-  if (quick) return runQuick(quick);
+  if (quick) { runQuick(quick); return true; }
   sendQuestion(text, false);
   return true;
 }
@@ -692,8 +1016,8 @@ els.start.addEventListener("click", () => sessionActive ? (recognition ? stopRec
 els.allowScreen.addEventListener("click", startScreenShare);
 els.stopShare.addEventListener("click", stopScreenShare);
 els.stopSession.addEventListener("click", () => endSession(false));
-els.actionConfirm.addEventListener("click", () => {
-  const done = executePendingAction();
+els.actionConfirm.addEventListener("click", async () => {
+  const done = await executePendingAction();
   if (sessionActive) speakText(done ? "Done." : "That action is no longer available.", () => listenSoon());
 });
 els.actionCancel.addEventListener("click", () => {
@@ -729,5 +1053,5 @@ onAuthStateChanged(getAuth(app), (nextUser) => {
 if (window.__vaMock) window.__vaMock({
   startSession, endSession, startListening, handleSpoken, sendQuestion, speakText, stopSpeaking,
   speechChunks, boundedMessages, redactSecrets, startScreenShare, stopScreenShare, captureScreen,
-  parseAction, executePendingAction, quickCommand, resolveSite,
+  parseAction, executePendingAction, quickCommand, resolveSite, resolvePage, pagePath, runSteps,
 });

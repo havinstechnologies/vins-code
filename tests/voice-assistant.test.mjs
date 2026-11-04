@@ -305,6 +305,73 @@ await t("unsafe actions are rejected and yes without a proposal does nothing", a
   await finishSpeech();
 });
 
+await t("parses multi-step actions and refuses unsafe paths", async () => {
+  const parsed = voiceApi.parseAction('Opening tasks. [[actions:[{"type":"page","path":"/dashboard/tasks/"},{"type":"click","label":"Static tasks"}]]]');
+  assert.equal(parsed.text, "Opening tasks.");
+  assert.equal(parsed.actions.length, 2);
+  assert.equal(voiceApi.parseAction('x [[actions:[{"type":"page","path":"//evil.example"}]]]').actions.length, 0);
+  assert.equal(voiceApi.parseAction('x [[actions:[{"type":"click","label":"ok"},{"type":"run","code":"x"}]]]').actions.length, 0, "one bad step rejects all");
+  assert.equal(voiceApi.pagePath("https://evil.example/"), null);
+  assert.equal(voiceApi.pagePath("/dashboard/../x"), null);
+  assert.equal(voiceApi.resolvePage("the leaderboard page"), "/dashboard/leaderboard/");
+  assert.equal(voiceApi.resolvePage("AI interview"), "/dashboard/interview/");
+});
+
+await t("types, selects and ticks on the page instantly", async () => {
+  const box = new El("input"); box.placeholder = "Search";
+  const level = new El("select"); level.setAttribute("aria-label", "Level"); level.append(option("easy", "Easy"), option("hard", "Hard"));
+  const remember = new El("input"); remember.type = "checkbox"; remember.checked = false; remember.setAttribute("aria-label", "Remember me");
+  safeControls = [box, level, remember];
+  voiceApi.handleSpoken("type kubernetes in search");
+  assert.equal(box.value, "kubernetes");
+  voiceApi.handleSpoken("select hard in level");
+  assert.equal(level.value, "hard");
+  voiceApi.handleSpoken("tick remember me");
+  assert.equal(remember.clicked, 1);
+  await settle(); safeControls = [];
+});
+
+await t("risky steps wait for a spoken yes", async () => {
+  const del = new El("button"); del.textContent = "Delete account"; safeControls = [del];
+  voiceApi.handleSpoken("click delete account");
+  await waitUntil(() => elements.get("va-action").hidden === false, "confirmation prompt");
+  assert.equal(del.clicked, 0, "not clicked before yes");
+  assert.match(elements.get("va-action-text").textContent, /Delete account/);
+  await finishSpeech();
+  voiceApi.handleSpoken("yes");
+  await waitUntil(() => del.clicked === 1, "confirmed click");
+  assert.equal(elements.get("va-action").hidden, true);
+  await waitUntil(() => activeUtterance?.text === "Done.", "spoken confirmation");
+  await finishSpeech(); safeControls = [];
+});
+
+await t("opens CodeInit pages in a workspace window and acts inside it", async () => {
+  const startButton = new El("button"); startButton.textContent = "Start";
+  const workspaceDoc = { title: "Tasks — Code Init", readyState: "complete", documentElement: {}, body: { dataset: {}, innerText: "Static tasks Dynamic tasks" }, querySelectorAll: () => [startButton] };
+  const workspaceWin = {
+    closed: false, document: workspaceDoc, history: {}, scrollBy() {}, close() { this.closed = true; },
+    location: { pathname: "/dashboard/tasks/", href: "https://codeinit.invalid/dashboard/tasks/", assign(url) { this.pathname = new URL(url).pathname; } },
+  };
+  const opened = [];
+  globalThis.open = (url, name) => { opened.push([url, name]); return workspaceWin; };
+  if (!recognitions.at(-1)?.started) voiceApi.startListening();
+  nextAnswer = 'Opening your tasks. [[actions:[{"type":"page","path":"/dashboard/tasks/"},{"type":"click","label":"Start"}]]]';
+  voiceApi.handleSpoken("open my tasks and press start");
+  await waitUntil(() => startButton.clicked === 1, "click inside the workspace");
+  assert.equal(opened[0][1], "ci-workspace");
+  assert.match(opened[0][0], /\/dashboard\/tasks\/$/);
+  await waitUntil(() => Boolean(activeUtterance), "spoken answer after the steps");
+  await finishSpeech();
+  nextAnswer = "This page lists static and dynamic tasks.";
+  voiceApi.handleSpoken("what is on this page");
+  await waitUntil(() => calls.at(-1)?.body?.messages?.at(-1)?.content.startsWith("what is on this page"), "workspace page map");
+  assert.match(calls.at(-1).body.messages.at(-1).content, /Tasks — Code Init[\s\S]*e1: button — Start/);
+  await finishSpeech();
+  voiceApi.handleSpoken("close workspace");
+  await settle();
+  assert.equal(workspaceWin.closed, true);
+});
+
 await t("stop voice command ends continuous listening and sharing", async () => {
   voiceApi.handleSpoken("stop");
   assert.equal(elements.get("va-session-state").hidden, true);

@@ -2492,7 +2492,7 @@ a.tool-mini.tool-live > span.tool-icon { display: grid; place-items: center; }
 .va-orb-stage > h2[data-state="speaking"] { color: #9ce8c2; }
 .va-caption { min-height: 2.8em; max-width: 620px; margin: -5px 0 0; color: #92867b; font-size: .78rem; line-height: 1.5; }
 .va-session-state { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.va-session-state[hidden], .va-session-actions[hidden] { display: none; }
+.va-session-state[hidden], .va-session-actions[hidden], .va-session-state span[hidden] { display: none; }
 .va-session-state span { padding: 6px 9px; border: 1px solid rgba(255,255,255,.09); border-radius: 999px; color: #958a80; background: rgba(255,255,255,.025); font-size: .62rem; font-weight: 700; }
 .va-session-state span[data-active="true"], #va-mic-state { border-color: rgba(83,230,157,.3); color: #8fdcb6; }
 .va-allow-screen { border-color: rgba(255,180,94,.4); color: #ffd19d; }
