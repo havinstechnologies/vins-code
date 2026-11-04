@@ -20,6 +20,18 @@ from static_subtopics import SUBTOPICS, DAY_TOPICS
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
+# Readable generated JS goes to the private src/ mirror when it exists, so the obfuscation
+# build (node build.mjs) produces the served, encrypted copy. Falls back to the served path
+# if there is no src/ mirror. JSON solution files are never served, so they stay under ROOT.
+SRC = ROOT / "src"
+
+
+def js_out(rel):
+    base = SRC if SRC.exists() else ROOT
+    target = base / rel
+    target.parent.mkdir(parents=True, exist_ok=True)
+    return target
+
 
 def line(text, label=None, count=None):
     rule = {"label": label or f"Prints {text}", "line": text}
@@ -932,12 +944,11 @@ def main():
         "  return { day, kind, topic, task: topic[kind], topicNumber: Math.floor((day - 1) / 2) + 1 };\n"
         "}\n"
     )
-    (ROOT / "dashboard/tasks/static/tasks-data.js").write_text(js)
+    js_out("dashboard/tasks/static/tasks-data.js").write_text(js)
     (ROOT / "tests/static-tasks-solutions.json").write_text(json.dumps(solutions, indent=2, ensure_ascii=False) + "\n")
 
     # Subtopics: one file per Day, loaded when the Day is opened.
-    sub_dir = ROOT / "dashboard/tasks/static/subtopics"
-    sub_dir.mkdir(exist_ok=True)
+    sub_dir = js_out("dashboard/tasks/static/subtopics/.keep").parent
     sub_solutions = {}
     for day, subs in sorted(SUBTOPICS.items()):
         assert 1 <= len(subs) <= 15, day

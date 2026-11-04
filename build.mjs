@@ -20,12 +20,17 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const SRC_DIR = join(__dirname, "src");
 const OUT_DIR = __dirname; // served from repo root
 
-// Service workers are classic scripts (importScripts), not ES modules.
-const SERVICE_WORKERS = new Set(["firebase-messaging-sw.js"]);
+// Classic / worker scripts and heavy Pyodide workers: use gentler control-flow so the
+// runtime stays fast and robust. Service workers and Web Workers are included here.
+const GENTLE = new Set([
+  "firebase-messaging-sw.js",
+  "dashboard/python/py-worker.js",
+  "dashboard/visualizer/viz-worker.js",
+]);
 
 /** Base options shared by all files. */
 function optionsFor(relPath) {
-  const isServiceWorker = SERVICE_WORKERS.has(relPath.replace(/\\/g, "/"));
+  const isServiceWorker = GENTLE.has(relPath.replace(/\\/g, "/"));
   return {
     // --- module safety ---
     target: "browser",

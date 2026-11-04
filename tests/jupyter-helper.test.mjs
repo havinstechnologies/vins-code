@@ -8,6 +8,7 @@ import os from "node:os";
 import { pathToFileURL } from "node:url";
 
 const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const srcOr = (rel) => { const s = path.join(REPO, "src", rel); return fs.existsSync(s) ? s : path.join(REPO, rel); };
 const { validateChat: validateGemini } = await import(path.join(REPO, "workers/genai/src/index.js"));
 
 let passed = 0;
@@ -222,8 +223,8 @@ export const accountUser = Promise.resolve({ uid: "user-1" });
 export const prefs = async (name) => (data[name] ||= {});
 export const setPrefs = async (name, patch) => { Object.assign(data[name] ||= {}, patch); };
 `);
-const source = fs.readFileSync(path.join(REPO, "dashboard/jupyter/jupyter-helper.js"), "utf8")
-  .replace(/from "https:\/\/www\.gstatic\.com\/firebasejs\/[^"]+"/g, 'from "./firebase-stub.js"')
+const source = fs.readFileSync(srcOr("dashboard/jupyter/jupyter-helper.js"), "utf8")
+  .replace(/from\s*"https:\/\/www\.gstatic\.com\/firebasejs\/[^"]+"/g, 'from "./firebase-stub.js"')
   .replace('from "../../shared/account-store.js"', 'from "./account-store-stub.js"');
 const helperPath = path.join(tmp, "jupyter-helper.js");
 fs.writeFileSync(helperPath, source);
