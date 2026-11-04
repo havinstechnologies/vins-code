@@ -818,6 +818,18 @@ html[data-theme="light"] .st-progress-bar {
 html[data-theme="light"] .st-progress-bar::after {
   background: linear-gradient(90deg, #ffb000, #ff5c00);
 }
+html[data-theme="light"] .st-search {
+  border-color: rgba(60,38,20,0.14);
+  color: #7a7068;
+  background: #fff;
+}
+html[data-theme="light"] .st-search input {
+  color: #2a211a;
+}
+html[data-theme="light"] .st-search-hits,
+html[data-theme="light"] .st-search-empty {
+  color: #635d58;
+}
 html[data-theme="light"] .st-topic-num {
   color: #cc5f00;
 }

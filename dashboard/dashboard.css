@@ -1271,6 +1271,12 @@ a.tk-card > span.tk-icon[aria-hidden="true"] { display: grid; }
 .st-meter { position: relative; width: 54px; height: 6px; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.09); }
 .st-meter::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--pct, 0%); border-radius: inherit; background: #22c55e; }
 .st-topic-parts { margin-bottom: 10px; color: #ffcf8a; font-size: .7rem; font-weight: 700; }
+.st-search { display: flex; align-items: center; gap: 8px; width: min(420px, 100%); height: 40px; margin-bottom: -10px; padding: 0 12px; box-sizing: border-box; border: 1px solid rgba(255,255,255,.1); border-radius: 11px; color: #8f8378; background: #0e0a08; }
+.st-search:focus-within { border-color: rgba(255,153,64,.55); box-shadow: 0 0 0 3px rgba(255,153,64,.15); }
+.st-search input { flex: 1; min-width: 0; height: 100%; border: 0 !important; color: #f1e8df; background: none; font: inherit; font-size: .82rem; box-shadow: none !important; outline: none; }
+.st-search-hits { margin: -6px 0 10px; color: #a0948a; font-size: .7rem; }
+.st-search-empty { margin: 0; color: #8f8378; font-size: .84rem; }
+.st-topic-card[hidden], .st-search-hits[hidden], .st-search-empty[hidden] { display: none !important; }
 .st-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .st-topic-view { display: grid; gap: 22px; }
 .page-body .st-topic-card { display: flex; flex-direction: column; min-height: 0; color: inherit; text-decoration: none; cursor: pointer; }

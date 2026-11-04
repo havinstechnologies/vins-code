@@ -155,6 +155,15 @@ const worth = (text) => h("span", "st-worth", text);
 const earned = (text) => html("span", "st-done", `${ICON.check} ${text}`);
 
 // ---------- list view: the 40 topics ----------
+let topicQuery = "";   // kept across re-renders so a progress update doesn't clear the search
+
+function topicMatches(topic, t, q) {
+  if (!q) return { show: true, subs: [] };
+  const subs = topic.subtopics.filter((title) => title.toLowerCase().includes(q));
+  const show = String(t) === q || [topic.title, topic.about].some((text) => text.toLowerCase().includes(q)) || subs.length > 0;
+  return { show, subs };
+}
+
 function renderList() {
   head.hidden = false;
   document.title = "Static tasks — Code Init";
@@ -163,7 +172,19 @@ function renderList() {
   TOPICS.forEach((_, i) => { const p = topicProgress(i + 1); done += p.done; all += p.all; });
   wrap.append(progressBar(done, all, "steps done"));
 
+  const search = html("label", "st-search", '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="visually-hidden">Search topics</span>');
+  const input = h("input");
+  input.type = "search";
+  input.placeholder = "Search topics and subtopics";
+  input.autocomplete = "off";
+  input.value = topicQuery;
+  search.append(input);
+  const empty = h("p", "st-search-empty");
+  empty.hidden = true;
+  wrap.append(search);
+
   const grid = h("div", "st-topics");
+  const cards = [];
   TOPICS.forEach((topic, i) => {
     const t = i + 1;
     const p = topicProgress(t);
@@ -181,10 +202,31 @@ function renderList() {
     card.append(top, h("span", "st-topic-num", `Topic ${t}`), h("h3", "", topic.title), h("p", "", topic.about),
       h("span", "st-topic-parts", parts),
       h("span", "workspace-card-link", finished ? "Completed · open →" : p.done ? "Continue →" : "Start →"));
+    const hits = h("span", "st-search-hits");
+    card.querySelector(".st-topic-parts").after(hits);
+    cards.push({ card, hits, topic, t });
     grid.append(card);
   });
-  wrap.append(grid);
+  wrap.append(grid, empty);
   app.replaceChildren(wrap);
+
+  const filter = () => {
+    const q = topicQuery.trim().toLowerCase();
+    let shown = 0;
+    for (const { card, hits, topic, t } of cards) {
+      const { show, subs } = topicMatches(topic, t, q);
+      card.hidden = !show;
+      hits.hidden = !subs.length;
+      hits.textContent = subs.length ? `Matches: ${subs.join(", ")}` : "";
+      if (show) shown++;
+    }
+    empty.hidden = shown > 0;
+    empty.textContent = `No topics match "${topicQuery.trim()}".`;
+  };
+  input.addEventListener("input", () => { topicQuery = input.value; filter(); });
+  input.addEventListener("keydown", (e) => { if (e.key === "Escape" && input.value) { input.value = topicQuery = ""; filter(); } });
+  filter();
+  if (topicQuery) input.focus();
 }
 
 // ---------- topic view: its subtopics, then the Day review (3 steps) ----------
