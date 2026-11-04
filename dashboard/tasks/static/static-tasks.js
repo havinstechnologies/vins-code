@@ -1,4 +1,4 @@
-// Static tasks page: the 20 topics (#); a topic (#topic-N) with its subtopics and the Day review;
+// Static tasks page: the 40 topics (#); a topic (#topic-N) with its subtopics and the Day review;
 // a subtopic (#sub-N-S) with Write the code / Fix the code / Test (#sub-N-S-write|fix|test);
 // Day review steps: a task with an editor (#day-N) and the topic quiz (#quiz-N).
 // Code runs in the browser with the Python page's Pyodide worker; "Check" tests the program's output.
@@ -154,7 +154,7 @@ function stepCard({ hash, kind, done, number, title, subtitle, badge }) {
 const worth = (text) => h("span", "st-worth", text);
 const earned = (text) => html("span", "st-done", `${ICON.check} ${text}`);
 
-// ---------- list view: the 20 topics ----------
+// ---------- list view: the 40 topics ----------
 function renderList() {
   head.hidden = false;
   document.title = "Static tasks — Code Init";

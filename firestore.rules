@@ -486,7 +486,7 @@ service cloud.firestore {
       let d = request.resource.data;
       return d.keys().hasOnly(['track', 'day', 'kind', 'topic', 'title', 'points', 'code', 'completedAt'])
         && d.track == 'static'
-        && d.day is int && d.day >= 1 && d.day <= 40
+        && d.day is int && d.day >= 1 && d.day <= 80
         && taskId == 'static-day-' + string(d.day)
         && d.kind in ['write', 'fix']
         && d.topic is string && d.topic.size() <= 140
@@ -500,7 +500,7 @@ service cloud.firestore {
       let d = request.resource.data;
       return d.keys().hasOnly(['track', 'quiz', 'kind', 'topic', 'points', 'correct', 'answers', 'completedAt'])
         && d.track == 'static'
-        && d.quiz is int && d.quiz >= 1 && d.quiz <= 20
+        && d.quiz is int && d.quiz >= 1 && d.quiz <= 40
         && taskId == 'static-quiz-' + string(d.quiz)
         && d.kind == 'quiz'
         && d.topic is string && d.topic.size() <= 140
@@ -514,7 +514,7 @@ service cloud.firestore {
     function validSubResult(taskId) {
       let d = request.resource.data;
       return d.track == 'static'
-        && d.day is int && d.day >= 1 && d.day <= 20
+        && d.day is int && d.day >= 1 && d.day <= 40
         && d.sub is int && d.sub >= 1 && d.sub <= 15
         && d.kind in ['write', 'fix', 'test']
         && taskId == 'static-' + string(d.day) + '-' + string(d.sub) + '-' + d.kind
@@ -545,13 +545,13 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['name', 'points', 'daysDone', 'quizzesDone', 'quizPoints', 'subDone', 'testsDone', 'testPoints', 'updatedAt'])
         && request.resource.data.keys().hasAll(['name', 'points', 'daysDone', 'quizzesDone', 'quizPoints', 'subDone', 'testsDone', 'testPoints', 'updatedAt'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 120
-        && request.resource.data.daysDone is int && request.resource.data.daysDone >= 0 && request.resource.data.daysDone <= 40
-        && request.resource.data.quizzesDone is int && request.resource.data.quizzesDone >= 0 && request.resource.data.quizzesDone <= 20
+        && request.resource.data.daysDone is int && request.resource.data.daysDone >= 0 && request.resource.data.daysDone <= 80
+        && request.resource.data.quizzesDone is int && request.resource.data.quizzesDone >= 0 && request.resource.data.quizzesDone <= 40
         && request.resource.data.quizPoints is int && request.resource.data.quizPoints >= 0
         && request.resource.data.quizPoints <= request.resource.data.quizzesDone * 30
         && request.resource.data.quizPoints % 6 == 0
-        && request.resource.data.subDone is int && request.resource.data.subDone >= 0 && request.resource.data.subDone <= 600
-        && request.resource.data.testsDone is int && request.resource.data.testsDone >= 0 && request.resource.data.testsDone <= 300
+        && request.resource.data.subDone is int && request.resource.data.subDone >= 0 && request.resource.data.subDone <= 1200
+        && request.resource.data.testsDone is int && request.resource.data.testsDone >= 0 && request.resource.data.testsDone <= 600
         && request.resource.data.testPoints is int && request.resource.data.testPoints >= 0
         && request.resource.data.testPoints <= request.resource.data.testsDone * 15
         && request.resource.data.points == request.resource.data.daysDone * 30 + request.resource.data.quizPoints

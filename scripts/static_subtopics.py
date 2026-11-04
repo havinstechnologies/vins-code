@@ -363,10 +363,13 @@ SUBTOPICS[1] = [
     },
 ]
 
-# Days 2–20 live in static_sub/dayNN.py.
+# Days 2–40 live in static_sub/dayNN.py. Days 21+ also carry their Day review there: TOPIC (write, fix) and QUIZ.
 import importlib  # noqa: E402
 import pathlib  # noqa: E402
 
+DAY_TOPICS = {}  # day -> (topic, 5 quiz questions), for days whose module has TOPIC
 for _file in sorted((pathlib.Path(__file__).parent / "static_sub").glob("day*.py")):
     _module = importlib.import_module(f"static_sub.{_file.stem}")
     SUBTOPICS[_module.DAY] = _module.SUBS
+    if hasattr(_module, "TOPIC"):
+        DAY_TOPICS[_module.DAY] = (_module.TOPIC, _module.QUIZ)

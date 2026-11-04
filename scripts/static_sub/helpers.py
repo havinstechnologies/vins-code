@@ -4,6 +4,7 @@ S(title, write, fix, test)  one subtopic
 W(...)                      a write task: rules are strings (an exact line) or dicts from rx()/line()
 F(...)                      a fix task: the starter gets a header naming the subtopic and the number of mistakes
 test                        10 tuples: (question html, [4 options], index of the correct option, explanation)
+T(title, about, write, fix) a Day review topic (Days 21+): a write and a fix task like the subtopics'
 """
 
 
@@ -43,3 +44,11 @@ def S(title, write, fix, test):
                       f"# This program has {n} mistake{'s' if n != 1 else ''}. Fix {'them' if n != 1 else 'it'} so it prints the expected output.\n\n"
                       + fix["starter"])
     return {"title": title, "write": write, "fix": fix, "test": test}
+
+
+def T(title, about, write, fix):
+    fix = dict(fix)
+    n = fix.pop("mistakes")
+    fix["starter"] = (f"# Fix the error — {title}\n"
+                      f"# This program has {n} mistakes. Fix them so it prints the expected output.\n\n" + fix["starter"])
+    return {"title": title, "about": about, "write": write, "fix": fix}
