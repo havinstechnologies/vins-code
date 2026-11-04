@@ -957,40 +957,6 @@
     @media (max-width: 900px) and (prefers-reduced-motion: reduce) {
       .ecosystem { transform: none; }
     }
-    /* About the trainer */
-    .about-grid { display: grid; grid-template-columns: .8fr 1.2fr; align-items: start; gap: clamp(40px, 6vw, 84px); }
-    .about-grid > * { min-width: 0; }
-    .about-profile { position: relative; padding: 26px; border: 1px solid rgba(255, 133, 30, .2); border-radius: 26px; background: linear-gradient(145deg, rgba(35,23,14,.82), rgba(14,10,7,.88)); box-shadow: 0 30px 80px rgba(0,0,0,.2); }
-    .about-photo { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 18px; border: 1px solid rgba(255,255,255,.08); background: #120c08; }
-    .about-name { margin: 20px 0 4px; font-size: 1.5rem; letter-spacing: -.03em; }
-    .about-role { margin: 0 0 18px; color: #ffb55f; font-size: .78rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
-    .about-clouds { display: flex; flex-wrap: wrap; gap: 8px; }
-    .about-socials { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 20px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.07); font-size: .85rem; }
-    .about-socials a { color: #cfc4b8; transition: color 180ms ease; }
-    .about-socials a:hover { color: #ff9a2f; }
-    .about-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 34px 0 40px; }
-    .about-stat { padding: 18px 16px; border: 1px solid var(--line); border-radius: 18px; background: rgba(255,255,255,.02); }
-    .about-stat strong { display: block; font-size: 1.9rem; letter-spacing: -.04em; color: #ff9a2f; }
-    .about-stat span { color: var(--muted); font-size: .78rem; }
-    .about-subhead { margin: 0 0 16px; font-size: 1.05rem; }
-    .about-expertise { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 40px; }
-    .about-expertise li { padding: 18px; border: 1px solid rgba(255,255,255,.07); border-radius: 16px; background: rgba(255,255,255,.02); }
-    .about-expertise strong { display: block; margin-bottom: 6px; font-size: .92rem; }
-    .about-expertise p { margin: 0; color: #a99d91; font-size: .8rem; line-height: 1.6; }
-    .about-certs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .about-certs li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid rgba(255,255,255,.07); border-radius: 14px; background: rgba(255,255,255,.02); font-size: .85rem; }
-    .about-certs b { flex: none; width: 44px; padding: 6px 0; border-radius: 10px; text-align: center; color: #ff9a2f; background: rgba(255,92,0,.1); font: 800 .7rem ui-monospace, SFMono-Regular, Menlo, monospace; }
-    .about-certs small { display: block; color: #a99d91; font-size: .74rem; }
-    .about-expertise, .about-certs { margin-top: 0; padding: 0; list-style: none; }
-    @media (max-width: 980px) {
-      .about-grid { grid-template-columns: 1fr; }
-      .about-profile { max-width: 440px; }
-      .about-expertise { grid-template-columns: repeat(2, 1fr); }
-    }
-    @media (max-width: 600px) {
-      .about-stats { grid-template-columns: repeat(2, 1fr); }
-      .about-expertise, .about-certs { grid-template-columns: 1fr; }
-    }
   </style>
   <link rel="stylesheet" href="assets/ui.css">
 </head>
@@ -1008,7 +974,6 @@
       </a>
       <div class="nav-links">
         <a href="#mission">Mission</a>
-        <a href="#about">About</a>
         <a href="#focus">Focus areas</a>
         <a href="#architecture">Architecture</a>
         <a href="#method">Our method</a>
@@ -1019,7 +984,6 @@
     <div class="mobile-menu" id="mobile-menu" hidden>
       <div class="container mobile-menu-inner">
         <a href="#mission">Mission</a>
-        <a href="#about">About</a>
         <a href="#focus">Focus areas</a>
         <a href="#architecture">AI architecture</a>
         <a href="#stack">Technology stack</a>
@@ -1131,59 +1095,6 @@
           <article class="metric-card"><div class="metric-value"><span data-count="9" data-pad="true">09</span><sup>STAGES</sup></div><strong>Production lifecycle</strong><p>From problem discovery and architecture to monitoring in production.</p></article>
           <article class="metric-card"><div class="metric-value"><span data-count="12">12</span><sup>TOOLS</sup></div><strong>Modern technology stack</strong><p>Cloud, containers, models, retrieval, automation, and observability.</p></article>
           <article class="metric-card"><div class="metric-value"><span data-count="1" data-pad="true">01</span><sup>GOAL</sup></div><strong>Real engineering outcomes</strong><p>Build reliable intelligent systems that work beyond the demo.</p></article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="about">
-      <div class="container about-grid">
-        <aside class="about-profile">
-          <img class="about-photo" src="assets/veera.png" alt="Veera Sir, Lead Trainer" loading="lazy" width="510" height="489">
-          <h3 class="about-name">Veera Sir</h3>
-          <p class="about-role">Lead Trainer · NareshIT, Hyderabad</p>
-          <div class="about-clouds">
-            <span class="capability">AWS</span><span class="capability">Azure</span><span class="capability">GCP</span><span class="capability">Kubernetes</span><span class="capability">Terraform</span><span class="capability">Generative AI</span><span class="capability">Agentic AI</span><span class="capability">FDE</span>
-          </div>
-          <div class="about-socials">
-            <a href="https://github.com/CloudTechDevOps" target="_blank" rel="noopener">GitHub ↗</a>
-            <a href="https://www.instagram.com/its_veera_narni/" target="_blank" rel="noopener">Instagram ↗</a>
-            <a href="https://www.linkedin.com/in/veerababu-narni-b99b05256" target="_blank" rel="noopener">LinkedIn ↗</a>
-          </div>
-        </aside>
-        <div class="about-copy">
-          <span class="section-kicker">About your trainer</span>
-          <h2 class="section-heading">Cloud DevOps <span class="gradient-text">&amp; AI Forward Deployed Engineer</span></h2>
-          <p class="section-lead">A trainer with 15+ years of real-world industry experience across AWS, Azure, GCP, Generative AI, Agentic AI and Forward Deployed Engineering, who has guided 30,000+ students from beginner level to roles at top MNCs and product companies worldwide. Every concept is backed by production experience: no theory without deployment.</p>
-          <div class="about-stats">
-            <div class="about-stat"><strong>15+</strong><span>Years experience</span></div>
-            <div class="about-stat"><strong>30K+</strong><span>Students trained</span></div>
-            <div class="about-stat"><strong>30+</strong><span>Real projects</span></div>
-            <div class="about-stat"><strong>3</strong><span>Clouds + AI &amp; FDE</span></div>
-          </div>
-          <h3 class="about-subhead">Areas of expertise</h3>
-          <ul class="about-expertise">
-            <li><strong>Project-Based Learning</strong><p>Every module is built around real deployments. You ship to production before the course ends.</p></li>
-            <li><strong>Enterprise Cloud Architecture</strong><p>Production-grade infrastructure design on AWS, Azure and GCP for large enterprise workloads.</p></li>
-            <li><strong>Kubernetes &amp; Containers</strong><p>Docker, EKS, AKS, GKE, Helm, ArgoCD and complete GitOps workflows.</p></li>
-            <li><strong>Infrastructure as Code</strong><p>Terraform, Ansible and OpenTofu. Full automation, no manual provisioning.</p></li>
-            <li><strong>AI &amp; ML for DevOps</strong><p>KubeGPT, GitHub Copilot, AIOps and LLM-powered CI/CD pipelines.</p></li>
-            <li><strong>Cloud Security</strong><p>IAM, SSO, VPC hardening, zero-trust architecture and compliance frameworks.</p></li>
-            <li><strong>Observability &amp; Monitoring</strong><p>Prometheus, Grafana, ELK Stack and CloudWatch with SRE best practices.</p></li>
-            <li><strong>Career Placement</strong><p>Engineers placed at Amazon, Microsoft, TCS, Infosys, Wipro and product startups.</p></li>
-            <li><strong>Generative AI</strong><p>LLMs, prompt and context engineering, embeddings, vector databases and RAG applications.</p></li>
-            <li><strong>Agentic AI</strong><p>AI agents with tool calling, memory, multi-agent workflows and human-in-the-loop oversight.</p></li>
-            <li><strong>Forward Deployed Engineering</strong><p>Take AI from prototype into customer environments: discovery, architecture, integration and production.</p></li>
-            <li><strong>Multi-Cloud Strategy</strong><p>Cost optimization, cloud-native migration and hybrid governance across all three clouds.</p></li>
-          </ul>
-          <h3 class="about-subhead">Certifications</h3>
-          <ul class="about-certs">
-            <li><b>AWS</b><span>Solutions Architect Professional<small>Amazon Web Services</small></span></li>
-            <li><b>AZ</b><span>Azure DevOps Engineer Expert<small>Microsoft Azure</small></span></li>
-            <li><b>CKA</b><span>Certified Kubernetes Administrator<small>CNCF / Linux Foundation</small></span></li>
-            <li><b>TF</b><span>Terraform Associate<small>HashiCorp</small></span></li>
-            <li><b>GCP</b><span>Professional DevOps Engineer<small>Google Cloud Platform</small></span></li>
-            <li><b>DCA</b><span>Docker Certified Associate<small>Docker Inc.</small></span></li>
-          </ul>
         </div>
       </div>
     </section>
@@ -1393,7 +1304,7 @@
         if (window.innerWidth > 900 && mobileMenu && !mobileMenu.hidden) setMenu(false, false);
       }, { passive: true });
 
-      const revealElements = [...document.querySelectorAll(".section-heading, .section-lead, .mission-grid > *, .about-profile, .about-stat, .metric-card, .pillar-card, .fde-panel, .stack-copy, .stack-item, .pipeline-step, .audience-card, .closing-panel, .architecture-heading > *, .architecture-panel")];
+      const revealElements = [...document.querySelectorAll(".section-heading, .section-lead, .mission-grid > *, .metric-card, .pillar-card, .fde-panel, .stack-copy, .stack-item, .pipeline-step, .audience-card, .closing-panel, .architecture-heading > *, .architecture-panel")];
       revealElements.forEach((element, index) => {
         element.classList.add("reveal");
         element.style.setProperty("--reveal-order", String(index % 4));
