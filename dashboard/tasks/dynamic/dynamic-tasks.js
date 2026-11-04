@@ -40,7 +40,8 @@ function saveCurrent(current, now = false) {
 const newId = () => `dyn-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 // ---------- generator form ----------
-// Topic is Python; the second list is any of the course's 20 Python topics, or "Any topic" (a random one each time).
+// Topic is Python; the second list is any of the course's 40 Python topics, or "Any topic" (a random one each time).
+// The search box above it narrows that list by topic title, description or subtopic name.
 const settings = { pyTopic: "", kind: "write", level: "easy" };
 
 const form = h("form", "dt-gen");
@@ -53,9 +54,25 @@ topicField.append(topicSel);
 const subField = h("label", "dt-field");
 subField.append(h("span", "", "Python topic"));
 const subSel = h("select");
-subSel.append(Object.assign(h("option", "", "Any topic"), { value: "" }));
-TOPICS.forEach((t, i) => { const o = h("option", "", `${i + 1}. ${t.title}`); o.value = i; subSel.append(o); });
-subField.append(subSel);
+const subSearch = Object.assign(h("input", "dt-topic-search"), { type: "search", placeholder: "Search topics", autocomplete: "off" });
+subSearch.setAttribute("aria-label", "Search Python topics");
+function fillTopics() {
+  const q = subSearch.value.trim().toLowerCase();
+  const keep = subSel.value;
+  const hits = TOPICS.map((t, i) => [t, i]).filter(([t, i]) => !q || String(i + 1) === q
+    || [t.title, t.about, ...t.subtopics].some((text) => text.toLowerCase().includes(q)));
+  subSel.replaceChildren(Object.assign(h("option", "", q ? `Any topic (${hits.length} found)` : "Any topic"), { value: "" }));
+  hits.forEach(([t, i]) => { const o = h("option", "", `${i + 1}. ${t.title}`); o.value = i; subSel.append(o); });
+  // Keep the chosen topic if it still matches; otherwise pick the first match so Generate uses what was searched.
+  subSel.value = hits.some(([, i]) => String(i) === keep) ? keep : q && hits.length ? String(hits[0][1]) : "";
+}
+fillTopics();
+subSearch.addEventListener("input", () => { fillTopics(); storeSettings(); });
+subSearch.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") e.preventDefault();
+  if (e.key === "Escape" && subSearch.value) { subSearch.value = ""; fillTopics(); }
+});
+subField.append(subSearch, subSel);
 function segment(name, label, options, value) {
   const box = h("fieldset", "dt-seg");
   box.append(h("legend", "", label));

@@ -17,13 +17,14 @@ const LEVELS = {
 };
 // Things a task must not use: no input, network, randomness, clocks or system state, so output is the same on every run.
 // Files are fine: the program writes its own file first (Pyodide has a private in-memory disk).
-const FORBIDDEN = /\binput\s*\(|\bimport\s+(?:random|time|datetime|os|sys|subprocess|socket|requests|urllib|threading|asyncio)\b|\bfrom\s+(?:random|time|datetime|os|sys|subprocess|socket|requests|urllib|threading|asyncio)\b/;
+// datetime is allowed for fixed dates (the Dates and Times topic); reading the clock with now()/today() is not.
+const FORBIDDEN = /\binput\s*\(|\bimport\s+(?:random|time|os|sys|subprocess|socket|requests|urllib|threading|asyncio)\b|\bfrom\s+(?:random|time|os|sys|subprocess|socket|requests|urllib|threading|asyncio)\b|\.(?:now|today|utcnow)\s*\(/;
 
 const SYSTEM = `You write one Python practice task for a beginner course on Code Init.
 Reply with a JSON object: {"title": string, "brief": string, "starter": string, "solution": string, "hints": [string, string, string]}.
 
 Rules:
-- Python 3 standard library only. Never use input(), the network, random, time, datetime, os or sys. The output must be identical on every run.
+- Python 3 standard library only. Never use input(), the network, random, time, os or sys. datetime is fine with fixed, hard-coded dates, but never now() or today(). The output must be identical on every run.
 - File tasks: the program first writes the file it needs with open(..., "w"), then reads it back. Never read a file the program didn't create.
 - All data is hard-coded in the program. The program prints its results with print().
 - title: 3-7 words, specific (not "Practice task").
