@@ -1941,7 +1941,43 @@ body[data-auth="ready"].lab-page .app-shell { display: flex; flex-direction: col
 .pf-level-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #22d3ee, #53e69d, #ffb000); transform-origin: left; animation: pf-grow .5s cubic-bezier(.23,1,.32,1) both; }
 @keyframes pf-grow { from { transform: scaleX(0); } }
 
-.pf-badges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+/* Badges: a horizontal shelf that scrolls and snaps, four visible at a time */
+.pf-badges {
+  --pf-shelf-cols: 4;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - (var(--pf-shelf-cols) - 1) * 8px) / var(--pf-shelf-cols));
+  gap: 8px;
+  margin: 0 -4px;
+  padding: 4px 4px 10px;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 176, 0, .35) transparent;
+  -webkit-overflow-scrolling: touch;
+}
+.pf-badges > li { scroll-snap-align: start; }
+.pf-grid > * { min-width: 0; }
+/* Edge fades that follow the scroll position: only the side with more badges is faded */
+@property --pf-fade-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --pf-fade-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@supports (animation-timeline: scroll()) {
+  .pf-badges {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--pf-fade-l), #000 calc(100% - var(--pf-fade-r)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--pf-fade-l), #000 calc(100% - var(--pf-fade-r)), transparent);
+    animation: pf-shelf-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+  @keyframes pf-shelf-fade {
+    0% { --pf-fade-l: 0px; --pf-fade-r: 32px; }
+    6% { --pf-fade-l: 32px; --pf-fade-r: 32px; }
+    94% { --pf-fade-l: 32px; --pf-fade-r: 32px; }
+    100% { --pf-fade-l: 32px; --pf-fade-r: 0px; }
+  }
+}
 .pf-badge { display: grid; justify-items: center; gap: 5px; padding: 12px 6px; border: 1px solid rgba(255,255,255,.07); border-radius: 13px; text-align: center; transition: transform .2s ease; }
 .pf-badge[data-on="true"] { border-color: rgba(255,176,0,.35); background: radial-gradient(80% 80% at 50% 0%, rgba(255,176,0,.16), transparent 70%); }
 .pf-badge[data-on="false"] { opacity: .4; filter: grayscale(1); }
@@ -1974,7 +2010,7 @@ a.lbp-link:hover strong, a.lbp-link:hover .lbp-pod-name { text-decoration: under
   .pf-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pf-hero-body { padding: 0 18px 20px; }
   .pf-avatar { width: 104px; height: 104px; }
-  .pf-badges { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pf-badges { --pf-shelf-cols: 3.4; }
   .pf-cmp-label { min-width: 72px; }
 }
 .lbp-avatar-img { overflow: visible; padding: 0; background: #1a120d !important; }
