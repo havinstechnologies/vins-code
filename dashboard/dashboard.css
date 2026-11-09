@@ -309,13 +309,16 @@ header nav { justify-content: flex-start; }
   top: calc(100% + 12px);
   right: 0;
   width: min(270px, calc(100vw - 28px));
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   padding: 16px;
   border: 1px solid rgba(255,126,26,.18);
   border-radius: 16px;
   background: linear-gradient(160deg,rgba(28,19,13,.98),rgba(11,8,6,.98));
   box-shadow: 0 24px 60px rgba(0,0,0,.45);
-}
-.profile-identity {
+}.profile-identity {
   display: flex;
   align-items: center;
   gap: 12px;
