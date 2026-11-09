@@ -433,7 +433,7 @@ html[data-theme="light"] body::before {
 /* In-page surfaces: translucent base colour (keeps each surface's own tint) */
 :is(.welcome, .system-panel, .score-streak, .workspace-card, .insight-card, .ins-card, .action-panel,
   .progress-grid .progress-tile, .track, .tool-mini, .course-card, .tk-card, .st-day, .st-topic-card, .st-sub-card,
-  .pf-hero, .pf-card, .pf-stat, .lbp-stat, .lbp-pod, .lbp-me, .nt-card, .jf-card, .jh-panel, .colab-card,
+  .pf-hero, .pf-card, .pf-stat, .nt-card, .jf-card, .jh-panel, .colab-card,
   .cli-hero, .cli-ref-card, .apx-hero, .apx-card, .iv-card, .gx-panel,
   .audience-card, .pillar-card, .metric-card, .mission-panel, .stack-item, .closing-panel,
   .architecture-panel, .fde-panel, .pipeline-step, .cards > .card) {
@@ -473,7 +473,7 @@ html[data-theme="light"] body :is(.welcome, .workspace-card, .insight-card, .ins
 
 /* Glass inside glass is not blurred twice: it would look muddy and cost a second blur pass */
 :is(.welcome, .pf-hero, .cli-hero, .apx-hero, .ins-card, .pf-card, .gx-panel, .iv-card, .mission-panel, .fde-panel, .architecture-panel, .closing-panel)
-  :is(.system-panel, .score-streak, .workspace-card, .insight-card, .pf-stat, .lbp-stat, .tool-mini, .cli-ref-card, .apx-card, .pipeline-step, .stack-item, .metric-card, .audience-card) {
+  :is(.system-panel, .score-streak, .workspace-card, .insight-card, .pf-stat, .tool-mini, .cli-ref-card, .apx-card, .pipeline-step, .stack-item, .metric-card, .audience-card) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
