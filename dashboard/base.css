@@ -77,7 +77,7 @@ h1 span { color: transparent; background: linear-gradient(100deg,var(--amber),va
 .section-head p { max-width: 390px; margin: 0; color: #82766d; font-size: .78rem; line-height: 1.6; }
 .tracks { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
 .track { --track:#ff7200; position: relative; overflow: hidden; min-height: 325px; padding: 28px; border: 1px solid color-mix(in srgb,var(--track) 24%,transparent); border-radius: 22px; background: linear-gradient(150deg,color-mix(in srgb,var(--track) 6%,#17100c),#0d0a08 65%); transition: transform 190ms ease,border-color 190ms ease; }
-.track:hover { transform: translateY(-5px); border-color: color-mix(in srgb,var(--track) 55%,transparent); }
+@media (hover: hover) and (pointer: fine) { .track:hover { transform: translateY(-5px); border-color: color-mix(in srgb,var(--track) 55%,transparent); } }
 .track.agent { --track:#22d3ee; }
 .track.fde { --track:#a78bfa; }
 .track-number { display: grid; width: 43px; height: 43px; place-items: center; border: 1px solid color-mix(in srgb,var(--track) 35%,transparent); border-radius: 12px; color: var(--track); background: color-mix(in srgb,var(--track) 8%,transparent); font: 800 .63rem ui-monospace,SFMono-Regular,Menlo,monospace; }

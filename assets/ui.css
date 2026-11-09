@@ -15,8 +15,9 @@
   --ui-fill: #fff6eb;
   --ui-fill-ink: #120a04;
   --ui-ease: cubic-bezier(.4, 0, .2, 1);      /* skiper40 easing */
-  --ui-spring: cubic-bezier(.34, 1.56, .64, 1);
-  --ui-dur: 300ms;                              /* skiper40 duration */
+  --ui-out: cubic-bezier(.23, 1, .32, 1);       /* enter / press / hover movement */
+  --ui-in-out: cubic-bezier(.77, 0, .175, 1);   /* on-screen movement */
+  --ui-dur: 200ms;
   --ui-line: .07em;
   --ui-ring: 0 0 0 3px rgba(255, 92, 0, .28);
 }
@@ -92,10 +93,10 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 .sk-link-004::before, .sk-link-005::before {
   content: ""; position: absolute; left: 0; width: 100%; pointer-events: none;
   background: #fff; mix-blend-mode: difference;
-  transition: all var(--ui-dur) var(--ui-ease);
+  transition: transform var(--ui-dur) var(--ui-out);
 }
-.sk-link-004::before { bottom: 0; height: 0; }
-.sk-link-004:hover::before, .sk-link-004:focus-visible::before { height: 1.4em; }
+.sk-link-004::before { bottom: 0; height: 1.4em; transform: scaleY(0); transform-origin: bottom; }
+.sk-link-004:hover::before, .sk-link-004:focus-visible::before { transform: scaleY(1); }
 .sk-link-005::before { top: 0; height: 100%; transform: scaleX(0); transform-origin: left; }
 .sk-link-005:hover::before, .sk-link-005:focus-visible::before { transform: scaleX(1); }
 
@@ -103,21 +104,23 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 .sk-arrow {
   display: inline-block; width: .55em; height: .55em; margin-left: .3em;
   opacity: 0; transform: translateY(.25em);
-  transition: opacity var(--ui-dur) var(--ui-ease), transform var(--ui-dur) var(--ui-ease);
+  transition: opacity var(--ui-dur) var(--ui-ease), transform var(--ui-dur) var(--ui-out);
 }
 a:hover > .sk-arrow, a:focus-visible > .sk-arrow { opacity: 1; transform: none; }
 
 /* Existing "→" arrows inside links nudge forward on hover (not nav icons) */
-a > span[aria-hidden="true"]:not(.workspace-top-icon), button > span[aria-hidden="true"] { display: inline-block; transition: transform var(--ui-dur) var(--ui-spring); }
-a:hover > span[aria-hidden="true"]:last-child:not(.workspace-top-icon),
-button:hover > span[aria-hidden="true"]:last-child { transform: translateX(4px); }
+a > span[aria-hidden="true"]:not(.workspace-top-icon), button > span[aria-hidden="true"] { display: inline-block; transition: transform var(--ui-dur) var(--ui-out); }
+@media (hover: hover) and (pointer: fine) {
+  a:hover > span[aria-hidden="true"]:last-child:not(.workspace-top-icon),
+  button:hover > span[aria-hidden="true"]:last-child { transform: translateX(4px); }
+}
 .brand > span[aria-hidden="true"] { transform: none !important; }
 
 /* Mobile menu rows: arrow rotates like skiper004 */
-.mobile-menu a::after { transition: transform var(--ui-dur) var(--ui-spring); }
-.mobile-menu a:hover::after { transform: rotate(45deg); }
+.mobile-menu a::after { transition: transform var(--ui-dur) var(--ui-out); }
+@media (hover: hover) and (pointer: fine) { .mobile-menu a:hover::after { transform: rotate(45deg); } }
 .mobile-menu a { transition: border-color 200ms var(--ui-ease), background-color 200ms var(--ui-ease), transform 200ms var(--ui-ease); }
-.mobile-menu a:hover { border-color: rgba(255, 126, 26, .35); transform: translateX(3px); }
+@media (hover: hover) and (pointer: fine) { .mobile-menu a:hover { border-color: rgba(255, 126, 26, .35); transform: translateX(3px); } }
 
 /* =====================================================================
    Dashboard top navigation: skiper underline inside each pill
@@ -180,26 +183,29 @@ button:hover > span[aria-hidden="true"]:last-child { transform: translateX(4px);
   .nav-cta, .mobile-cta, .gate-login, .primary, .secondary,
   .btn-primary, .btn-ghost, .pill, .track-select, .strip-item) {
   transition:
-    transform 220ms var(--ui-spring),
-    box-shadow 260ms var(--ui-ease),
-    background-color 220ms var(--ui-ease),
+    transform 160ms var(--ui-out),
+    scale 160ms var(--ui-out),
+    box-shadow 200ms var(--ui-ease),
+    background-color 200ms var(--ui-ease),
     background-size var(--ui-dur) var(--ui-ease),
-    border-color 220ms var(--ui-ease),
-    color 220ms var(--ui-ease),
-    filter 220ms var(--ui-ease),
-    opacity 220ms var(--ui-ease);
+    border-color 200ms var(--ui-ease),
+    color 200ms var(--ui-ease),
+    filter 200ms var(--ui-ease),
+    opacity 200ms var(--ui-ease);
   cursor: pointer;
   -webkit-user-select: none; user-select: none;
 }
 :where(button, input[type="submit"], input[type="button"]):disabled { cursor: not-allowed; opacity: .55; transform: none !important; box-shadow: none !important; }
 
-/* Gradient / filled primaries: lift + glow */
-.primary-action:hover, .button-primary:hover, .nav-cta:hover, .mobile-cta:hover,
-.gate-login:hover, .primary:hover, .btn-primary:hover, .input-submit:hover,
-.reset-submit:hover, .task-form button:hover:not(:disabled) {
-  transform: translateY(-2px);
-  filter: brightness(1.06) saturate(1.05);
-  box-shadow: 0 12px 30px -8px rgba(255, 92, 0, .45), 0 0 0 1px rgba(255, 176, 0, .18) inset;
+/* Gradient / filled primaries: lift + glow (pointer devices only; a tap would leave it stuck) */
+@media (hover: hover) and (pointer: fine) {
+  .primary-action:hover, .button-primary:hover, .nav-cta:hover, .mobile-cta:hover,
+  .gate-login:hover, .primary:hover, .btn-primary:hover, .input-submit:hover,
+  .reset-submit:hover, .task-form button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    filter: brightness(1.06) saturate(1.05);
+    box-shadow: 0 12px 30px -8px rgba(255, 92, 0, .45), 0 0 0 1px rgba(255, 176, 0, .18) inset;
+  }
 }
 
 /* Outline / ghost buttons: skiper005-style fill sweeping in from the left */
@@ -210,35 +216,38 @@ button:hover > span[aria-hidden="true"]:last-child { transform: translateX(4px);
   background-size: 0% 100%;
   background-position: 100% 50%;
 }
-.secondary-action:hover, .button-secondary:hover, .secondary:hover, .btn-ghost:hover, .pill:hover,
-.track-select:hover, .reset-cancel:hover, .logout:hover {
-  background-image: linear-gradient(var(--ui-fill), var(--ui-fill));
-  background-size: 100% 100%;
-  background-position: 0% 50%;
-  color: var(--ui-fill-ink) !important;
-  border-color: var(--ui-fill) !important;
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .secondary-action:hover, .button-secondary:hover, .secondary:hover, .btn-ghost:hover, .pill:hover,
+  .track-select:hover, .reset-cancel:hover, .logout:hover {
+    background-image: linear-gradient(var(--ui-fill), var(--ui-fill));
+    background-size: 100% 100%;
+    background-position: 0% 50%;
+    color: var(--ui-fill-ink) !important;
+    border-color: var(--ui-fill) !important;
+    transform: translateY(-1px);
+  }
+  /* Small icon / destructive buttons get a tint instead of a full fill */
+  .toast-close:hover, .task-delete:hover, .reset-close:hover {
+    background-image: linear-gradient(rgba(255, 92, 0, .16), rgba(255, 92, 0, .16));
+    background-size: 100% 100%;
+    color: #ffb27a !important;
+  }
+  .track-select[aria-pressed="true"]:hover { color: var(--ui-fill-ink) !important; }
 }
-/* Small icon / destructive buttons get a tint instead of a full fill */
-.toast-close:hover, .task-delete:hover, .reset-close:hover {
-  background-image: linear-gradient(rgba(255, 92, 0, .16), rgba(255, 92, 0, .16));
-  background-size: 100% 100%;
-  color: #ffb27a !important;
-}
-.track-select[aria-pressed="true"]:hover { color: var(--ui-fill-ink) !important; }
 
-/* Press feedback for everything clickable */
-:where(button, input[type="submit"], input[type="button"], .primary-action, .secondary-action,
+/* Press feedback for everything clickable, on pointer-down.
+   Uses the independent `scale` property so it composes with (never replaces) a control's own transform. */
+:where(button, input[type="submit"], input[type="button"], [role="button"], .primary-action, .secondary-action,
   .button-primary, .button-secondary, .nav-cta, .primary, .secondary, .btn-primary, .btn-ghost,
   .pill, .track-select, .workspace-top-link, .strip-item, .gate-login):active:not(:disabled) {
-  transform: translateY(0) scale(.97) !important;
+  scale: .97;
   transition-duration: 90ms;
 }
 
 /* Profile avatar + hamburger */
 .profile-trigger { transition: box-shadow 200ms var(--ui-ease); }
-.profile-trigger:hover { box-shadow: 0 0 0 3px rgba(255, 255, 255, .18); }
-.nav-toggle:hover { transform: scale(1.06); }
+@media (hover: hover) and (pointer: fine) { .profile-trigger:hover { box-shadow: 0 0 0 3px rgba(255, 255, 255, .18); } }
+@media (hover: hover) and (pointer: fine) { .nav-toggle:hover { transform: scale(1.06); } }
 
 /* =====================================================================
    Inputs, textareas, selects
@@ -255,11 +264,9 @@ button:hover > span[aria-hidden="true"]:last-child { transform: translateX(4px);
 :where(input, textarea)::placeholder { transition: opacity 200ms var(--ui-ease), transform 200ms var(--ui-ease); }
 :where(input, textarea):focus::placeholder { opacity: .45; transform: translateX(3px); }
 
-/* Checkboxes & radios: springy tick */
-:where(input[type="checkbox"], input[type="radio"]) { cursor: pointer; transition: transform 200ms var(--ui-spring); }
-:where(input[type="checkbox"], input[type="radio"]):active { transform: scale(.85); }
-:where(input[type="checkbox"], input[type="radio"]):checked { animation: ui-pop 260ms var(--ui-spring); }
-@keyframes ui-pop { 0% { transform: scale(.8); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+/* Checkboxes & radios: press down, release back. No :checked animation, which would replay on every page load. */
+:where(input[type="checkbox"], input[type="radio"]) { cursor: pointer; transition: transform 160ms var(--ui-out); }
+:where(input[type="checkbox"], input[type="radio"]):active { transform: scale(.9); transition-duration: 90ms; }
 
 /* Login page: floating fields get a soft glow */
 .input-field:focus { box-shadow: 0 0 0 3px rgba(255, 255, 255, .18) !important; border-color: #fff !important; }
@@ -269,24 +276,26 @@ button:hover > span[aria-hidden="true"]:last-child { transform: translateX(4px);
    ===================================================================== */
 :where(.workspace-card, .insight-card, .progress-tile, .roadmap-step, .system-panel,
   .audience-card, .metric-card, .architecture-node, .pillar-card, .course-card, .lesson, .lab-panel) {
-  transition: transform 300ms var(--ui-ease), border-color 300ms var(--ui-ease), box-shadow 300ms var(--ui-ease);
+  transition: transform 200ms var(--ui-out), border-color 200ms var(--ui-ease), box-shadow 200ms var(--ui-ease);
 }
-:where(.workspace-card, .insight-card, .progress-tile, .roadmap-step, .audience-card, .metric-card, .pillar-card):hover {
-  border-color: rgba(255, 126, 26, .28);
-  box-shadow: 0 18px 40px -24px rgba(255, 92, 0, .35);
+@media (hover: hover) and (pointer: fine) {
+  :where(.workspace-card, .insight-card, .progress-tile, .roadmap-step, .audience-card, .metric-card, .pillar-card):hover {
+    border-color: rgba(255, 126, 26, .28);
+    box-shadow: 0 18px 40px -24px rgba(255, 92, 0, .35);
+  }
 }
-.progress-tile:hover, .roadmap-step:hover, .metric-card:hover { transform: translateY(-3px); }
+@media (hover: hover) and (pointer: fine) { .progress-tile:hover, .roadmap-step:hover, .metric-card:hover { transform: translateY(-3px); } }
 
-/* Practice path cards: number badge springs on hover */
-.track .track-number { transition: transform 300ms var(--ui-spring), background-color 300ms var(--ui-ease); }
-.track:not([data-soon="true"]):hover .track-number { transform: rotate(-6deg) scale(1.08); }
+/* Practice path cards: number badge tilts on hover */
+.track .track-number { transition: transform 200ms var(--ui-out), background-color 200ms var(--ui-ease); }
+@media (hover: hover) and (pointer: fine) { .track:not([data-soon="true"]):hover .track-number { transform: rotate(-6deg) scale(1.08); } }
 .track-tags span { transition: border-color 200ms var(--ui-ease), color 200ms var(--ui-ease); }
 .track:not([data-soon="true"]):hover .track-tags span { border-color: rgba(255, 255, 255, .14); color: #b2a69b; }
 .path-status { transition: box-shadow 300ms var(--ui-ease); }
 .track:not([data-soon="true"]):hover .path-status { box-shadow: 0 0 14px rgba(83, 230, 157, .25); }
 
 /* JupyterLab panel slides in */
-.lab-panel:not([hidden]) { animation: ui-rise 420ms var(--ui-ease) both; }
+.lab-panel:not([hidden]) { animation: ui-rise 260ms var(--ui-out) both; }
 @keyframes ui-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 /* Lists: rows highlight gently */
@@ -298,19 +307,75 @@ button:hover > span[aria-hidden="true"]:last-child { transform: translateX(4px);
 /* Profile dropdown & toasts animate in */
 .profile-panel:not([hidden]) { animation: ui-drop 220ms var(--ui-ease) both; transform-origin: top right; }
 @keyframes ui-drop { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
-.toast { animation: ui-rise 300ms var(--ui-spring) both; }
+/* Transition + @starting-style (not keyframes) so toasts arriving back to back retarget instead of restarting */
+.toast {
+  transition: opacity 300ms var(--ui-out), transform 300ms var(--ui-out);
+  @starting-style { opacity: 0; transform: translateY(14px) scale(.98); }
+}
 
 /* Skip link slides down instead of popping */
 .skip-link { transition: transform 200ms var(--ui-ease), opacity 200ms var(--ui-ease); }
 
 /* =====================================================================
-   Accessibility: respect reduced-motion (as skiper40 does)
+   Apple-style materials & typography
+   ===================================================================== */
+/* Floating chrome: a translucent material that content scrolls under, with a soft
+   edge where it meets content instead of a hard divider line. */
+#app-header, body > header {
+  background-color: rgba(9, 7, 5, .66);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border-bottom-color: transparent;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .05), 0 10px 24px -18px rgba(0, 0, 0, .9);
+}
+html[data-theme="light"] #app-header { box-shadow: 0 1px 0 rgba(20, 12, 6, .07), 0 10px 24px -18px rgba(20, 12, 6, .25); }
+
+/* Tracking and leading change with size: tight on display text, neutral on body. */
+:where(h1, h2) { font-optical-sizing: auto; text-wrap: balance; }
+:where(h1) { line-height: 1.04; letter-spacing: -.035em; }
+:where(h2) { line-height: 1.1; letter-spacing: -.025em; }
+:where(h3, h4) { line-height: 1.25; letter-spacing: -.012em; text-wrap: balance; }
+:where(p, li) { text-wrap: pretty; }
+
+/* Dark <-> light theme switches ease rather than flash. */
+html, body { transition: background-color 250ms var(--ui-ease), color 250ms var(--ui-ease); }
+
+/* People who ask for less transparency get a solid, frosted surface. */
+@media (prefers-reduced-transparency: reduce) {
+  #app-header, body > header, .mobile-menu {
+    background-color: #0b0806 !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  html[data-theme="light"] #app-header { background-color: #fffaf4 !important; }
+}
+/* More contrast: solid chrome with a defined edge. */
+@media (prefers-contrast: more) {
+  #app-header, body > header {
+    background-color: #050302 !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none;
+    border-bottom: 1px solid rgba(255, 255, 255, .45) !important;
+  }
+  html[data-theme="light"] #app-header { background-color: #fff !important; border-bottom-color: rgba(0, 0, 0, .5) !important; }
+}
+
+/* =====================================================================
+   Accessibility: reduced motion = gentler, not none.
+   Keyframe animations jump straight to their end state (so nothing is left
+   hidden mid-animation), movement transitions are dropped, and colour/opacity
+   changes still cross-fade.
    ===================================================================== */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {
     animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
+    transition-property: opacity, color, background-color, border-color, box-shadow, outline-color, fill, stroke !important;
+    transition-duration: 200ms !important;
+    transition-delay: 0ms !important;
   }
+  :where(button, [role="button"], a):active { scale: 1 !important; }
 }

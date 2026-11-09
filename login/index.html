@@ -115,7 +115,7 @@
       font-size: 13px; color: var(--muted);
       transition: border-color .25s var(--ease), background .25s var(--ease), transform .25s var(--ease);
     }
-    .features li:hover { border-color: var(--line-strong); background: rgba(255, 246, 235, .05); transform: translateY(-2px); }
+    @media (hover: hover) and (pointer: fine) { .features li:hover { border-color: var(--line-strong); background: rgba(255, 246, 235, .05); transform: translateY(-2px); } }
     .features b { display: block; color: var(--cream); font-weight: 600; font-size: 13.5px; }
     .features svg { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--orange); }
 
@@ -215,9 +215,9 @@
       border: 1px solid var(--line-strong); border-radius: 5px; background: var(--field); cursor: pointer;
       display: grid; place-items: center; transition: .2s var(--ease);
     }
-    .remember-me input::after { content: ""; width: 9px; height: 5px; border: 2px solid var(--ink); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px) scale(0); transition: transform .15s var(--ease); }
+    .remember-me input::after { content: ""; width: 9px; height: 5px; border: 2px solid var(--ink); border-top: 0; border-right: 0; opacity: 0; transform: rotate(-45deg) translate(1px, -1px) scale(.6); transition: transform .15s var(--ease), opacity .15s var(--ease); }
     .remember-me input:checked { background: linear-gradient(135deg, var(--orange), var(--amber)); border-color: transparent; }
-    .remember-me input:checked::after { transform: rotate(-45deg) translate(1px, -1px) scale(1); }
+    .remember-me input:checked::after { opacity: 1; transform: rotate(-45deg) translate(1px, -1px) scale(1); }
     .remember-me label { cursor: pointer; }
     .forgot a { color: var(--amber); font-weight: 500; }
 
