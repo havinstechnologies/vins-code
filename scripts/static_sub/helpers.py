@@ -22,11 +22,14 @@ def rx(regex, label, count=None):
     return rule
 
 
-def W(title, intro, points, rules, solution, tip, stdin=None):
+def W(title, intro, points, rules, solution, tip, stdin=None, starter=None):
     check = {"rules": [line(r) if isinstance(r, str) else r for r in rules]}
     if stdin is not None:
         check = {"stdin": stdin, **check}
-    return {"title": title, "intro": intro, "points": points, "check": check, "tip": tip, "solution": solution}
+    task = {"title": title, "intro": intro, "points": points, "check": check, "tip": tip, "solution": solution}
+    if starter is not None:
+        task["starter"] = starter
+    return task
 
 
 def F(title, intro, points, starter, output, solution, tip, mistakes=None, stdin=None):
