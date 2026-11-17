@@ -20,6 +20,12 @@
   "observability": {
     "enabled": true
   },
+  "placement": {
+    "region": "gcp:us-central1"
+  },
+  "ai": {
+    "binding": "AI"
+  },
   "services": [
     {
       "binding": "WEB2API",

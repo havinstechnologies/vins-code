@@ -2,7 +2,8 @@
 //   POST /tasks/generate (Firebase ID token) { topic, subtopic?, kind: "write"|"fix", level: "easy"|"medium"|"hard", avoid?: [titles] }
 //     -> { task: { title, brief, starter, solution, hints }, left }
 // The task comes from Gemini through the gemini-web2api proxy: every model on both proxy Workers is asked at
-// once and the first reply that is a valid task wins (official API key as the fallback when no proxy is set up).
+// once and the first reply that is a valid task wins, with Cloudflare Workers AI as the backup when the proxies fail
+// (official API key as the fallback when no proxy is set up).
 // The browser runs `solution` in Pyodide to get the expected output, so a wrong guess by the model can't
 // fail a learner's correct answer. Topic text from the page is treated as data, never as instructions.
 import { askJson, resolveUser } from "./features.js";

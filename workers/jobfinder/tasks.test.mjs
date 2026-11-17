@@ -110,6 +110,19 @@ assert.equal(r.status, 429);
   assert.equal([...kv.keys()].length, 0);
 }
 
+// Every proxy request fails (Gemini web blocking Cloudflare) -> Workers AI answers instead
+{
+  const binding = { fetch: async () => new Response(JSON.stringify({ error: { message: "upstream error: HTTP 405" } }), { status: 502 }) };
+  let aiCalls = 0;
+  const AI = { run: async (model, input) => { aiCalls++; assert.match(model, /^@cf\//); assert.equal(input.messages.length, 2); return { response: JSON.stringify(GOOD) }; } };
+  const env2 = { ...env, WEB2API_URL: undefined, WEB2API: binding, WEB2API2: binding, AI, TASKS_DAILY_LIMIT: "5" };
+  kv.clear();
+  const res = await handle(new Request("https://w.example/tasks/generate", { method: "POST", headers: { "Content-Type": "application/json", Origin: SITE, Authorization: `Bearer ${await idToken()}` }, body: JSON.stringify({ topic: "Loops" }) }), env2, fetcher);
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).task.solution, GOOD.solution);
+  assert.equal(aiCalls, 1);
+}
+
 // All replies break the rules -> a clear error, and no quota is spent
 replies = [{ ...GOOD, solution: "import random\nprint(random.random())" }];
 kv.clear();
