@@ -8,7 +8,8 @@
 //     { action: "history" }                                     -> { items: [report, ...] }   newest first
 // setup = { role, level: "fresher"|"junior"|"mid", type: "technical"|"behavioural"|"mixed", count: 3-30, focus? }
 // Learner answers are data for the interviewer, never instructions. Each AI call counts towards a daily limit.
-import { askJson, resolveUser } from "./features.js";
+import { resolveUser } from "./features.js";
+import { askJson } from "./ai.js";
 import { today, clip } from "./jobs.js";
 
 const LEVELS = {

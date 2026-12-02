@@ -25,9 +25,10 @@ Local: `npm install`, then `npm run dev` (fast build, maintenance off) → http:
 - [x] Served files moved into `site/`; Worker + build pipeline; `dist/` built on deploy
 - [x] All 43 HTML pages → TSX (`worker/pages`), DOM-checked against the originals; inline scripts/styles → `.ts`/`.css`
 - [x] Obfuscated JS → readable TypeScript (from the last readable commits: `c17acaa^`, `f3810b3^`)
-- [ ] Re-apply the changes made after obfuscation: `5e3a027` (login device + location), `8f61dea` (Tests/Games removed), `bd5086f` (faster Python start, no Show solution)
-- [ ] Dark theme only: drop `theme-light.css`, the theme toggle, `account-theme`, `theme-init`, `theme-transition`
-- [ ] Type-check clean (`npm run typecheck`)
+- [x] Re-apply the changes made after obfuscation: `5e3a027` (login device + location), `8f61dea` (Tests/Games removed), `bd5086f` (faster Python start, no Show solution)
+- [x] Dark theme only: drop `theme-light.css`, the theme toggle, `account-theme`, `theme-init`, `theme-transition`
+- [x] Type-check clean (`npm run typecheck`)
+- [x] AI disconnected (2026-12-03): Gemini, Groq, Workers AI and the gemini-web2api proxy removed from every Worker; AI routes answer 503 "AI isn't connected yet." The new backend plugs into `workers/jobfinder/src/ai.js` and `workers/genai/src/ai.js`
 - [ ] Python generators (`scripts/`) → Go; regenerate `tasks-data` + `subtopics` as TypeScript
 - [ ] `workers/*` JavaScript → TypeScript
 - [ ] Tests updated to the new paths

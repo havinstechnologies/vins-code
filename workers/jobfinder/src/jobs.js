@@ -11,17 +11,16 @@
 // - Any click on a final action (submit / apply / send / post / confirm / pay) is marked needsConfirm,
 //   so the user has to approve it in the extension. The model cannot turn this off.
 // - Page text is untrusted: it is passed as data, never as instructions.
-// - JOBS_DAILY_LIMIT steps per account per day. The Gemini key is a Worker secret.
+// - JOBS_DAILY_LIMIT steps per account per day. The model is connected in ai.js (not connected yet).
 
 const ALLOWED_HOSTS = /^(?:[a-z0-9-]+\.)*(?:linkedin\.com|naukri\.com)$/i;
 const CONFIRM_RE = /\b(submit|apply|send|post|confirm|finish|pay|purchase|buy|delete|withdraw)\b/i;
 const ACTIONS = ["click", "type", "select", "scroll", "wait", "navigate", "done", "ask"];
-const STEP_MODEL = "gemini-3.5-flash";
 const MAX_ELEMENTS = 250;
 const MAX_HISTORY = 20;
 const TOKEN_DAYS = 30;
 const today = () => new Date().toISOString().slice(0, 10);
-import { workersAiChat, hasWorkersAi, extractJson } from "./ai.js";
+import { nextStep } from "./ai.js";
 export const clip = (s, n) => String(s ?? "").slice(0, n);
 export { today };
 
@@ -126,37 +125,6 @@ export function sanitizeAction(raw, b) {
   return out;
 }
 
-export async function callStepModel(env, b, fetcher) {
-  // No official Gemini key -> Workers AI (text only: the element list drives it).
-  if (!env.GEMINI_API_KEY) return callStepViaWorkersAi(env, b);
-  const parts = [{ text: buildPrompt(b) }];
-  if (b.screenshot) {
-    const [head, data] = b.screenshot.split(",");
-    parts.push({ inlineData: { mimeType: head.slice(5, -7), data } });
-  }
-  const body = { systemInstruction: { parts: [{ text: SYSTEM }] }, contents: [{ role: "user", parts }],
-    generationConfig: { responseMimeType: "application/json", maxOutputTokens: 1024, temperature: 0.2, thinkingConfig: { thinkingLevel: "low" } } };
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${STEP_MODEL}:generateContent`;
-  const send = () => fetcher(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body: JSON.stringify(body) });
-  let res = await send();
-  if (res.status === 503 || res.status === 500) { await new Promise((r) => setTimeout(r, 800)); res = await send(); }
-  if (!res.ok) return { error: res.status === 429 ? "The AI is busy (rate limit). Try again in a minute." : "The AI could not answer right now.", status: res.status === 429 ? 429 : 502 };
-  const data = await res.json().catch(() => ({}));
-  const text = (data.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
-  return { text };
-}
-
-// Step via Workers AI. No screenshot — the element list drives it.
-async function callStepViaWorkersAi(env, b) {
-  const messages = [
-    { role: "system", content: `${SYSTEM}\n\nReply with ONLY the JSON object for the next action, no markdown fences.` },
-    { role: "user", content: buildPrompt(b, { maxElements: 70, maxProfile: 6000 }) },
-  ];
-  const r = await workersAiChat(env, messages, { temperature: 0.2, maxTokens: 1024 });
-  if (r.error) return { error: r.error, status: r.status };
-  const action = extractJson(r.content);
-  return action ? { text: JSON.stringify(action) } : { error: "The AI could not answer right now. Try again.", status: 502 };
-}
 // ---------- routes ----------
 // `firebaseUser` is set only when the request carried a valid Firebase ID token (from codeinit.site).
 export async function handleJobsAgent(request, env, url, { firebaseUser, reply, fetcher = fetch, opts = {} }) {
@@ -184,10 +152,9 @@ export async function handleJobsAgent(request, env, url, { firebaseUser, reply, 
   try { b = await request.json(); } catch { return reply({ error: "Invalid JSON." }, 400); }
   const problem = validateStep(b);
   if (problem) return reply({ error: problem }, 400);
-  if (!env.GEMINI_API_KEY && !hasWorkersAi(env)) return reply({ error: "AI is not set up yet." }, 503);
   const q = await jobsQuota(env, ext.uid);
   if (q.left <= 0) return reply({ error: `You have used all ${q.limit} steps for today. Try again tomorrow.`, left: 0 }, 429);
-  const out = await (opts.callStepModel || callStepModel)(env, b, fetcher);
+  const out = await (opts.callStepModel || nextStep)(env, b, fetcher);
   if (out.error) return reply({ error: out.error }, out.status);
   await env.QUOTA.put(q.key, String(q.used + 1), { expirationTtl: 60 * 60 * 48 });
   return reply({ ...sanitizeAction(out.text, b), left: q.left - 1 });

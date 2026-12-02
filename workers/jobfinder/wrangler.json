@@ -21,8 +21,5 @@
   },
   "placement": {
     "region": "gcp:us-central1"
-  },
-  "ai": {
-    "binding": "AI"
   }
 }

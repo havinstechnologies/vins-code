@@ -329,7 +329,9 @@ function trimHistory(history) {
 
 async function models(cfg) {
   const me = await api("/cli/me", { token: cfg.token });
-  for (const [name, p] of Object.entries(me.providers)) {
+  const list = Object.entries(me.providers || {});
+  if (!list.length) out(c.gray("  AI isn't connected yet."));
+  for (const [name, p] of list) {
     out(`  ${c.bold(name)} ${p.available ? "" : c.red("(not available)")}`);
     for (const m of p.models) out(`    ${m === (cfg.provider === name && cfg.model ? cfg.model : p.default) ? c.green("●") : c.gray("○")} ${m}${m === p.default ? c.gray("  default") : ""}`);
   }

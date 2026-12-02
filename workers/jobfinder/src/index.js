@@ -13,7 +13,7 @@
 //   POST /interview      (Firebase ID token) -> AI mock interview: next question + feedback, final report, history (see interview.js)
 //
 // Security: signed-in Code Init users only; the Code Init site and the pinned extension are the only
-// allowed origins. The Gemini API key is a Worker secret and never reaches the browser. Page/job text
+// allowed origins. The AI is connected in ai.js (nothing is connected yet). Page/job text
 // is always treated as data, never as instructions. Daily limits are stored in KV.
 import { handleJobsAgent } from "./jobs.js";
 import { handleMatch, handleCover, handleFind } from "./features.js";

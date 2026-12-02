@@ -16,24 +16,13 @@ async function idToken(sub = "alice") {
 }
 
 const GOOD = { title: "Sum the even numbers", brief: "Print `Total: 6`.", starter: "nums = [1, 2, 3, 4]\n# TODO: add the even numbers\n", solution: "nums = [1, 2, 3, 4]\nprint(f\"Total: {sum(n for n in nums if n % 2 == 0)}\")", hints: ["a", "b", "c", "d"] };
-let replies = [];
-// Workers AI (binding AI) answers with the next reply in `replies`, wrapped in a code fence like real models do.
-const aiCalls = [];
-let aiFails = false;
-const AI = { run: async (model, input) => {
-  assert.match(model, /^@cf\//);
-  aiCalls.push(input);
-  if (aiFails) throw new Error("upstream error");
-  const next = replies.length > 1 ? replies.shift() : replies[0];
-  return { response: "```json\n" + JSON.stringify(next) + "\n```" };
-} };
 const fetcher = async (url) => {
   url = String(url);
   if (url.includes("googleapis.com/service_accounts")) return new Response(JSON.stringify({ keys: [jwk] }));
   throw new Error("unexpected " + url);
 };
 const kv = new Map();
-const env = { AI, TASKS_DAILY_LIMIT: "2", QUOTA: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } } };
+const env = { TASKS_DAILY_LIMIT: "2", QUOTA: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } } };
 const post = async (body, { auth = true, origin = SITE } = {}) => {
   const headers = { "Content-Type": "application/json", Origin: origin };
   if (auth) headers.Authorization = `Bearer ${await idToken()}`;
@@ -47,45 +36,20 @@ assert.equal((await post({ topic: "Loops" }, { auth: false })).status, 401);
 assert.equal((await post({ topic: "Loops" }, { origin: "https://evil.example" })).status, 403);
 assert.equal((await post({})).status, 400);
 
-// A good task comes back cleaned, with hints capped at 3 and the request echoed
-replies = [GOOD];
+// The AI isn't connected: a clear 503, and no quota is spent
 let r = await post({ topic: "Loops", subtopic: "for loops", kind: "write", level: "medium", avoid: ["Old task"] });
-assert.equal(r.status, 200);
-assert.equal(r.body.task.title, GOOD.title);
-assert.equal(r.body.task.hints.length, 3);
-assert.equal(r.body.task.kind, "write");
-assert.equal(r.body.left, 1);
-const sent = aiCalls.at(-1).messages.at(-1).content;
-assert.ok(sent.includes("for loops") && sent.includes("Old task") && sent.includes("Medium"));
-
-// A rule-breaking reply (input()) is asked again; the good second reply wins
-replies = [{ ...GOOD, solution: "n = int(input())\nprint(n)" }, GOOD];
-r = await post({ topic: "Loops" });
-assert.equal(r.status, 200);
-assert.equal(r.body.task.solution, GOOD.solution);
-
-// Daily limit
-replies = [GOOD];
-r = await post({ topic: "Loops" });
-assert.equal(r.status, 429);
-
-// The AI fails -> a clear error, and no quota is spent
-aiFails = true;
-kv.clear();
-r = await post({ topic: "Loops" });
-assert.equal(r.status, 502);
-assert.match(r.body.error, /could not answer/);
-assert.equal([...kv.keys()].length, 0);
-aiFails = false;
-
-// All replies break the rules -> a clear error, and no quota is spent
-replies = [{ ...GOOD, solution: "import random\nprint(random.random())" }];
-kv.clear();
-r = await post({ topic: "Loops" });
-assert.equal(r.status, 502);
-assert.match(r.body.error, /didn't follow the rules/);
+assert.equal(r.status, 503);
+assert.equal(r.body.error, "AI isn't connected yet.");
 assert.equal([...kv.keys()].length, 0);
 
+// Daily limit, checked before the AI
+env.TASKS_DAILY_LIMIT = "0";
+assert.equal((await post({ topic: "Loops" })).status, 429);
+env.TASKS_DAILY_LIMIT = "2";
+
+// cleanTask: hints capped at 3; rule-breaking replies (input(), randomness, no output) are rejected
+assert.equal(cleanTask(GOOD, "write").hints.length, 3);
+assert.equal(cleanTask({ ...GOOD, solution: "n = int(input())\nprint(n)" }, "write"), null);
 // cleanTask
 assert.equal(cleanTask({ ...GOOD, solution: "import random\nprint(random.random())" }, "write"), null);
 assert.equal(cleanTask({ ...GOOD, starter: GOOD.solution }, "fix"), null);

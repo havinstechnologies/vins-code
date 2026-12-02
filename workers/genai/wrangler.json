@@ -9,20 +9,9 @@
       "id": "5dc0ed6a41c848eaba083facc76ef9bd"
     }
   ],
-  "vars": {
-    "DAILY_LIMIT": "unlimited",
-    "RESUME_DAILY_LIMIT": "30",
-    "NOTEBOOK_DAILY_LIMIT": "unlimited",
-    "GROQ_DAILY_LIMIT": "unlimited",
-    "AGENT_DAILY_LIMIT": "30",
-    "JOBS_DAILY_LIMIT": "200"
-  },
   "observability": {
     "enabled": true
   },
-  "compatibility_flags": [
-    "nodejs_compat"
-  ],
   "placement": {
     "region": "gcp:us-central1"
   }

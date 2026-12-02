@@ -3,19 +3,6 @@
   "main": "src/index.js",
   "compatibility_date": "2026-09-01",
   "workers_dev": true,
-  "ai": {
-    "binding": "AI"
-  },
-  "kv_namespaces": [
-    {
-      "binding": "QUOTA",
-      "id": "9997ccdd3ad2401390f8e611360234b1"
-    }
-  ],
-  "vars": {
-    "SESSION_HOURS": "4",
-    "DAILY_LIMIT": "200"
-  },
   "observability": {
     "enabled": true
   },

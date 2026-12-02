@@ -232,11 +232,11 @@ async function loadModels() {
     const data = await res.json();
     if (res.ok) {
       const { gemini, groq } = data.providers;
-      available.gemini = gemini.available ? gemini.models : [];
-      available.groq = groq.available ? groq.models : [];
-      if (gemini.available) setQuota("gemini", gemini.left, gemini.dailyLimit);
-      if (groq.available) setQuota("groq", groq.left, groq.dailyLimit);
-      if (!gemini.available && !groq.available) $("gx-quota").textContent = "AI is not set up yet";
+      available.gemini = gemini?.available ? gemini.models : [];
+      available.groq = groq?.available ? groq.models : [];
+      if (gemini?.available) setQuota("gemini", gemini.left, gemini.dailyLimit);
+      if (groq?.available) setQuota("groq", groq.left, groq.dailyLimit);
+      if (!gemini?.available && !groq?.available) $("gx-quota").textContent = "AI isn't connected yet";
       fillPickers();
     }
   } catch { /* offline: leave blank */ }

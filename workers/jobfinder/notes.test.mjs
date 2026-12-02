@@ -26,14 +26,6 @@ const TELUGU = {
   terms: [{ term: "Variable", meaning: "ఒక విలువకు పెట్టిన పేరు" }],
 };
 const ENGLISH = { overview: "This note teaches variables in Python and how to print them.", points: ["A variable names a value, e.g. `x = 5`.", "Use `print(x)` to show it."], terms: [] };
-let replies = [];
-// Workers AI (binding AI) answers with the next reply in `replies`.
-const aiCalls = [];
-const AI = { run: async (model, input) => {
-  aiCalls.push(input);
-  const next = replies.length > 1 ? replies.shift() : replies[0];
-  return { response: JSON.stringify(next) };
-} };
 const rawCalls = [];
 const fetcher = async (url, init = {}) => {
   url = String(url);
@@ -45,7 +37,7 @@ const fetcher = async (url, init = {}) => {
   throw new Error("unexpected " + url);
 };
 const kv = new Map();
-const env = { AI, NOTES_DAILY_LIMIT: "2", QUOTA: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } } };
+const env = { NOTES_DAILY_LIMIT: "2", QUOTA: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } } };
 const post = async (body, { auth = true, origin = SITE, sub } = {}) => {
   const headers = { "Content-Type": "application/json", Origin: origin };
   if (auth) headers.Authorization = `Bearer ${await idToken(sub)}`;
@@ -68,49 +60,47 @@ assert.equal((await post({ commit: SHA, path: "../secrets.ipynb", lang: "te" }))
 assert.equal((await post({ commit: SHA, path: "notes.txt", lang: "te" })).status, 400);
 assert.equal(rawCalls.length, 0);
 
-// A reply in the wrong language is rejected; the Telugu one wins and is cleaned
-replies = [ENGLISH, TELUGU];
+// The AI isn't connected: a new summary answers 503 (after reading the note) and spends no quota
 let r = await post({ ...note, lang: "te" });
+assert.equal(r.status, 503, JSON.stringify(r.body));
+assert.equal(r.body.error, "AI isn't connected yet.");
+assert.equal(rawCalls.at(-1), `https://raw.githubusercontent.com/CloudTechDevOps/FDE-Python-practice/${SHA}/Day-1-identifier-variables.ipynb`);
+assert.equal([...kv.keys()].filter((k) => k.startsWith("ns2:")).length, 0);
+
+// A summary saved for the same note text is reused, so it still works with no AI
+const hash = Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(noteText(note.path, NOTEBOOK)))).toString("hex");
+kv.set(`ns2:h:${hash}:te`, JSON.stringify(TELUGU));
+r = await post({ ...note, lang: "te" });
 assert.equal(r.status, 200, JSON.stringify(r.body));
 assert.equal(r.body.summary.overview, TELUGU.overview);
-assert.equal(r.body.cached, false);
-assert.equal(r.body.left, 1);
-assert.equal(rawCalls.at(-1), `https://raw.githubusercontent.com/CloudTechDevOps/FDE-Python-practice/${SHA}/Day-1-identifier-variables.ipynb`);
-const sent = aiCalls.at(-1).messages.at(-1).content;
-assert.ok(sent.includes("Telugu") && sent.includes("print(x)"));
+assert.equal(r.body.cached, true);
+assert.equal(r.body.left, 2);
 
-// The same note and language again comes from the cache: no GitHub or AI call, no quota used, any user
-const calls = aiCalls.length, raws = rawCalls.length;
+// The same note and language again comes from the commit cache: no GitHub read, no quota used, any user
+const raws = rawCalls.length;
 r = await post({ ...note, lang: "te" }, { sub: "bob" });
 assert.equal(r.status, 200);
 assert.equal(r.body.cached, true);
-assert.equal(aiCalls.length, calls);
 assert.equal(rawCalls.length, raws);
 
-// A later commit where the note didn't change reuses the summary (one GitHub read, no AI call)
+// A later commit where the note didn't change reuses the summary (one GitHub read)
 const NEW_SHA = "2".repeat(40);
 r = await post({ commit: NEW_SHA, path: note.path, lang: "te" }, { sub: "bob" });
 assert.equal(r.status, 200);
 assert.equal(r.body.cached, true);
-assert.equal(aiCalls.length, calls);
 assert.equal(rawCalls.length, raws + 1);
 
-// Preload: saved summaries for several languages in one request, never calling the AI or using quota
+// Preload: saved summaries for several languages in one request, never using quota
 r = await post({ ...note, langs: ["te", "hi", "ur", "xx"], cachedOnly: true }, { sub: "dave" });
 assert.equal(r.status, 200);
 assert.deepEqual(Object.keys(r.body.summaries), ["te"]);
-assert.equal(aiCalls.length, calls);
 assert.equal((await post({ ...note, langs: ["xx"], cachedOnly: true })).status, 400);
 
-// English works; a note that is gone is a 404
-replies = [ENGLISH];
-assert.equal((await post({ ...note, lang: "en" })).status, 200);
-assert.equal((await post({ commit: SHA, path: "other.ipynb", lang: "hi" })).status, 429);   // alice used her 2
+// A note that is gone is a 404; the daily limit is checked before the AI
 assert.equal((await post({ commit: SHA, path: "missing.ipynb", lang: "hi" })).status, 404);
-
-// Quota is per user
-replies = [ENGLISH];
-assert.equal((await post({ commit: SHA, path: "missing.ipynb", lang: "en" }, { sub: "carol" })).status, 404);
+env.NOTES_DAILY_LIMIT = "0";
+assert.equal((await post({ commit: SHA, path: "other.ipynb", lang: "hi" })).status, 429);
+env.NOTES_DAILY_LIMIT = "2";
 
 // cleanSummary checks the script of each language
 assert.equal(cleanSummary(TELUGU, "hi"), null);

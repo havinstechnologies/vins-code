@@ -1,10 +1,11 @@
 // Code Init — Dynamic tasks (part of the jobfinder-codeinti Worker).
 //   POST /tasks/generate (Firebase ID token) { topic, subtopic?, kind: "write"|"fix", level: "easy"|"medium"|"hard", avoid?: [titles] }
 //     -> { task: { title, brief, starter, solution, hints }, left }
-// The task comes from the official Gemini API (GEMINI_API_KEY) or, without a key, Cloudflare Workers AI.
+// The task comes from the AI in ai.js (not connected yet: the route answers 503 and spends no quota).
 // The browser runs `solution` in Pyodide to get the expected output, so a wrong guess by the model can't
 // fail a learner's correct answer. Topic text from the page is treated as data, never as instructions.
-import { askJson, resolveUser } from "./features.js";
+import { resolveUser } from "./features.js";
+import { askJson } from "./ai.js";
 import { today, clip } from "./jobs.js";
 
 const KINDS = new Set(["write", "fix"]);

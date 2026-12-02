@@ -1,12 +1,11 @@
 // Code Init — Job Finder AI features (part of the jobfinder-codeinti Worker).
 //   /jobs/match -> score how well a job fits the resume    /jobs/cover -> cover letter / answer
 //   /jobs/find  -> a search plan (keywords + filters) built from the resume
-// All run on the GEMINI_API_KEY secret (or Workers AI without one), for a signed-in extension user, counted against a daily limit.
+// AI answers come from ai.js (not connected yet), for a signed-in extension user, counted against a daily limit.
 import { userFromExtToken, today, clip } from "./jobs.js";
 import { verifyFirebaseToken } from "./index.js";
-import { workersAiChat, hasWorkersAi, extractJson } from "./ai.js";
+import { askJson } from "./ai.js";
 
-const FEAT_MODEL = "gemini-3.5-flash";
 const MAX_RESUME = 20000;
 const MAX_JOB = 12000;
 const MAX_Q = 600;
@@ -16,42 +15,6 @@ async function featureQuota(env, uid) {
   const key = `fq:${today()}:${uid}`;
   const used = Number((await env.QUOTA.get(key)) || 0);
   return { key, used, limit, left: Math.max(0, limit - used) };
-}
-
-// Ask the AI for JSON output: the official Gemini API when GEMINI_API_KEY is set, Cloudflare Workers AI otherwise.
-export async function askJson(env, fetcher, system, userText, { temperature = 0.3, maxTokens = 2048 } = {}) {
-  if (!env.GEMINI_API_KEY) return hasWorkersAi(env) ? askViaWorkersAi(env, system, userText, { temperature, maxTokens }) : { error: "AI is not set up yet.", status: 503 };
-  const body = {
-    systemInstruction: { parts: [{ text: system }] },
-    contents: [{ role: "user", parts: [{ text: userText }] }],
-    generationConfig: { responseMimeType: "application/json", temperature, maxOutputTokens: maxTokens, thinkingConfig: { thinkingLevel: "low" } },
-  };
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${FEAT_MODEL}:generateContent`;
-  const send = () => fetcher(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body: JSON.stringify(body) });
-  let res = await send();
-  if (res.status === 503 || res.status === 500) { await new Promise((r) => setTimeout(r, 800)); res = await send(); }
-  if (!res.ok) return { error: res.status === 429 ? "The AI is busy (rate limit). Try again in a minute." : "The AI could not answer right now.", status: res.status === 429 ? 429 : 502 };
-  const data = await res.json().catch(() => ({}));
-  const text = (data.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
-  return parseJsonReply(text);
-}
-
-async function askViaWorkersAi(env, system, userText, { temperature, maxTokens }) {
-  const messages = [
-    { role: "system", content: `${system}\n\nReply with ONLY the JSON object, no markdown fences, no extra text.` },
-    { role: "user", content: userText },
-  ];
-  const r = await workersAiChat(env, messages, { temperature, maxTokens });
-  if (r.error) return { error: r.error, status: r.status };
-  const data = extractJson(r.content);
-  return data ? { data } : { error: "The AI reply couldn't be read. Try again.", status: 502 };
-}
-function parseJsonReply(text) {
-  const cleaned = String(text).replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
-  // Be forgiving: pull the first {...} block if the model added stray text.
-  const match = cleaned.match(/\{[\s\S]*\}/);
-  try { return { data: JSON.parse(match ? match[0] : cleaned) }; }
-  catch { return { error: "The AI reply couldn't be read. Try again.", status: 502 }; }
 }
 
 // Shared: auth + quota + read body. Works for the extension token OR a Code Init website login

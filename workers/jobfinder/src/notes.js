@@ -4,11 +4,12 @@
 //   POST /notes/summary { commit, path, langs: [..], cachedOnly: true }
 //     -> { summaries: { [lang]: summary } }   saved summaries only: never calls the AI, free, used to preload
 // The Worker reads the note itself from the FDE Python practice repo at that commit (raw.githubusercontent.com),
-// so the page only says which note; the text sent to Gemini is always the repo's own file, treated as data.
+// so the page only says which note; the text sent to the AI is always the repo's own file, treated as data.
 // Each summary is kept in KV for 30 days under the note's content (so it survives commits that don't change
 // the note) and its commit + path (so a repeat needs no GitHub read), and is served to everyone who asks for
 // the same note and language; only new summaries count towards the daily limit.
-import { askJson, resolveUser } from "./features.js";
+import { resolveUser } from "./features.js";
+import { askJson } from "./ai.js";
 import { today, clip } from "./jobs.js";
 
 export const REPO = "CloudTechDevOps/FDE-Python-practice";

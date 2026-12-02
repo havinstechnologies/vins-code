@@ -15,27 +15,18 @@ async function idToken(sub = "alice") {
   const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", kp.privateKey, new TextEncoder().encode(`${h}.${p}`));
   return `${h}.${p}.${b64u(sig)}`;
 }
-let modelReply = "{}";
-const calls = [];
-const fetcher = async (url, init = {}) => {
-  url = String(url); calls.push({ url, init });
+const fetcher = async (url) => {
+  url = String(url);
   if (url.includes("googleapis.com/service_accounts")) return new Response(JSON.stringify({ keys: [jwk] }));
-  if (url.includes("generativelanguage.googleapis.com") && globalThis.featJson !== undefined && url.includes(":generateContent") && JSON.parse(init.body).generationConfig?.responseMimeType === "application/json" && JSON.parse(init.body).systemInstruction.parts[0].text !== undefined && globalThis.useFeat) {
-    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(globalThis.featJson) }] } }] }));
-  }
-  if (url.includes("generativelanguage.googleapis.com")) {
-    if (modelReply === "BUSY") return new Response("{}", { status: 429 });
-    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: modelReply }] } }] }));
-  }
   throw new Error("unexpected " + url);
 };
 const kv = new Map();
-const env = { GEMINI_API_KEY: "g-key", JOBS_DAILY_LIMIT: "3", QUOTA: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); }, delete: async (k) => { kv.delete(k); } } };
+const env = { JOBS_DAILY_LIMIT: "3", QUOTA: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); }, delete: async (k) => { kv.delete(k); } } };
 const req = (path, { method = "POST", body, auth, origin = EXT } = {}) => new Request(`https://w.example${path}`, {
   method, body: body === undefined ? undefined : JSON.stringify(body),
   headers: { "Content-Type": "application/json", ...(origin ? { Origin: origin } : {}), ...(auth ? { Authorization: `Bearer ${auth}` } : {}) },
 });
-const run = async (r) => { const res = await handle(r, env, fetcher); let data = null; try { data = await res.json(); } catch {} return { status: res.status, data, res }; };
+const run = async (r, opts) => { const res = await handle(r, env, fetcher, opts); let data = null; try { data = await res.json(); } catch {} return { status: res.status, data, res }; };
 
 const page = (over = {}) => ({
   goal: "Apply to the Python developer job with Easy Apply", url: "https://www.linkedin.com/jobs/view/123", title: "Python Developer",
@@ -46,6 +37,8 @@ const page = (over = {}) => ({
 let passed = 0;
 const t = async (name, fn) => { _resetJwks(); try { await fn(); passed++; console.log("PASS", name); } catch (e) { console.log("FAIL", name, "-", e.message); process.exitCode = 1; } };
 let token;
+// The AI isn't connected, so step tests stand in a model that replies with `text`.
+const model = (text) => ({ callStepModel: async () => ({ text }) });
 
 await t("link: needs site login", async () => assert.equal((await run(req("/jobs/link", { origin: SITE }))).status, 401));
 await t("link: forged login rejected", async () => assert.equal((await run(req("/jobs/link", { origin: SITE, auth: "a.b.c" }))).status, 401));
@@ -57,22 +50,18 @@ await t("link: real login -> extension token (stored hashed)", async () => {
 await t("other origins denied", async () => assert.equal((await run(req("/jobs/step", { origin: "chrome-extension://someotherextensionidxxxxxxxxxxxx", auth: token, body: page() }))).status, 403));
 await t("step: needs extension token", async () => { const r = await run(req("/jobs/step", { body: page() })); assert.equal(r.status, 401); assert.equal(r.data.needsLink, true); });
 await t("step: Firebase token is not an extension token", async () => assert.equal((await run(req("/jobs/step", { auth: await idToken(), body: page() }))).status, 401));
-await t("step: returns the model's action, key never leaked", async () => {
-  modelReply = JSON.stringify({ action: "type", id: 2, text: "9000000000", reason: "Fill phone" });
-  calls.length = 0;
-  const r = await run(req("/jobs/step", { auth: token, body: page({ screenshot: "data:image/jpeg;base64,AAAA" }) }));
+await t("step: returns the model's action", async () => {
+  const r = await run(req("/jobs/step", { auth: token, body: page() }), model(JSON.stringify({ action: "type", id: 2, text: "9000000000", reason: "Fill phone" })));
   assert.equal(r.status, 200); assert.deepEqual({ action: r.data.action, id: r.data.id, text: r.data.text }, { action: "type", id: 2, text: "9000000000" });
-  const g = calls.find((c) => c.url.includes("generativelanguage")); assert.equal(g.init.headers["x-goog-api-key"], "g-key");
-  const sent = JSON.parse(g.init.body); assert.equal(sent.contents[0].parts[1].inlineData.mimeType, "image/jpeg");
-  assert.ok(!JSON.stringify(r.data).includes("g-key")); assert.equal(r.data.left, 2);
+  assert.equal(r.data.left, 2);
 });
 await t("step: final Submit click always needs confirmation", async () => {
-  modelReply = JSON.stringify({ action: "click", id: 3, reason: "Submit", needsConfirm: false });
-  const r = await run(req("/jobs/step", { auth: token, body: page() })); assert.equal(r.data.needsConfirm, true);
+  const r = await run(req("/jobs/step", { auth: token, body: page() }), model(JSON.stringify({ action: "click", id: 3, reason: "Submit", needsConfirm: false })));
+  assert.equal(r.data.needsConfirm, true);
 });
 await t("step: ordinary Next click needs no confirmation", async () => {
-  modelReply = JSON.stringify({ action: "click", id: 4, reason: "Next" });
-  const r = await run(req("/jobs/step", { auth: token, body: page() })); assert.equal(r.data.needsConfirm, undefined);
+  const r = await run(req("/jobs/step", { auth: token, body: page() }), model(JSON.stringify({ action: "click", id: 4, reason: "Next" })));
+  assert.equal(r.data.needsConfirm, undefined);
 });
 await t("step: daily limit", async () => { const r = await run(req("/jobs/step", { auth: token, body: page() })); assert.equal(r.status, 429); assert.match(r.data.error, /all 3 steps/); });
 await t("step: only LinkedIn / Naukri pages", async () => {
@@ -98,10 +87,10 @@ await t("unlink revokes the token", async () => {
   assert.equal((await run(req("/jobs/unlink", { auth: token }))).status, 200);
   assert.equal((await run(req("/jobs/info", { method: "GET", auth: token }))).status, 401);
 });
-await t("AI busy -> 429, not counted", async () => {
+await t("step: AI not connected -> 503, not counted", async () => {
   const tok2 = (await run(req("/jobs/link", { origin: SITE, auth: await idToken("bob") }))).data.token;
-  modelReply = "BUSY";
-  assert.equal((await run(req("/jobs/step", { auth: tok2, body: page() }))).status, 429);
+  const r = await run(req("/jobs/step", { auth: tok2, body: page() }));
+  assert.equal(r.status, 503); assert.equal(r.data.error, "AI isn't connected yet.");
   assert.equal((await run(req("/jobs/info", { method: "GET", auth: tok2 }))).data.left, 3);
 });
 
@@ -109,44 +98,21 @@ await t("AI busy -> 429, not counted", async () => {
 const resume = "Veera K. Python developer, 4 years. Django, FastAPI, AWS. Bengaluru. Phone 9000000000.";
 const job = "Senior Python Engineer at Acme. Must have Django, AWS, 5+ years. Bengaluru.";
 async function linkTok(sub="feat") { return (await run(req("/jobs/link", { origin: SITE, auth: await idToken(sub) }))).data.token; }
-globalThis.useFeat = true;
+const notConnected = (r) => { assert.equal(r.status, 503); assert.equal(r.data.error, "AI isn't connected yet."); };
 
-await t("match: scores a job against the resume", async () => {
-  globalThis.featJson = { score: 72, verdict: "Good match", strengths: ["Django", "AWS"], gaps: ["5+ years"], missingKeywords: ["Kubernetes"], summary: "Solid fit." };
+await t("match / cover / find: AI not connected -> 503, no feature run spent", async () => {
   const tok = await linkTok("m1");
-  const r = await run(req("/jobs/match", { auth: tok, body: { resume, job } }));
-  assert.equal(r.status, 200); assert.equal(r.data.score, 72); assert.equal(r.data.verdict, "Good match");
-  assert.deepEqual(r.data.strengths, ["Django", "AWS"]); assert.equal(r.data.left, 59);
+  notConnected(await run(req("/jobs/match", { auth: tok, body: { resume, job } })));
+  notConnected(await run(req("/jobs/cover", { auth: tok, body: { resume, job, tone: "friendly" } })));
+  notConnected(await run(req("/jobs/find", { auth: tok, body: { resume, site: "naukri" } })));
+  assert.equal((await run(req("/jobs/info", { method: "GET", auth: tok }))).data.features.left, 60);
 });
-await t("match: score clamped, needs resume + job", async () => {
-  globalThis.featJson = { score: 999, summary: "x" };
+await t("match: needs resume + job", async () => {
   const tok = await linkTok("m2");
-  assert.equal((await run(req("/jobs/match", { auth: tok, body: { resume, job } }))).data.score, 100);
   assert.equal((await run(req("/jobs/match", { auth: tok, body: { resume } }))).status, 400);
   assert.equal((await run(req("/jobs/match", { auth: tok, body: { job } }))).status, 400);
 });
-await t("cover: writes a letter from resume + job", async () => {
-  globalThis.featJson = { text: "Dear Hiring Manager, I am a Python developer..." };
-  const r = await run(req("/jobs/cover", { auth: await linkTok("c1"), body: { resume, job, tone: "friendly" } }));
-  assert.equal(r.status, 200); assert.equal(r.data.kind, "cover"); assert.match(r.data.text, /Python developer/);
-});
-await t("cover: answer mode for a question", async () => {
-  globalThis.featJson = { text: "I want this role because..." };
-  const r = await run(req("/jobs/cover", { auth: await linkTok("c2"), body: { resume, job, kind: "answer", question: "Why do you want this job?" } }));
-  assert.equal(r.data.kind, "answer"); assert.match(r.data.text, /because/);
-});
-await t("cover: empty draft -> 502", async () => {
-  globalThis.featJson = { text: "" };
-  assert.equal((await run(req("/jobs/cover", { auth: await linkTok("c3"), body: { resume, job } }))).status, 502);
-});
-await t("find: builds a search plan from the resume (no job needed)", async () => {
-  globalThis.featJson = { titles: ["Python Developer", "Backend Engineer"], keywords: ["Django", "AWS", "FastAPI"], locations: ["Bengaluru"], experienceLevel: "Mid", query: "Python Developer Django", note: "Target mid-level backend roles." };
-  const r = await run(req("/jobs/find", { auth: await linkTok("f1"), body: { resume, site: "naukri" } }));
-  assert.equal(r.status, 200); assert.equal(r.data.site, "naukri"); assert.deepEqual(r.data.titles, ["Python Developer", "Backend Engineer"]);
-  assert.equal(r.data.query, "Python Developer Django");
-});
 await t("features: reject no token and forged tokens", async () => {
-  globalThis.featJson = { score: 1, summary: "x" };
   assert.equal((await run(req("/jobs/match", { body: { resume, job } }))).status, 401);
   assert.equal((await run(req("/jobs/match", { auth: "a.b.c", body: { resume, job } }))).status, 401);
 });
@@ -154,44 +120,20 @@ await t("features: other origin denied", async () => {
   assert.equal((await run(req("/jobs/find", { auth: await linkTok("f2"), body: { resume }, origin: "https://evil.example" }))).status, 403);
 });
 await t("features: own daily limit (separate from steps)", async () => {
-  globalThis.featJson = { titles: ["x"], keywords: ["y"], query: "z" };
-  const tok = await linkTok("lim"); env.FEATURE_DAILY_LIMIT = "2";
-  assert.equal((await run(req("/jobs/find", { auth: tok, body: { resume } }))).status, 200);
-  assert.equal((await run(req("/jobs/find", { auth: tok, body: { resume } }))).status, 200);
+  const tok = await linkTok("lim"); env.FEATURE_DAILY_LIMIT = "0";
   const r = await run(req("/jobs/find", { auth: tok, body: { resume } }));
-  assert.equal(r.status, 429); assert.match(r.data.error, /all 2 AI feature runs/);
+  assert.equal(r.status, 429); assert.match(r.data.error, /all 0 AI feature runs/);
   const info = await run(req("/jobs/info", { method: "GET", auth: tok }));
   assert.equal(info.data.features.left, 0); assert.ok(info.data.left > 0);   // step quota untouched
   env.FEATURE_DAILY_LIMIT = "60";
 });
 await t("features: resume length capped", async () => {
-  globalThis.featJson = { titles: ["x"], query: "z" };
   assert.equal((await run(req("/jobs/find", { auth: await linkTok("big"), body: { resume: "x".repeat(20001) } }))).status, 400);
 });
 
 
-await t("features: without a Gemini key, Workers AI answers", async () => {
-  const key = env.GEMINI_API_KEY; delete env.GEMINI_API_KEY;
-  let input;
-  env.AI = { run: async (model, i) => { input = i; return { response: "```json\n" + JSON.stringify({ score: 80, verdict: "Good match", summary: "Via Workers AI." }) + "\n```" }; } };
-  const r = await run(req("/jobs/match", { auth: await linkTok("wai"), body: { resume, job } }));
-  assert.equal(r.status, 200); assert.equal(r.data.score, 80);
-  assert.match(input.messages[0].content, /ONLY the JSON/);
-  delete env.AI; env.GEMINI_API_KEY = key;
-});
-await t("features: Workers AI fails -> 502", async () => {
-  const key = env.GEMINI_API_KEY; delete env.GEMINI_API_KEY;
-  env.AI = { run: async () => { throw new Error("upstream error"); } };
-  const r = await run(req("/jobs/match", { auth: await linkTok("waf"), body: { resume, job } }));
-  assert.equal(r.status, 502);
-  delete env.AI; env.GEMINI_API_KEY = key;
-});
-
-
 await t("features: also work with a Code Init website login (Firebase token)", async () => {
-  globalThis.featJson = { score: 65, verdict: "Good match", summary: "Web login works." };
-  const r = await run(req("/jobs/match", { origin: SITE, auth: await idToken("webuser"), body: { resume, job } }));
-  assert.equal(r.status, 200); assert.equal(r.data.score, 65);
+  notConnected(await run(req("/jobs/match", { origin: SITE, auth: await idToken("webuser"), body: { resume, job } })));
 });
 
 console.log(`\n${passed} passed`);
