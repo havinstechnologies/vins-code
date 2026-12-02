@@ -2,25 +2,17 @@
 *-debug.log
 node_modules
 
-# Local source of truth for the obfuscation build (keep private, do NOT publish)
-src/
+# Build output (node build.mjs runs on every deploy) and local wrangler state
+dist/
+.wrangler/
 
-# The Gen AI Worker source is public code (no secrets): keep it in git
-!workers/genai/src/
-
-# The Job Finder Worker source is public code (no secrets): keep it in git
-!workers/jobfinder/src/
-
-# Free LLM APIs Worker source (no secrets)
-!workers/freellm/src/
-
-# AI Resume (Magic Resume): keep its source in git, but not its install/build folders
-!ai-resume/source/src/
-ai-resume/source/dist/
-ai-resume/source/.tanstack/
-ai-resume/source/.wrangler/
+# AI Resume (Magic Resume): its source is in git, its install/build folders are not
+apps/ai-resume/node_modules/
+apps/ai-resume/dist/
+apps/ai-resume/.tanstack/
+apps/ai-resume/.wrangler/
 
 # JupyterLite source maps (44MB, only used when browser devtools are open).
-# The vendored build under jupyterlite/ is committed without them.
-jupyterlite/**/*.map
+# The vendored build under site/jupyterlite/ is committed without them.
+site/jupyterlite/**/*.map
 __pycache__/

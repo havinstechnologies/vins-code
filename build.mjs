@@ -1,41 +1,42 @@
-// build.mjs
-// Obfuscates every .js under ./src and writes the result to the matching
-// path at the repo root (the Firebase hosting "public" dir is ".").
+// build.mjs: site/ -> dist/ (what Cloudflare serves as static files).
+//   - every .ts file is compiled to .js with esbuild (types stripped, imports kept as written)
+//     and then obfuscated: string-array RC4 encryption, hex identifiers, control-flow flattening
+//   - everything else (CSS, images, fonts, vendored JupyterLite / AI Resume builds) is copied as is
+// Pages are not built here: worker/site.ts renders them from worker/pages/*.tsx.
 //
-// ES-module structure is preserved:
-//   - renameGlobals: false      -> exported identifiers are NOT renamed
-//   - import/export specifiers  -> left intact by javascript-obfuscator
-//   - relative import paths     -> untouched (they are not string-array'd)
-//
-// "Encryption": every string literal is moved into a string array that is
-// RC4-encrypted (stringArrayEncoding: ['rc4']). This is the strongest form of
-// string protection available for code that must run unencrypted in a browser.
+// usage: node build.mjs          full build (runs on every Cloudflare deploy, via wrangler.json "build")
+//        node build.mjs --fast   skip obfuscation (local development)
 
-import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative, dirname } from "node:path";
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { transform } from "esbuild";
 import JavaScriptObfuscator from "javascript-obfuscator";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const SRC_DIR = join(__dirname, "src");
-const OUT_DIR = __dirname; // served from repo root
+const ROOT = dirname(fileURLToPath(import.meta.url));
+const SRC = join(ROOT, "site");
+const OUT = join(ROOT, "dist");
+const FAST = process.argv.includes("--fast");
 
-// Classic / worker scripts and heavy Pyodide workers: use gentler control-flow so the
-// runtime stays fast and robust. Service workers and Web Workers are included here.
+// Service worker and Web Workers (Pyodide): gentler control-flow so they stay fast.
 const GENTLE = new Set([
   "firebase-messaging-sw.js",
   "dashboard/python/py-worker.js",
   "dashboard/visualizer/viz-worker.js",
 ]);
 
-/** Base options shared by all files. */
-function optionsFor(relPath) {
-  const isServiceWorker = GENTLE.has(relPath.replace(/\\/g, "/"));
+// Large generated data: string-encrypt only, no control-flow flattening.
+const DATA = (rel) => rel === "dashboard/tasks/static/tasks-data.js" || rel.startsWith("dashboard/tasks/static/subtopics/");
+
+function optionsFor(rel) {
+  const gentle = GENTLE.has(rel);
+  const data = DATA(rel);
   return {
-    // --- module safety ---
+    // module safety: keep top-level export/import bindings and Firebase/API object shapes
     target: "browser",
-    renameGlobals: false, // keep top-level export/import bindings intact
-    // --- string "encryption" ---
+    renameGlobals: false,
+    renameProperties: false,
+    // string "encryption"
     stringArray: true,
     stringArrayEncoding: ["rc4"],
     stringArrayThreshold: 1,
@@ -45,54 +46,55 @@ function optionsFor(relPath) {
     stringArrayWrappersCount: 2,
     stringArrayWrappersChainedCalls: true,
     stringArrayWrappersType: "function",
-    splitStrings: true,
+    splitStrings: !data,
     splitStringsChunkLength: 8,
-    // --- identifier + logic obfuscation ---
+    // identifier + logic obfuscation
     identifierNamesGenerator: "hexadecimal",
-    renameProperties: false, // Firebase/API object shapes must stay stable
-    controlFlowFlattening: true,
-    controlFlowFlatteningThreshold: isServiceWorker ? 0.5 : 0.75,
-    deadCodeInjection: false, // keep bundle size/perf reasonable
-    numbersToExpressions: true,
+    controlFlowFlattening: !data,
+    controlFlowFlatteningThreshold: gentle ? 0.5 : 0.75,
+    deadCodeInjection: false,
+    numbersToExpressions: !data,
     simplify: true,
-    transformObjectKeys: true,
+    transformObjectKeys: !data,
     unicodeEscapeSequence: false,
-    // --- cosmetic ---
     compact: true,
-    selfDefending: false, // avoids brittle runtime that can break on reformat
+    selfDefending: false,
     disableConsoleOutput: false,
   };
 }
 
-function collectJsFiles(dir) {
-  const out = [];
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    const st = statSync(full);
-    if (st.isDirectory()) out.push(...collectJsFiles(full));
-    else if (entry.endsWith(".js")) out.push(full);
+function* files(dir) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) yield* files(full);
+    else yield full;
   }
-  return out;
 }
 
-const files = collectJsFiles(SRC_DIR);
-if (files.length === 0) {
-  console.error("No .js files found under src/. Did you create the src/ mirror?");
-  process.exit(1);
+rmSync(OUT, { recursive: true, force: true });
+let compiled = 0;
+let copied = 0;
+const started = Date.now();
+
+for (const file of files(SRC)) {
+  const rel = relative(SRC, file).replace(/\\/g, "/");
+  if (rel.endsWith(".d.ts")) continue;
+  mkdirSync(join(OUT, dirname(rel)), { recursive: true });
+  if (!rel.endsWith(".ts")) {
+    cpSync(file, join(OUT, rel));
+    copied++;
+    continue;
+  }
+  const outRel = rel.slice(0, -3) + ".js";
+  const { code } = await transform(readFileSync(file, "utf8"), {
+    loader: "ts",
+    target: "es2022",
+    sourcefile: rel,
+    tsconfigRaw: { compilerOptions: { verbatimModuleSyntax: true } },
+  });
+  const js = FAST ? code : JavaScriptObfuscator.obfuscate(code, optionsFor(outRel)).getObfuscatedCode();
+  writeFileSync(join(OUT, outRel), js);
+  compiled++;
 }
 
-let total = 0;
-for (const srcFile of files) {
-  const rel = relative(SRC_DIR, srcFile); // e.g. dashboard/dashboard.js
-  const outFile = join(OUT_DIR, rel);
-  const source = readFileSync(srcFile, "utf8");
-
-  const result = JavaScriptObfuscator.obfuscate(source, optionsFor(rel));
-  writeFileSync(outFile, result.getObfuscatedCode(), "utf8");
-
-  const inKb = (Buffer.byteLength(source) / 1024).toFixed(1);
-  const outKb = (Buffer.byteLength(result.getObfuscatedCode()) / 1024).toFixed(1);
-  console.log(`obfuscated  ${rel}  (${inKb}KB -> ${outKb}KB)`);
-  total++;
-}
-console.log(`\nDone. ${total} file(s) obfuscated from src/ into served paths.`);
+console.log(`dist/: ${compiled} TypeScript file(s) compiled${FAST ? "" : " + obfuscated"}, ${copied} file(s) copied in ${((Date.now() - started) / 1000).toFixed(1)}s`);

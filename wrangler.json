@@ -2,11 +2,13 @@
   "name": "codeinit",
   "main": "worker/site.ts",
   "compatibility_date": "2026-09-01",
+  "build": { "command": "npm run build" },
+  "vars": { "MAINTENANCE": "on" },
   "assets": {
-    "directory": ".",
+    "directory": "dist",
     "binding": "ASSETS",
     "run_worker_first": true,
-    "not_found_handling": "404-page",
-    "html_handling": "auto-trailing-slash"
+    "not_found_handling": "none",
+    "html_handling": "none"
   }
 }

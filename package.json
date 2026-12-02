@@ -3,14 +3,18 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Obfuscation build pipeline for the codeinti client-side JS.",
+  "description": "CodeInit: TypeScript site (site/ + worker/), built to dist/ and served by a Cloudflare Worker.",
   "scripts": {
-    "obfuscate": "node build.mjs",
+    "build": "node build.mjs",
+    "build:fast": "node build.mjs --fast",
+    "dev": "node build.mjs --fast && wrangler dev --var MAINTENANCE:off",
+    "typecheck": "tsc",
     "test": "node tests/jupyter-helper.test.mjs && node tests/jupyter-direct.test.mjs && node tests/voice-assistant.test.mjs && node tests/cli.test.mjs && node tests/static-tasks.test.mjs",
-    "theme:light": "node scripts/light-theme.mjs",
     "notes:github": "node scripts/github-notes.mjs"
   },
   "devDependencies": {
-    "javascript-obfuscator": "4.1.1"
+    "esbuild": "0.28.2",
+    "javascript-obfuscator": "4.1.1",
+    "typescript": "7.0.2"
   }
 }
