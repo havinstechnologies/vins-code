@@ -17,19 +17,23 @@ async function idToken(sub = "alice") {
 
 const GOOD = { title: "Sum the even numbers", brief: "Print `Total: 6`.", starter: "nums = [1, 2, 3, 4]\n# TODO: add the even numbers\n", solution: "nums = [1, 2, 3, 4]\nprint(f\"Total: {sum(n for n in nums if n % 2 == 0)}\")", hints: ["a", "b", "c", "d"] };
 let replies = [];
-const proxyCalls = [];
-const fetcher = async (url, init = {}) => {
+// Workers AI (binding AI) answers with the next reply in `replies`, wrapped in a code fence like real models do.
+const aiCalls = [];
+let aiFails = false;
+const AI = { run: async (model, input) => {
+  assert.match(model, /^@cf\//);
+  aiCalls.push(input);
+  if (aiFails) throw new Error("upstream error");
+  const next = replies.length > 1 ? replies.shift() : replies[0];
+  return { response: "```json\n" + JSON.stringify(next) + "\n```" };
+} };
+const fetcher = async (url) => {
   url = String(url);
   if (url.includes("googleapis.com/service_accounts")) return new Response(JSON.stringify({ keys: [jwk] }));
-  if (url.startsWith("https://proxy.example/v1/chat/completions")) {
-    proxyCalls.push(JSON.parse(init.body));
-    const next = replies.length > 1 ? replies.shift() : replies[0];
-    return new Response(JSON.stringify({ choices: [{ message: { content: "```json\n" + JSON.stringify(next) + "\n```" } }] }));
-  }
   throw new Error("unexpected " + url);
 };
 const kv = new Map();
-const env = { WEB2API_URL: "https://proxy.example", WEB2API_KEY: "k", TASKS_DAILY_LIMIT: "2", QUOTA: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } } };
+const env = { AI, TASKS_DAILY_LIMIT: "2", QUOTA: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } } };
 const post = async (body, { auth = true, origin = SITE } = {}) => {
   const headers = { "Content-Type": "application/json", Origin: origin };
   if (auth) headers.Authorization = `Bearer ${await idToken()}`;
@@ -51,14 +55,10 @@ assert.equal(r.body.task.title, GOOD.title);
 assert.equal(r.body.task.hints.length, 3);
 assert.equal(r.body.task.kind, "write");
 assert.equal(r.body.left, 1);
-const sent = proxyCalls.at(-1).messages.at(-1).content;
+const sent = aiCalls.at(-1).messages.at(-1).content;
 assert.ok(sent.includes("for loops") && sent.includes("Old task") && sent.includes("Medium"));
 
-// Two requests at once on the proxy, each with a different model
-const models = proxyCalls.slice(-2).map((c) => c.model);
-assert.equal(new Set(models).size, 2, `expected 2 different models, got ${models}`);
-
-// A rule-breaking reply (input()) from one model is skipped; a good reply from another model wins
+// A rule-breaking reply (input()) is asked again; the good second reply wins
 replies = [{ ...GOOD, solution: "n = int(input())\nprint(n)" }, GOOD];
 r = await post({ topic: "Loops" });
 assert.equal(r.status, 200);
@@ -69,59 +69,14 @@ replies = [GOOD];
 r = await post({ topic: "Loops" });
 assert.equal(r.status, 429);
 
-// With two proxy Workers bound, both get two requests at once: the two main models, in a different order
-{
-  const seen = [];
-  const binding = (name) => ({ fetch: async (req) => { const b = await req.json(); seen.push(`${name}:${b.model}`); await new Promise((r) => setTimeout(r, 20)); return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(GOOD) } }] })); } });
-  const env2 = { ...env, WEB2API_URL: undefined, WEB2API: binding("a"), WEB2API2: binding("b"), TASKS_DAILY_LIMIT: "5" };
-  kv.clear();
-  const res = await handle(new Request("https://w.example/tasks/generate", { method: "POST", headers: { "Content-Type": "application/json", Origin: SITE, Authorization: `Bearer ${await idToken()}` }, body: JSON.stringify({ topic: "Loops" }) }), env2, fetcher);
-  assert.equal(res.status, 200);
-  assert.equal(seen.length, 4);
-  assert.deepEqual(seen.sort(), ["a:gemini-3.5-flash", "a:gemini-3.6-flash", "b:gemini-3.5-flash", "b:gemini-3.6-flash"]);
-}
-
-// A backend that keeps failing is retried with the next model, while the other backend is still asked
-{
-  const seen = [];
-  let failsLeft = 5;
-  const binding = (name, broken) => ({ fetch: async (req) => {
-    const b = await req.json(); seen.push(`${name}:${b.model}`);
-    if (broken || failsLeft-- > 0) return new Response(JSON.stringify({ error: { message: "upstream error: HTTP 405" } }), { status: 502 });
-    return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(GOOD) } }] }));
-  } });
-  const env2 = { ...env, WEB2API_URL: undefined, WEB2API: binding("a", false), WEB2API2: binding("b", true), TASKS_DAILY_LIMIT: "5" };
-  kv.clear();
-  const res = await handle(new Request("https://w.example/tasks/generate", { method: "POST", headers: { "Content-Type": "application/json", Origin: SITE, Authorization: `Bearer ${await idToken()}` }, body: JSON.stringify({ topic: "Loops" }) }), env2, fetcher);
-  assert.equal(res.status, 200);
-  assert.ok(seen.length > 4 && seen.length <= 12, `retried: ${seen.length}`);
-}
-
-// Every request fails -> it stops after 12 tries with a clear error
-{
-  let calls = 0;
-  const binding = { fetch: async () => { calls++; return new Response("{}", { status: 502 }); } };
-  const env2 = { ...env, WEB2API_URL: undefined, WEB2API: binding, WEB2API2: binding, TASKS_DAILY_LIMIT: "5" };
-  kv.clear();
-  const res = await handle(new Request("https://w.example/tasks/generate", { method: "POST", headers: { "Content-Type": "application/json", Origin: SITE, Authorization: `Bearer ${await idToken()}` }, body: JSON.stringify({ topic: "Loops" }) }), env2, fetcher);
-  assert.equal(res.status, 502);
-  assert.match((await res.json()).error, /could not answer/);
-  assert.equal(calls, 12);
-  assert.equal([...kv.keys()].length, 0);
-}
-
-// Every proxy request fails (Gemini web blocking Cloudflare) -> Workers AI answers instead
-{
-  const binding = { fetch: async () => new Response(JSON.stringify({ error: { message: "upstream error: HTTP 405" } }), { status: 502 }) };
-  let aiCalls = 0;
-  const AI = { run: async (model, input) => { aiCalls++; assert.match(model, /^@cf\//); assert.equal(input.messages.length, 2); return { response: JSON.stringify(GOOD) }; } };
-  const env2 = { ...env, WEB2API_URL: undefined, WEB2API: binding, WEB2API2: binding, AI, TASKS_DAILY_LIMIT: "5" };
-  kv.clear();
-  const res = await handle(new Request("https://w.example/tasks/generate", { method: "POST", headers: { "Content-Type": "application/json", Origin: SITE, Authorization: `Bearer ${await idToken()}` }, body: JSON.stringify({ topic: "Loops" }) }), env2, fetcher);
-  assert.equal(res.status, 200);
-  assert.equal((await res.json()).task.solution, GOOD.solution);
-  assert.equal(aiCalls, 1);
-}
+// The AI fails -> a clear error, and no quota is spent
+aiFails = true;
+kv.clear();
+r = await post({ topic: "Loops" });
+assert.equal(r.status, 502);
+assert.match(r.body.error, /could not answer/);
+assert.equal([...kv.keys()].length, 0);
+aiFails = false;
 
 // All replies break the rules -> a clear error, and no quota is spent
 replies = [{ ...GOOD, solution: "import random\nprint(random.random())" }];

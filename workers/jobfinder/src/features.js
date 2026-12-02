@@ -1,10 +1,10 @@
 // Code Init — Job Finder AI features (part of the jobfinder-codeinti Worker).
 //   /jobs/match -> score how well a job fits the resume    /jobs/cover -> cover letter / answer
 //   /jobs/find  -> a search plan (keywords + filters) built from the resume
-// All run on the GEMINI_API_KEY secret, for a signed-in extension user, counted against a daily limit.
+// All run on the GEMINI_API_KEY secret (or Workers AI without one), for a signed-in extension user, counted against a daily limit.
 import { userFromExtToken, today, clip } from "./jobs.js";
 import { verifyFirebaseToken } from "./index.js";
-import { web2apiChat, extractJson } from "./web2api.js";
+import { workersAiChat, hasWorkersAi, extractJson } from "./ai.js";
 
 const FEAT_MODEL = "gemini-3.5-flash";
 const MAX_RESUME = 20000;
@@ -18,11 +18,9 @@ async function featureQuota(env, uid) {
   return { key, used, limit, left: Math.max(0, limit - used) };
 }
 
-// Call Gemini for JSON output. If the WEB2API service binding (or WEB2API_URL) + WEB2API_KEY are set,
-// go through the gemini-web2api proxy (OpenAI-compatible); otherwise use the official Gemini API key.
+// Ask the AI for JSON output: the official Gemini API when GEMINI_API_KEY is set, Cloudflare Workers AI otherwise.
 export async function askJson(env, fetcher, system, userText, { temperature = 0.3, maxTokens = 2048 } = {}) {
-  if ((env.WEB2API || env.WEB2API2 || env.WEB2API_URL) && env.WEB2API_KEY) return askViaWeb2Api(env, fetcher, system, userText, { temperature, maxTokens });
-  if (!env.GEMINI_API_KEY) return { error: "AI is not set up yet.", status: 503 };
+  if (!env.GEMINI_API_KEY) return hasWorkersAi(env) ? askViaWorkersAi(env, system, userText, { temperature, maxTokens }) : { error: "AI is not set up yet.", status: 503 };
   const body = {
     systemInstruction: { parts: [{ text: system }] },
     contents: [{ role: "user", parts: [{ text: userText }] }],
@@ -38,12 +36,12 @@ export async function askJson(env, fetcher, system, userText, { temperature = 0.
   return parseJsonReply(text);
 }
 
-async function askViaWeb2Api(env, fetcher, system, userText, { temperature, maxTokens }) {
+async function askViaWorkersAi(env, system, userText, { temperature, maxTokens }) {
   const messages = [
     { role: "system", content: `${system}\n\nReply with ONLY the JSON object, no markdown fences, no extra text.` },
     { role: "user", content: userText },
   ];
-  const r = await web2apiChat(env, fetcher, messages, { temperature, maxTokens });
+  const r = await workersAiChat(env, messages, { temperature, maxTokens });
   if (r.error) return { error: r.error, status: r.status };
   const data = extractJson(r.content);
   return data ? { data } : { error: "The AI reply couldn't be read. Try again.", status: 502 };

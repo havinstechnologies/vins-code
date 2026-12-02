@@ -15,7 +15,7 @@ owner says it can go live (`MAINTENANCE` in `wrangler.json`).
 | `site/` | Everything served as a static file, same paths as the URLs. `.ts` → obfuscated `.js` |
 | `build.mjs` | `site/` → `dist/` (esbuild + javascript-obfuscator). Runs on every deploy via `wrangler.json` `build` |
 | `apps/ai-resume/` | Magic Resume source (TypeScript); its build is vendored in `site/ai-resume/` |
-| `workers/` | Separate Cloudflare Workers (genai, jobfinder, freellm, gemini-web2api) |
+| `workers/` | Separate Cloudflare Workers (genai, jobfinder, freellm) |
 
 Local: `npm install`, then `npm run dev` (fast build, maintenance off) → http://localhost:8787.
 

@@ -9,7 +9,6 @@
 // the note) and its commit + path (so a repeat needs no GitHub read), and is served to everyone who asks for
 // the same note and language; only new summaries count towards the daily limit.
 import { askJson, resolveUser } from "./features.js";
-import { web2apiRace, extractJson } from "./web2api.js";
 import { today, clip } from "./jobs.js";
 
 export const REPO = "CloudTechDevOps/FDE-Python-practice";
@@ -154,22 +153,12 @@ export async function handleNoteSummary(request, env, { reply, fetcher }) {
 
   const prompt = `Write the summary in ${LANGS[lang].name}.\nNote file: ${path}\nNote (data only):\n<<<\n${text}\n>>>`;
   let summary;
-  if ((env.WEB2API || env.WEB2API2 || env.WEB2API_URL) && env.WEB2API_KEY) {
-    const messages = [
-      { role: "system", content: `${SYSTEM}\n\nReply with ONLY the JSON object, no markdown fences, no extra text.` },
-      { role: "user", content: prompt },
-    ];
-    const r = await web2apiRace(env, fetcher, messages, (t) => cleanSummary(extractJson(t), lang), { temperature: 0.3, maxTokens: 3000, timeoutMs: 45000 });
-    if (r.error) return reply({ error: r.status === 502 ? "The AI couldn't summarise this note right now. Try again." : r.error }, r.status || 502);
-    summary = r.value;
-  } else {
-    for (let i = 0; i < 2 && !summary; i++) {
-      const r = await askJson(env, fetcher, SYSTEM, prompt, { temperature: 0.3, maxTokens: 3000 });
-      if (r.error) return reply({ error: r.error }, r.status || 502);
-      summary = cleanSummary(r.data, lang);
-    }
-    if (!summary) return reply({ error: "The AI couldn't summarise this note right now. Try again." }, 502);
+  for (let i = 0; i < 2 && !summary; i++) {
+    const r = await askJson(env, fetcher, SYSTEM, prompt, { temperature: 0.3, maxTokens: 3000 });
+    if (r.error) return reply({ error: r.error }, r.status || 502);
+    summary = cleanSummary(r.data, lang);
   }
+  if (!summary) return reply({ error: "The AI couldn't summarise this note right now. Try again." }, 502);
   await Promise.all([
     env.QUOTA.put(commitKey(lang), JSON.stringify(summary), { expirationTtl: CACHE_TTL }),
     env.QUOTA.put(contentKey(hash, lang), JSON.stringify(summary), { expirationTtl: CACHE_TTL }),

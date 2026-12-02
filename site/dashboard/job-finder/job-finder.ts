@@ -1,6 +1,6 @@
 // Job Finder page — AI job tools with no extension needed. Signed-in Code Init users only.
 // Resume comes from the account; the job is pasted. Calls the jobfinder-codeinti Worker with the
-// Firebase login token; the Worker runs the AI (via the gemini-web2api proxy).
+// Firebase login token; the Worker runs the AI.
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";

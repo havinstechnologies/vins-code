@@ -21,7 +21,7 @@ const MAX_ELEMENTS = 250;
 const MAX_HISTORY = 20;
 const TOKEN_DAYS = 30;
 const today = () => new Date().toISOString().slice(0, 10);
-import { web2apiChat, extractJson } from "./web2api.js";
+import { workersAiChat, hasWorkersAi, extractJson } from "./ai.js";
 export const clip = (s, n) => String(s ?? "").slice(0, n);
 export { today };
 
@@ -127,8 +127,8 @@ export function sanitizeAction(raw, b) {
 }
 
 export async function callStepModel(env, b, fetcher) {
-  // No official Gemini key but web2api is configured -> use the proxy (text-only, element list).
-  if (!env.GEMINI_API_KEY && (env.WEB2API || env.WEB2API2 || env.WEB2API_URL) && env.WEB2API_KEY) return callStepViaWeb2Api(env, b, fetcher);
+  // No official Gemini key -> Workers AI (text only: the element list drives it).
+  if (!env.GEMINI_API_KEY) return callStepViaWorkersAi(env, b);
   const parts = [{ text: buildPrompt(b) }];
   if (b.screenshot) {
     const [head, data] = b.screenshot.split(",");
@@ -146,13 +146,13 @@ export async function callStepModel(env, b, fetcher) {
   return { text };
 }
 
-// Step via gemini-web2api (two backends, parallel, short timeout). No screenshot — the element list drives it.
-async function callStepViaWeb2Api(env, b, fetcher) {
+// Step via Workers AI. No screenshot — the element list drives it.
+async function callStepViaWorkersAi(env, b) {
   const messages = [
     { role: "system", content: `${SYSTEM}\n\nReply with ONLY the JSON object for the next action, no markdown fences.` },
     { role: "user", content: buildPrompt(b, { maxElements: 70, maxProfile: 6000 }) },
   ];
-  const r = await web2apiChat(env, fetcher, messages, { temperature: 0.2, maxTokens: 1024 });
+  const r = await workersAiChat(env, messages, { temperature: 0.2, maxTokens: 1024 });
   if (r.error) return { error: r.error, status: r.status };
   const action = extractJson(r.content);
   return action ? { text: JSON.stringify(action) } : { error: "The AI could not answer right now. Try again.", status: 502 };
@@ -184,7 +184,7 @@ export async function handleJobsAgent(request, env, url, { firebaseUser, reply, 
   try { b = await request.json(); } catch { return reply({ error: "Invalid JSON." }, 400); }
   const problem = validateStep(b);
   if (problem) return reply({ error: problem }, 400);
-  if (!env.GEMINI_API_KEY && !((env.WEB2API || env.WEB2API2 || env.WEB2API_URL) && env.WEB2API_KEY)) return reply({ error: "AI is not set up yet." }, 503);
+  if (!env.GEMINI_API_KEY && !hasWorkersAi(env)) return reply({ error: "AI is not set up yet." }, 503);
   const q = await jobsQuota(env, ext.uid);
   if (q.left <= 0) return reply({ error: `You have used all ${q.limit} steps for today. Try again tomorrow.`, left: 0 }, 429);
   const out = await (opts.callStepModel || callStepModel)(env, b, fetcher);

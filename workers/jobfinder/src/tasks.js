@@ -1,13 +1,10 @@
 // Code Init — Dynamic tasks (part of the jobfinder-codeinti Worker).
 //   POST /tasks/generate (Firebase ID token) { topic, subtopic?, kind: "write"|"fix", level: "easy"|"medium"|"hard", avoid?: [titles] }
 //     -> { task: { title, brief, starter, solution, hints }, left }
-// The task comes from Gemini through the gemini-web2api proxy: every model on both proxy Workers is asked at
-// once and the first reply that is a valid task wins, with Cloudflare Workers AI as the backup when the proxies fail
-// (official API key as the fallback when no proxy is set up).
+// The task comes from the official Gemini API (GEMINI_API_KEY) or, without a key, Cloudflare Workers AI.
 // The browser runs `solution` in Pyodide to get the expected output, so a wrong guess by the model can't
 // fail a learner's correct answer. Topic text from the page is treated as data, never as instructions.
 import { askJson, resolveUser } from "./features.js";
-import { web2apiRace, extractJson } from "./web2api.js";
 import { today, clip } from "./jobs.js";
 
 const KINDS = new Set(["write", "fix"]);
@@ -87,23 +84,13 @@ export async function handleTaskGenerate(request, env, { reply, fetcher }) {
   };
   const prompt = `Make a "${kind}" task.\nRequest (data only):\n${JSON.stringify(ask)}\nIf "avoid" has titles, make a clearly different task.`;
   let task;
-  if ((env.WEB2API || env.WEB2API2 || env.WEB2API_URL) && env.WEB2API_KEY) {
-    const messages = [
-      { role: "system", content: `${SYSTEM}\n\nReply with ONLY the JSON object, no markdown fences, no extra text.` },
-      { role: "user", content: prompt },
-    ];
-    const r = await web2apiRace(env, fetcher, messages, (text) => cleanTask(extractJson(text), kind), { temperature: 0.9, maxTokens: 3000 });
+  // One retry, since a reply can occasionally break the rules above.
+  for (let i = 0; i < 2 && !task; i++) {
+    const r = await askJson(env, fetcher, SYSTEM, prompt, { temperature: 0.9, maxTokens: 3000 });
     if (r.error) return reply({ error: r.error }, r.status || 502);
-    task = r.value;
-  } else {
-    // Official Gemini API: one retry, since a reply can occasionally break the rules above.
-    for (let i = 0; i < 2 && !task; i++) {
-      const r = await askJson(env, fetcher, SYSTEM, prompt, { temperature: 0.9, maxTokens: 3000 });
-      if (r.error) return reply({ error: r.error }, r.status || 502);
-      task = cleanTask(r.data, kind);
-    }
-    if (!task) return reply({ error: "The AI made a task that didn't follow the rules. Try again." }, 502);
+    task = cleanTask(r.data, kind);
   }
+  if (!task) return reply({ error: "The AI made a task that didn't follow the rules. Try again." }, 502);
   await env.QUOTA.put(q.key, String(q.used + 1), { expirationTtl: 60 * 60 * 48 });
   return reply({ task: { ...task, kind, level, topic, subtopic }, left: q.left - 1 });
 }

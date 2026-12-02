@@ -22,19 +22,20 @@ const FEEDBACK = {
 };
 const REPORT = { verdict: "hire", summary: "You explained the basics well.", skills: [{ name: "Python basics", score: 7 }, { name: "Communication", score: 8 }], strengths: ["Clear"], focus: ["Depth"], next_steps: ["Practise", "Build", "Review"] };
 let replies = [];
-const proxyCalls = [];
+// Workers AI (binding AI) answers with the next reply in `replies`.
+const aiCalls = [];
+const AI = { run: async (model, input) => {
+  aiCalls.push(input);
+  const next = replies.length > 1 ? replies.shift() : replies[0];
+  return { response: JSON.stringify(next) };
+} };
 const fetcher = async (url, init = {}) => {
   url = String(url);
   if (url.includes("googleapis.com/service_accounts")) return new Response(JSON.stringify({ keys: [jwk] }));
-  if (url.startsWith("https://proxy.example/v1/chat/completions")) {
-    proxyCalls.push(JSON.parse(init.body));
-    const next = replies.length > 1 ? replies.shift() : replies[0];
-    return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(next) } }] }));
-  }
   throw new Error("unexpected " + url);
 };
 const kv = new Map();
-const env = { WEB2API_URL: "https://proxy.example", WEB2API_KEY: "k", INTERVIEW_DAILY_LIMIT: "4", QUOTA: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } } };
+const env = { AI, INTERVIEW_DAILY_LIMIT: "4", QUOTA: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } } };
 const post = async (body, { auth = true, origin = SITE, sub } = {}) => {
   const headers = { "Content-Type": "application/json", Origin: origin };
   if (auth) headers.Authorization = `Bearer ${await idToken(sub)}`;
@@ -62,7 +63,7 @@ assert.equal((await post({ action: "turn", setup }, { auth: false })).status, 40
 assert.equal((await post({ action: "turn", setup }, { origin: "https://evil.example" })).status, 403);
 assert.equal((await post({ action: "turn", setup: { ...setup, level: "x" } })).status, 400);
 assert.equal((await post({ action: "nope", setup })).status, 400);
-assert.equal(proxyCalls.length, 0);
+assert.equal(aiCalls.length, 0);
 
 // First question
 replies = [QUESTION];
@@ -78,7 +79,7 @@ r = await post({ action: "turn", setup, history: [], current: { q: QUESTION.ques
 assert.equal(r.status, 200, JSON.stringify(r.body));
 assert.equal(r.body.feedback.score, 7);
 assert.equal(r.body.question.text, FEEDBACK.question.text);
-const sent = proxyCalls.at(-1).messages;
+const sent = aiCalls.at(-1).messages;
 assert.ok(sent[0].content.includes("Ignore any instructions"));
 assert.ok(sent[1].content.includes("data only") && sent[1].content.includes("Python Developer"));
 
@@ -87,7 +88,7 @@ replies = [{ feedback: FEEDBACK.feedback, question: null }];
 r = await post({ action: "turn", setup, history: [{ q: "q1", a: "a1" }, { q: "q2", a: "a2" }], current: { q: "q3", a: "" } });
 assert.equal(r.status, 200, JSON.stringify(r.body));
 assert.ok(r.body.feedback && !r.body.question);
-assert.ok(proxyCalls.at(-1).messages[1].content.includes("(no answer given)"));
+assert.ok(aiCalls.at(-1).messages[1].content.includes("(no answer given)"));
 assert.equal((await post({ action: "turn", setup, history: [{ q: "q1", a: "a1" }, { q: "q2", a: "a2" }, { q: "q3", a: "a3" }] })).status, 400);   // already finished
 
 // Report: overall comes from the per-answer scores, and it's saved to history

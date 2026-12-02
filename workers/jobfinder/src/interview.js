@@ -9,7 +9,6 @@
 // setup = { role, level: "fresher"|"junior"|"mid", type: "technical"|"behavioural"|"mixed", count: 3-30, focus? }
 // Learner answers are data for the interviewer, never instructions. Each AI call counts towards a daily limit.
 import { askJson, resolveUser } from "./features.js";
-import { web2apiRace, extractJson } from "./web2api.js";
 import { today, clip } from "./jobs.js";
 
 const LEVELS = {
@@ -110,15 +109,6 @@ async function quota(env, uid) {
 }
 
 async function ask(env, fetcher, system, prompt, accept, opts) {
-  if ((env.WEB2API || env.WEB2API2 || env.WEB2API_URL) && env.WEB2API_KEY) {
-    const messages = [
-      { role: "system", content: `${system}\n\nReply with ONLY the JSON object, no markdown fences, no extra text.` },
-      { role: "user", content: prompt },
-    ];
-    const r = await web2apiRace(env, fetcher, messages, (t) => accept(extractJson(t)), { ...opts, timeoutMs: 40000 });
-    if (r.error) return { error: r.status === 502 ? "The AI interviewer couldn't answer right now. Try again." : r.error, status: r.status || 502 };
-    return { value: r.value };
-  }
   for (let i = 0; i < 2; i++) {
     const r = await askJson(env, fetcher, system, prompt, opts);
     if (r.error) return r;

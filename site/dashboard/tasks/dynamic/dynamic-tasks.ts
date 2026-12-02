@@ -1,5 +1,5 @@
 // Dynamic tasks page: AI-made Python tasks on demand.
-// The jobfinder-codeinti Worker (/tasks/generate) asks Gemini, through the gemini-web2api proxy, for a task:
+// The jobfinder-codeinti Worker (/tasks/generate) asks the AI for a task:
 // a brief, starter code, a reference solution and hints. The solution runs here in Pyodide first and its
 // real output becomes the expected output, so the check never depends on the model doing arithmetic right.
 // The current task, its code, the generator choices and solved tasks are saved on the learner's account
