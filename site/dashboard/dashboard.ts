@@ -41,7 +41,6 @@ const NAV_ITEMS = [
   { page: "courses", path: "courses/", label: "Courses", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><path d=\"M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z\"/><path d=\"M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z\"/></svg>" },
   { page: "practice", path: "practice/", label: "Practice", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><polyline points=\"16 18 22 12 16 6\"/><polyline points=\"8 6 2 12 8 18\"/></svg>" },
   { page: "notes", path: "notes/", label: "Notes", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><path d=\"M12 20h9\"/><path d=\"M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z\"/></svg>" },
-  { page: "games", path: "games/", label: "Games", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><line x1=\"6\" y1=\"11\" x2=\"10\" y2=\"11\"/><line x1=\"8\" y1=\"9\" x2=\"8\" y2=\"13\"/><line x1=\"15\" y1=\"12\" x2=\"15.01\" y2=\"12\"/><line x1=\"18\" y1=\"10\" x2=\"18.01\" y2=\"10\"/><path d=\"M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.54-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z\"/></svg>" },
   { page: "learn", path: "learn/", label: "Learn", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><path d=\"M22 10 12 5 2 10l10 5 10-5z\"/><path d=\"M6 12v5c3 3 9 3 12 0v-5\"/><path d=\"M22 10v6\"/></svg>" },
   { page: "activity", path: "activity/", label: "Activity", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><path d=\"M22 12h-4l-3 9L9 3l-3 9H2\"/></svg>" },
   { page: "messaging", path: "messaging/", label: "Messaging", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\"><path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/></svg>" },
@@ -213,7 +212,7 @@ const content = createContent(app);
 let practiceProblems = PRACTICE_PROBLEMS;
 let settings = { ...DEFAULT_SETTINGS };
 let courses = [];
-let courseProgress = {};
+let courseProgress: Record<string, any[]> = {};
 let certificates = {};
 let notificationsEnabled = false;
 let leaderboardRows = [];
@@ -378,7 +377,7 @@ const renderLeaderboard = () => {
   leaderboardBody.replaceChildren(...leaderboardRows.map((entry, index) => {
     const row = document.createElement("tr");
     row.dataset.me = String(entry.uid === userData?.uid);
-    const cell = (className, text, sub) => {
+    const cell = (className, text, sub?) => {
       const td = document.createElement("td");
       if (className) td.className = className;
       td.textContent = text;
@@ -1550,7 +1549,7 @@ profileTrigger?.addEventListener("click", () => {
   setProfileMenu(profilePanel?.hidden ?? true);
 });
 document.addEventListener("click", (event) => {
-  if (profilePanel?.hidden || profileMenu?.contains(event.target)) return;
+  if (profilePanel?.hidden || profileMenu?.contains(event.target as Node)) return;
   setProfileMenu(false);
 });
 document.addEventListener("visibilitychange", () => {

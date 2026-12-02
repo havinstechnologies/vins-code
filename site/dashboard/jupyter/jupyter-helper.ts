@@ -8,7 +8,7 @@ import { prefs, setPrefs } from "../../shared/account-store.js";
 const GEMINI_API = "https://codeinit-genai.cloudgcp08.workers.dev";
 const SYSTEM_BASE = "You are Code Init's Jupyter notebook helper. Help with Python, data science, notebook errors, outputs, and clear learning explanations. Be concise and practical. Never claim you ran code or saw notebook content that the user did not provide.";
 // The chosen model and API tag are saved on the account (users/{uid}/prefs/jupyter).
-let saved = {};
+let saved: Record<string, any> = {};
 const savedReady = prefs("jupyter", { "ci-jupyter-helper-model": "model", "ci-jupyter-helper-connection": "connection" })
   .then((data) => { saved = data; });
 const CONNECTION_TAGS = ["vardan", "veera", "abi"];
@@ -135,7 +135,7 @@ const INSERT_FEEDBACK = {
   failed: ["Could not reach the notebook cell. Copy the code manually.", "error"],
 };
 
-function addMessage(role, text, label, seen = []) {
+function addMessage(role, text, label?, seen = []) {
   els.empty?.remove();
   const row = document.createElement("div");
   row.className = "jh-message";
@@ -347,7 +347,7 @@ function showQuota() {
   setStatus(`Gemini ready · API tag: ${els.connection.value}${quota}`, "ready");
 }
 
-async function authedJson(url, options = {}) {
+async function authedJson(url, options: Record<string, any> = {}) {
   const token = await user.getIdToken();
   let response;
   try {

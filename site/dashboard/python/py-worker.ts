@@ -14,7 +14,7 @@ const pyodideModule = import(`${INDEX_URL}pyodide.mjs`);
 
 let pyodide = null;
 // Shared with the page: [0] state (0 waiting, 1 answered, 2 cancelled), [1] byte length, then UTF-8 text.
-let inputCtrl = null;
+let inputCtrl: Int32Array | null = null;
 let inputData = null;
 
 const readInput = (prompt) => {
@@ -59,7 +59,7 @@ const flush = () => {
 
 const snapshot = () => {
   // name -> content for every text file in HOME (flat folder).
-  const files = {};
+  const files: Record<string, string> = {};
   for (const name of pyodide.FS.readdir(HOME)) {
     if (name === "." || name === ".." || name.startsWith(".")) continue;
     const path = `${HOME}/${name}`;
@@ -164,18 +164,21 @@ const init = async (packages, inputBuffer) => {
     return answer;
   };
   self._codeinit_image = (b64) => { flush(); post({ type: "image", data: b64 }); };
-  await pyodide.loadPackage("micropip", { messageCallback: () => {} });
   pyodide.runPython(SETUP);
   if (packages.length) await install(packages);
   const version = pyodide.runPython("import sys; sys.version.split()[0]");
   post({ type: "ready", version });
 };
 
+// micropip is only downloaded the first time a package is installed.
+let micropipLoaded = null;
 const install = async (packages) => {
   const results = [];
   for (const pkg of packages) {
     post({ type: "status", text: `Installing ${pkg}…` });
     try {
+      micropipLoaded ??= pyodide.loadPackage("micropip", { messageCallback: () => {} }).catch((error) => { micropipLoaded = null; throw error; });
+      await micropipLoaded;
       // Pyodide's own builds first (numpy, pandas, scipy, …), then PyPI wheels via micropip.
       const micropip = pyodide.pyimport("micropip");
       await micropip.install(pkg);

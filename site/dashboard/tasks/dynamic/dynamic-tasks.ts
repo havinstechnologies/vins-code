@@ -14,7 +14,7 @@ const KIND = { write: "Write the code", fix: "Fix the code" };
 const LEVEL = { easy: "Easy", medium: "Medium", hard: "Hard" };
 
 const app = document.getElementById("dt-app");
-const h = (tag, cls, text) => {
+const h = (tag, cls?, text?) => {
   const el = document.createElement(tag);
   if (cls) el.className = cls;
   if (text !== undefined) el.textContent = text;
@@ -197,19 +197,16 @@ async function renderTask(current, { scroll = true } = {}) {
   const run = h("button", "secondary-action st-run", "▶ Run");
   const check = h("button", "primary-action st-check", "Check");
   const status = h("span", "st-status");
-  const reveal = h("button", "st-reset", "Show solution");
   const reset = h("button", "st-reset", "Reset code");
-  [run, check, reveal, reset].forEach((b) => { b.type = "button"; });
+  [run, check, reset].forEach((b) => { b.type = "button"; });
   run.title = "Run (Ctrl/⌘ + Enter)";
-  bar.append(run, check, status, reveal, reset);
+  bar.append(run, check, status, reset);
   const output = h("pre", "st-output");
   output.setAttribute("aria-label", "Program output");
   output.append(h("span", "st-muted", "Output appears here. Press ▶ Run."));
   const result = h("div", "st-result");
   result.setAttribute("aria-live", "polite");
-  const solutionBox = h("div", "dt-solution");
-  solutionBox.hidden = true;
-  work.append(editor, bar, output, result, solutionBox);
+  work.append(editor, bar, output, result);
 
   const layout = h("div", "st-layout");
   layout.append(brief, work);
@@ -219,7 +216,7 @@ async function renderTask(current, { scroll = true } = {}) {
 
   const numbers = () => { gutter.textContent = Array.from({ length: code.value.split("\n").length }, (_, i) => i + 1).join("\n"); };
   numbers();
-  const save = (now) => saveCurrent(current, now);
+  const save = (now?) => saveCurrent(current, now);
   code.addEventListener("scroll", () => { gutter.scrollTop = code.scrollTop; });
   code.addEventListener("input", () => { numbers(); current.code = code.value; save(); });
   code.addEventListener("keydown", (e) => {
@@ -283,11 +280,6 @@ async function renderTask(current, { scroll = true } = {}) {
   expectedBox.textContent = current.expected;
   setBusy(false);
 
-  const showSolution = () => {
-    solutionBox.hidden = false;
-    solutionBox.replaceChildren(h("h3", "", "Solution"), h("pre", "st-expected dt-solution-code", task.solution));
-    reveal.hidden = true;
-  };
   if (current.solved) markSolved(false);
 
   run.addEventListener("click", () => { if (!busy) execute(code.value); });
@@ -313,7 +305,7 @@ async function renderTask(current, { scroll = true } = {}) {
     }
     result.scrollIntoView({ behavior: "smooth", block: "nearest" });
   });
-  function markSolved(fresh, box) {
+  function markSolved(fresh, box?) {
     if (!box) {
       box = h("div", "st-verdict st-pass");
       box.append(h("strong", "st-verdict-title", "✓ You solved this one."));
@@ -340,16 +332,7 @@ async function renderTask(current, { scroll = true } = {}) {
     next.type = "button";
     next.addEventListener("click", generate);
     box.append(next);
-    if (fresh) showSolution();
   }
-  reveal.addEventListener("click", () => {
-    if (reveal.dataset.confirm !== "1") {
-      reveal.dataset.confirm = "1"; reveal.textContent = "Sure? Click again";
-      setTimeout(() => { reveal.dataset.confirm = ""; if (!reveal.hidden) reveal.textContent = "Show solution"; }, 3000);
-      return;
-    }
-    showSolution();
-  });
   reset.addEventListener("click", () => {
     if (reset.dataset.confirm !== "1") {
       reset.dataset.confirm = "1"; reset.textContent = "Click again to reset";
@@ -375,6 +358,6 @@ Promise.all([loadDynamicSettings().catch(() => null), loadDynamicCurrent().catch
   go.disabled = false;
   if (saved?.task?.solution) { lastTitle = saved.task.title; renderTask(saved, { scroll: false }); return; }
   const intro = h("div", "dt-empty");
-  intro.append(h("p", "", "Choose a topic above and press Generate. You'll get a brand-new task with starter code, hints and a solution you can check against."));
+  intro.append(h("p", "", "Choose a topic above and press Generate. You'll get a brand-new task with starter code, hints and the expected output to check against."));
   area.replaceChildren(intro);
 });

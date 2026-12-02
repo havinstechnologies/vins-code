@@ -15,7 +15,7 @@ export function firebaseApp() {
 }
 export const DB_NAME = "default";
 
-export const h = (tag, cls, text) => {
+export const h = (tag, cls?, text?) => {
   const node = document.createElement(tag);
   if (cls) node.className = cls;
   if (text !== undefined) node.textContent = text;

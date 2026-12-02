@@ -46,7 +46,7 @@ let onlineOnly = false;
 let firstPaint = true;
 
 // ---------- helpers ----------
-const h = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+const h = (tag, cls?, text?) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const fmt = (n) => Number(n || 0).toLocaleString();
 const isOnline = (r) => Boolean(r.lastSeen && Date.now() - r.lastSeen.getTime() < ONLINE_MS);
 const ago = (d) => {
@@ -262,7 +262,7 @@ const rowEls = new Map();
 
 function createRow(id) {
   const li = h("li", "lbp-row");
-  const refs = {};
+  const refs: Record<string, any> = {};
   refs.rank = h("span", "lbp-rank");
   const who = h("span", "lbp-who");
   refs.av = makeAvatar();

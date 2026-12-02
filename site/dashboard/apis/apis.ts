@@ -18,14 +18,14 @@ const PRESETS = [
 ];
 
 const $ = (id) => document.getElementById(id);
-const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+const el = (tag, cls?, text?) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 
 let user = null, providers = [], win = null, tab = "answer", last = null, sending = false, modality = "all";
 let keys = {};   // providerId -> the learner's own API key, saved to their account
 const hasKey = (p) => Boolean(p && keys[p.id]) && !p.binding && !p.keyless;
 const usable = (p) => Boolean(p) && (p.enabled || hasKey(p));
 
-async function call(path, body) {
+async function call(path, body?) {
   let res;
   try {
     res = await fetch(`${API}${path}`, { method: body ? "POST" : "GET",
@@ -46,7 +46,7 @@ function renderWindow() {
   const total = win.hours * 3600000;
   if (win.expired) {
     box.dataset.state = "expired";
-    ring.style.setProperty("--p", 0);
+    ring.style.setProperty("--p", "0");
     text.textContent = `Back at ${new Date(win.resetsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
     box.title = `Your ${win.hours} hours of API access for today are used. Access comes back at midnight UTC.`;
     syncSend();
@@ -55,14 +55,14 @@ function renderWindow() {
   if (win.active) {
     const left = Math.max(0, win.endsAt - Date.now());
     box.dataset.state = left < 15 * 60000 ? "low" : "active";
-    ring.style.setProperty("--p", Math.round((left / total) * 100));
+    ring.style.setProperty("--p", String(Math.round((left / total) * 100)));
     text.textContent = `${fmt(left)} left`;
     box.title = `API access: ${fmt(left)} left today (of ${win.hours} hours).`;
     if (left <= 0) { win.expired = true; win.active = false; renderWindow(); }
     return;
   }
   box.dataset.state = "idle";
-  ring.style.setProperty("--p", 100);
+  ring.style.setProperty("--p", "100");
   text.textContent = `${win.hours}h available`;
   box.title = `You get ${win.hours} hours of API access per day. The clock starts with your first request.`;
 }
@@ -238,7 +238,7 @@ $("api-copy").addEventListener("click", async () => {
 });
 
 // ---------- meta strip ----------
-function renderMeta(state, info = {}) {
+function renderMeta(state, info: Record<string, any> = {}) {
   const meta = $("api-meta");
   meta.dataset.status = state;
   meta.replaceChildren();

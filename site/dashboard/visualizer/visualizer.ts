@@ -45,7 +45,7 @@ function startWorker() {
 startWorker();
 
 function trace(code, stdin) {
-  return new Promise((resolve) => {
+  return new Promise<any>((resolve) => {
     const id = ++traceId;
     // A program stuck inside one long call (no new lines to trace) is stopped and Python restarted.
     const timer = setTimeout(() => {
@@ -203,7 +203,7 @@ function describe(step) {
 }
 
 // The program's output, shown once it has finished (or stopped with an error).
-function outputBlock(out, finished) {
+function outputBlock(out, finished?) {
   if (!out) return finished ? ' <span class="vz-muted">It printed nothing.</span>' : "";
   return `<span class="vz-out-label">Output</span><pre class="vz-final-out">${esc(out.replace(/\n$/, ""))}</pre>`;
 }
@@ -230,7 +230,7 @@ const valueText = (v) => {
   if (v.pairs) return v.obj ? `${v.t} object` : `{${v.pairs.map(([k, x]) => `${k}: ${valueText(x)}`).join(", ")}}`;
   return v.v;
 };
-const el = (tag, className, textContent) => Object.assign(document.createElement(tag), className ? { className } : {}, textContent != null ? { textContent } : {});
+const el = (tag, className, textContent?) => Object.assign(document.createElement(tag), className ? { className } : {}, textContent != null ? { textContent } : {});
 function valueNode(v) {
   const node = el("div", `vz-val vz-val-${v.t}`);
   if (v.items) {
@@ -332,7 +332,7 @@ function visibleCalls(k) {
 let shownStep = null, shownCalls = [];
 function renderFrames(step, prev, animate) {
   const visible = visibleCalls(at);
-  const stack = new Map(step.frames.map((fr, i) => [fr.id, i]));
+  const stack = new Map<any, number>(step.frames.map((fr, i) => [fr.id, i]));
   const ids = new Set(visible.map((c) => String(c.id)));
   for (const [id, f] of live) {
     if (ids.has(id)) continue;
@@ -382,8 +382,8 @@ function drawArrows(animate = false) {
   arrowsSvg.querySelectorAll("path.vz-arrow").forEach((p) => p.remove());
   canvas.querySelectorAll(".vz-arrow-label").forEach((l) => l.remove());
   if (!step) return;
-  arrowsSvg.setAttribute("width", canvas.scrollWidth);
-  arrowsSvg.setAttribute("height", canvas.scrollHeight);
+  arrowsSvg.setAttribute("width", String(canvas.scrollWidth));
+  arrowsSvg.setAttribute("height", String(canvas.scrollHeight));
   const keys = new Set();
   const stackIds = step.frames.map((fr) => fr.id);
   const newest = stackIds.at(-1);

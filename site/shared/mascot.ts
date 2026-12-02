@@ -224,7 +224,7 @@ ${tail(key)}`;
 
 // ---------- turning an uploaded sheet into a web-ready one ----------
 const SHEET_SIZE = 720;
-const loadImage = (file) => new Promise((resolve, reject) => {
+const loadImage = (file) => new Promise<any>((resolve, reject) => {
   const img = new Image();
   img.onload = () => resolve(img);
   img.onerror = () => reject(new Error("That image could not be read."));
@@ -272,10 +272,10 @@ export async function prepareSheet(file, { thumb = false } = {}) {
     ctx.putImageData(data, 0, 0);
   }
 
-  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.86));
+  const blob = await new Promise<any>((resolve) => canvas.toBlob(resolve, "image/webp", 0.86));
   if (!blob || blob.type !== "image/webp") throw new Error("Your browser could not encode the image. Try Chrome, Edge or Firefox.");
   if (blob.size > 1.8 * 1024 * 1024) throw new Error("That sheet is too detailed. Try a simpler image.");
-  const out = { blob, url: URL.createObjectURL(blob) };
+  const out: { blob: Blob; url: string; thumb?: string } = { blob, url: URL.createObjectURL(blob) };
   if (thumb) {
     const t = document.createElement("canvas");
     t.width = t.height = 192;

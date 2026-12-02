@@ -55,7 +55,7 @@ export const createMessaging = async (app, user) => {
   // Gets this browser's token and saves it to the account if it is new.
   const syncToken = async () => {
     const instance = await ensureMessaging();
-    const options = { serviceWorkerRegistration: registration };
+    const options: { serviceWorkerRegistration: any; vapidKey?: string } = { serviceWorkerRegistration: registration };
     if (VAPID_KEY) options.vapidKey = VAPID_KEY;
     const token = await getToken(instance, options);
     if (!token) throw new Error("No notification token was issued.");
@@ -117,7 +117,7 @@ export const createMessaging = async (app, user) => {
     async disable() {
       if (!supported) return "unsupported";
       const instance = await ensureMessaging();
-      const options = { serviceWorkerRegistration: registration };
+      const options: { serviceWorkerRegistration: any; vapidKey?: string } = { serviceWorkerRegistration: registration };
       if (VAPID_KEY) options.vapidKey = VAPID_KEY;
       const token = await getToken(instance, options).catch(() => null);
       if (token) await deleteDoc(doc(db, ...devicesPath, await sha256Hex(token))).catch(() => {});

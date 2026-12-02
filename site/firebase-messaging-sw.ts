@@ -1,3 +1,7 @@
+// Service worker globals: importScripts and the Firebase compat SDK it loads.
+declare const importScripts: (...urls: string[]) => void;
+declare const firebase: any;
+
 // Firebase Cloud Messaging service worker for CodeInit.
 // Shows push notifications when the site is closed or in the background.
 // It must live at the site root so it can control every page.

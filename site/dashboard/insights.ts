@@ -33,7 +33,7 @@ let state = null;     // loaded data
 let range = 30;       // days shown in the trend chart
 
 // ---------- helpers ----------
-const el = (tag, attrs = {}, text) => {
+const el = (tag, attrs = {}, text?) => {
   const node = tag.startsWith("svg:") ? document.createElementNS(SVG_NS, tag.slice(4)) : document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null) node.setAttribute(k, v);
   if (text !== undefined) node.textContent = text;
@@ -107,8 +107,8 @@ const events = (d) => {
 function renderKpis(d, ev) {
   const today = startOfDay(new Date());
   const days = new Set(ev.map((e) => dayKey(e.at)));
-  const last7 = ev.filter((e) => e.at >= new Date(today - 6 * DAY)).length;
-  const prev7 = ev.filter((e) => e.at >= new Date(today - 13 * DAY) && e.at < new Date(today - 6 * DAY)).length;
+  const last7 = ev.filter((e) => e.at >= new Date(+today - 6 * DAY)).length;
+  const prev7 = ev.filter((e) => e.at >= new Date(+today - 13 * DAY) && e.at < new Date(+today - 6 * DAY)).length;
   const delta = prev7 ? Math.round(((last7 - prev7) / prev7) * 100) : (last7 ? 100 : 0);
   const lines = (d.pyFiles || []).reduce((n, f) => n + (typeof f.content === "string" ? f.content.split("\n").length : 0), 0);
   const tiles = [
@@ -132,7 +132,7 @@ function series(ev, n) {
   const today = startOfDay(new Date());
   const counts = new Map();
   ev.forEach((e) => counts.set(dayKey(e.at), (counts.get(dayKey(e.at)) || 0) + 1));
-  return Array.from({ length: n }, (_, i) => counts.get(dayKey(new Date(today - (n - 1 - i) * DAY))) || 0);
+  return Array.from({ length: n }, (_, i) => counts.get(dayKey(new Date(+today - (n - 1 - i) * DAY))) || 0);
 }
 
 function sparkline(values) {
@@ -150,7 +150,7 @@ function renderHeatmap(ev) {
   const weeks = 26;
   const today = startOfDay(new Date());
   const mondayOffset = (today.getDay() + 6) % 7;            // days since Monday
-  const start = new Date(today - (mondayOffset + (weeks - 1) * 7) * DAY);
+  const start = new Date(+today - (mondayOffset + (weeks - 1) * 7) * DAY);
   const counts = new Map();
   ev.forEach((e) => { if (e.at >= start) counts.set(dayKey(e.at), (counts.get(dayKey(e.at)) || 0) + 1); });
   const max = Math.max(0, ...counts.values());
@@ -203,14 +203,14 @@ function renderTrend(ev) {
   }
   const step = Math.ceil(n / 6);
   values.forEach((_, i) => {
-    if (i % step === 0 || i === n - 1) s.append(el("svg:text", { x: x(i), y: h - 6, class: "ins-axis", "text-anchor": i === n - 1 ? "end" : i === 0 ? "start" : "middle" }, shortDate(new Date(today - (n - 1 - i) * DAY))));
+    if (i % step === 0 || i === n - 1) s.append(el("svg:text", { x: x(i), y: h - 6, class: "ins-axis", "text-anchor": i === n - 1 ? "end" : i === 0 ? "start" : "middle" }, shortDate(new Date(+today - (n - 1 - i) * DAY))));
   });
   const path = (arr) => arr.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
   s.append(el("svg:path", { d: `${path(values)}L${x(n - 1)},${y(0)}L${x(0)},${y(0)}Z`, fill: "url(#ins-area)", class: "ins-area" }));
   s.append(el("svg:path", { d: path(values), class: "ins-line", pathLength: 1 }));
   s.append(el("svg:path", { d: path(avg), class: "ins-line-avg" }));
   values.forEach((v, i) => {
-    const day = new Date(today - (n - 1 - i) * DAY);
+    const day = new Date(+today - (n - 1 - i) * DAY);
     s.append(el("svg:rect", { x: x(i) - (w / n) / 2, y: padT, width: w / n, height: h - padT - padB, class: "ins-hit", "data-tip": `${shortDate(day)}: ${v} event${v === 1 ? "" : "s"} · 7-day avg ${avg[i].toFixed(1)}` }));
     if (v) s.append(el("svg:circle", { cx: x(i), cy: y(v), r: n > 60 ? 1.8 : 3, class: "ins-dot" }));
   });
@@ -281,7 +281,7 @@ function renderRhythm(ev) {
 }
 
 function renderMix(ev) {
-  const counts = {};
+  const counts: Record<string, number> = {};
   ev.forEach((e) => { counts[e.group] = (counts[e.group] || 0) + 1; });
   const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
   donut("mix", sorted, "events");
@@ -291,7 +291,7 @@ function renderMix(ev) {
 function renderDevices(d) {
   const logins = d.logins || [];
   if (!logins.length) { empty("devices", "No sign-ins recorded yet."); return; }
-  const browsers = {}, systems = {};
+  const browsers: Record<string, number> = {}, systems: Record<string, number> = {};
   let mobile = 0;
   logins.forEach((l) => { const a = parseAgent(l.userAgent); browsers[a.browser] = (browsers[a.browser] || 0) + 1; systems[a.os] = (systems[a.os] || 0) + 1; if (a.mobile) mobile++; });
   donut("devices", Object.entries(browsers).sort((a, b) => b[1] - a[1]), "sign-ins");
@@ -335,7 +335,7 @@ function renderPython(d) {
   if (!files.length) { empty("python", "Open the Python page to start saving code."); setText('[data-meta="python"]', "0 files"); return; }
   const rows = files.map((f) => ({ name: f.name, lines: f.content ? f.content.split("\n").length : 0, size: f.content.length, at: toDate(f.updatedAt) }))
     .sort((a, b) => b.lines - a.lines);
-  const exts = {};
+  const exts: Record<string, number> = {};
   rows.forEach((r) => { const e = (r.name.split(".").pop() || "file").toLowerCase(); exts[e] = (exts[e] || 0) + r.lines; });
   const max = Math.max(1, ...rows.map((r) => r.lines));
   const list = el("ul", { class: "ins-hbars" });
@@ -355,7 +355,7 @@ function renderPython(d) {
 function renderGoal(d, ev) {
   // Weekly goal ring: active days this week out of 5.
   const today = startOfDay(new Date());
-  const monday = new Date(today - ((today.getDay() + 6) % 7) * DAY);
+  const monday = new Date(+today - ((today.getDay() + 6) % 7) * DAY);
   const days = new Set(ev.filter((e) => e.at >= monday).map((e) => dayKey(e.at)));
   const goal = 5, done = Math.min(goal, days.size), ratio = done / goal;
   const size = 150, r = 58, c = 2 * Math.PI * r;

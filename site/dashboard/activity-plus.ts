@@ -74,7 +74,7 @@ function start(original) {
     },
   };
 
-  const items = {};   // source name -> mapped entries (missing = not loaded yet)
+  const items: Record<string, any[]> = {};   // source name -> mapped entries (missing = not loaded yet)
   const ago = (d) => {
     const s = Math.round((Date.now() - d.getTime()) / 1000);
     if (s < 60) return "just now";

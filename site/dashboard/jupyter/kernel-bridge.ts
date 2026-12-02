@@ -28,7 +28,7 @@ export const LOCAL_IMPORTS_PY = [
 const POLL_MS = 1500;
 
 export function watchDocumentKernels(app, setup, { poll = POLL_MS } = {}) {
-  const seen = new Set();              // session contexts already being watched
+  const seen = new Set<any>();              // session contexts already being watched
   let done = new WeakSet();            // kernel connections already set up (cleared on restart)
   let stopped = false;
 

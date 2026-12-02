@@ -11,7 +11,7 @@ import { firebaseApp, DB_NAME } from "../dashboard/notes/notes-shared.js";
 
 const app = firebaseApp();
 const db = getFirestore(app, DB_NAME);
-export const accountUser = new Promise((resolve) => {
+export const accountUser = new Promise<any>((resolve) => {
   const stop = onAuthStateChanged(getAuth(app), (user) => { if (user) { stop(); resolve(user); } });
 });
 
@@ -20,8 +20,8 @@ const timers = new Map();
 const SAVE_MS = 600;
 
 function takeLegacy(legacy) {
-  const out = {};
-  for (const [key, field] of Object.entries(legacy || {})) {
+  const out: Record<string, any> = {};
+  for (const [key, field] of Object.entries<string>(legacy || {})) {
     for (const area of [globalThis.localStorage, globalThis.sessionStorage]) {
       let raw = null;
       try { raw = area?.getItem(key); } catch { /* storage blocked */ }
@@ -37,7 +37,7 @@ function takeLegacy(legacy) {
 }
 
 /** The saved settings for one tool (an object; {} when nothing is saved yet). */
-export function prefs(name, legacy) {
+export function prefs(name, legacy?) {
   if (!loaded.has(name)) {
     loaded.set(name, (async () => {
       const user = await accountUser;
@@ -65,7 +65,7 @@ export async function setPrefs(name, patch) {
   const data = await prefs(name);
   for (const [k, v] of Object.entries(patch)) { if (v == null) delete data[k]; else data[k] = v; }
   clearTimeout(timers.get(name)?.id);
-  return new Promise((resolve) => {
+  return new Promise<void>((resolve) => {
     const run = async () => {
       timers.delete(name);
       try { await write(await accountUser, name, data); } catch (err) { console.error(err); }
@@ -78,7 +78,7 @@ export async function setPrefs(name, patch) {
 // ---------- code drafts ----------
 const draftId = (key) => String(key).replace(/[^A-Za-z0-9_.:-]/g, "_").slice(0, 120);
 /** A saved code draft, or null. */
-export async function getDraft(key, legacyKey) {
+export async function getDraft(key, legacyKey?) {
   const user = await accountUser;
   const ref = doc(db, "users", user.uid, "drafts", draftId(key));
   const snap = await getDoc(ref);

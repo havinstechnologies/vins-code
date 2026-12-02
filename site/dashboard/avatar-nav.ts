@@ -8,8 +8,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { avatarSrc } from "../shared/avatar.js";
 import { cachedAvatar, loadAvatar } from "../shared/avatar-store.js";
-import { themeReady, saveTheme } from "../shared/account-theme.js";
-import { setPrefs } from "../shared/account-store.js";
+import { prefs, setPrefs } from "../shared/account-store.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
@@ -23,7 +22,7 @@ const firebaseConfig = {
 const profileUrl = new URL("./profile/", import.meta.url).href;
 
 const paint = (user, config) => {
-  const url = avatarSrc(user.uid, config, user.photoURL);
+  const url = avatarSrc(user.uid, config);
   ["user-avatar", "profile-panel-avatar"].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -40,32 +39,6 @@ const paint = (user, config) => {
     const logout = panel.querySelector("#logout");
     logout ? logout.before(a) : panel.append(a);
   }
-  if (panel && !panel.querySelector(".ci-theme-row")) {
-    const row = document.createElement("div");
-    row.className = "ci-theme-row";
-    row.innerHTML = '<span id="ci-theme-label">Dark theme</span><button class="ci-theme-switch" type="button" role="switch" aria-labelledby="ci-theme-label"><span class="ci-theme-knob" aria-hidden="true"></span></button>';
-    const sw = row.querySelector(".ci-theme-switch");
-    const sync = () => {
-      const light = document.documentElement.dataset.theme === "light";
-      sw.setAttribute("aria-checked", String(light));
-      row.querySelector("#ci-theme-label").textContent = light ? "Light theme" : "Dark theme";
-      sw.firstElementChild.textContent = light ? "☀" : "☾";
-    };
-    sw.addEventListener("click", (event) => {
-      event.stopPropagation(); // keep the profile menu open
-      const root = document.documentElement;
-      root.classList.add("ci-theme-anim");
-      const light = root.dataset.theme !== "light";
-      if (light) root.dataset.theme = "light"; else delete root.dataset.theme;
-      saveTheme(light ? "light" : "dark");
-      sync();
-      setTimeout(() => root.classList.remove("ci-theme-anim"), 400);
-    });
-    sync();
-    window.addEventListener("theme:changed", sync);
-    const link = panel.querySelector(".profile-view-link");
-    link ? link.after(row) : panel.append(row);
-  }
 };
 
 let app;
@@ -81,7 +54,7 @@ const whenHeader = (fn) => {
 // Shown until the learner has seen it once (saved on the account: prefs/ui.profileHintSeen), never on the
 // profile page itself; dismissed on click, × or after 12s.
 const showProfileHint = async () => {
-  const ui = await themeReady;
+  const ui = await prefs("ui");
   try { sessionStorage.removeItem("ci-profile-hint-seen"); } catch { /* storage blocked */ }
   if (ui.profileHintSeen || location.pathname.includes("/profile/")) return;
   const trigger = document.querySelector(".profile-trigger") || document.getElementById("user-avatar");
@@ -130,7 +103,7 @@ onAuthStateChanged(getAuth(app), async (user) => {
 // Once the page has loaded and the browser is idle, fetch the AI Interview page and its scripts in the
 // background, so opening it later is instant. Skipped on the interview page itself and on data-saver connections.
 const preloadInterview = () => {
-  if (location.pathname.includes("/interview/") || navigator.connection?.saveData) return;
+  if (location.pathname.includes("/interview/") || (navigator as any).connection?.saveData) return;
   const base = new URL("./interview/", import.meta.url);
   const files = [
     [base.href, "document"],

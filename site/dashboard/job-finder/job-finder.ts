@@ -17,7 +17,7 @@ const firebaseConfig = {
 };
 
 const $ = (id) => document.getElementById(id);
-const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+const el = (tag, cls?, text?) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 let user = null, resumes = [], busy = false;
 
 const strip = (s) => String(s).replace(/<\/(li|p|div|h\d)>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
@@ -43,7 +43,7 @@ async function loadResumes() {
   if (!resumes.length) { const o = el("option", "", "No resumes yet — create one in AI Resume Builder"); o.value = ""; sel.append(o); $("jf-profile").value = ""; return; }
   resumes.forEach((r) => { const o = el("option", "", r.title); o.value = r.id; sel.append(o); });
   sel.onchange = () => { const r = resumes.find((x) => x.id === sel.value); if (r) $("jf-profile").value = resumeToText(r.data); };
-  sel.onchange();
+  (sel.onchange as () => void)();
 }
 
 async function api(path, body) {

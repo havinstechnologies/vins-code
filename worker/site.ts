@@ -42,6 +42,13 @@ export default {
       return html(maintenancePage, 503, { "cache-control": "no-store", "retry-after": "86400" }, head);
     }
 
+    // Coarse location of the visitor (saved with each login record): what Cloudflare sees for the request.
+    if (path === "/api/whereami") {
+      const cf = (request as Request & { cf?: Record<string, unknown> }).cf ?? {};
+      const where = { country: cf.country ?? null, region: cf.region ?? null, city: cf.city ?? null, timeZone: cf.timezone ?? null };
+      return Response.json(where, { headers: { "cache-control": "no-store" } });
+    }
+
     if (path.endsWith("/index.html")) path = path.slice(0, -"index.html".length);
     const slashed = path.endsWith("/") ? path : path + "/";
 

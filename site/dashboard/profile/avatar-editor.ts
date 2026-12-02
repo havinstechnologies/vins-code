@@ -6,7 +6,7 @@ import {
   STYLES, directionsPrompt, reactionsPrompt, prepareSheet,
 } from "../../shared/mascot.js";
 
-const h = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+const h = (tag, cls, text?) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 
 // Upload a learner's own mascot sheets to Storage: mascots/{uid}/directions.webp and reactions.webp.
 async function uploadCustomSheets(uid, dir, react) {
@@ -23,7 +23,7 @@ async function uploadCustomSheets(uid, dir, react) {
 }
 
 export function openAvatarEditor({ seed, config, onSave }) {
-  let cfg = cleanConfig(config);
+  let cfg: Record<string, any> = cleanConfig(config);
   // Start on the learner's current character: their saved choice, else their random default.
   cfg.mascot = savedMascot(cfg) || randomMascotId(seed);
   // Custom character being created in this session (not uploaded until Save).
@@ -227,7 +227,7 @@ export function openAvatarEditor({ seed, config, onSave }) {
     btn.disabled = true;
     $("av-status").textContent = "Saving…";
     try {
-      const out = { ...cfg, show: 2 };
+      const out: Record<string, any> = { ...cfg, show: 2 };
       delete out.photo;
       if (cfg.mascot === CUSTOM && draft.dir && draft.react) {
         $("av-status").textContent = "Uploading your character…";

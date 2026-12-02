@@ -20,7 +20,7 @@ export const gamePoints = (best) => Math.min(100, Math.floor((Number(best) || 0)
 const app = firebaseApp();
 const auth = getAuth(app);
 const db = getFirestore(app, DB_NAME);
-export const signedIn = new Promise((resolve) => {
+export const signedIn = new Promise<any>((resolve) => {
   const stop = onAuthStateChanged(auth, (user) => { if (user) { stop(); resolve(user); } });
 });
 const mine = (user, ...path) => doc(db, "users", user.uid, ...path);
@@ -30,7 +30,7 @@ const mine = (user, ...path) => doc(db, "users", user.uid, ...path);
 export async function gameStats() {
   const user = await signedIn;
   const snap = await getDocs(collection(db, "users", user.uid, "gameScores"));
-  return new Map(snap.docs.map((d) => [d.id, { best: Number(d.data().best) || 0, plays: Number(d.data().plays) || 0 }]));
+  return new Map<string, { best: number; plays: number }>(snap.docs.map((d) => [d.id, { best: Number(d.data().best) || 0, plays: Number(d.data().plays) || 0 }]));
 }
 
 /** Saves one finished game. Resolves { best, plays, isBest }. */

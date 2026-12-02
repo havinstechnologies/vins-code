@@ -110,6 +110,50 @@ export const displayNameFor = (user) => {
 
 const userAgent = () => (globalThis.navigator?.userAgent || "unknown").slice(0, 300);
 
+// Device details saved with each login record.
+const deviceInfo = () => {
+  const nav: any = globalThis.navigator ?? {};
+  const scr = globalThis.screen;
+  const connection = nav.connection;
+  return {
+    platform: String(nav.userAgentData?.platform || nav.platform || "unknown").slice(0, 60),
+    mobile: Boolean(nav.userAgentData?.mobile ?? /Mobi|Android/i.test(nav.userAgent || "")),
+    language: String(nav.language || "unknown").slice(0, 20),
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "unknown",
+    screen: scr ? { width: scr.width, height: scr.height, pixelRatio: globalThis.devicePixelRatio || 1 } : null,
+    cpuCores: nav.hardwareConcurrency ?? null,
+    memoryGb: nav.deviceMemory ?? null,
+    touchPoints: nav.maxTouchPoints ?? 0,
+    connection: connection ? { type: connection.effectiveType ?? null, downlinkMbps: connection.downlink ?? null, rttMs: connection.rtt ?? null } : null,
+  };
+};
+
+const within = <T>(promise: Promise<T>, ms: number): Promise<T> =>
+  Promise.race([promise, new Promise<T>((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))]);
+
+// Where the login came from. Precise GPS only when the learner has already allowed location for
+// this site (never prompts); otherwise the coarse city/country Cloudflare sees for the request.
+const loginLocation = async () => {
+  try {
+    const permission = await globalThis.navigator?.permissions?.query({ name: "geolocation" });
+    if (permission?.state === "granted") {
+      const position = await within(
+        new Promise<GeolocationPosition>((resolve, reject) =>
+          navigator.geolocation.getCurrentPosition(resolve, reject, { maximumAge: 600000, timeout: 2500 }),
+        ),
+        3000,
+      );
+      const { latitude, longitude, accuracy } = position.coords;
+      return { source: "gps", latitude, longitude, accuracyM: Math.round(accuracy) };
+    }
+  } catch { /* fall back to the coarse location */ }
+  try {
+    const res = await within(fetch("/api/whereami", { cache: "no-store" }), 2500);
+    if (res.ok) return { source: "ip", ...(await res.json()) };
+  } catch { /* offline or blocked */ }
+  return { source: "unknown" };
+};
+
 export const createUserData = (app, user) => {
   if (!user?.uid || !user.email) throw new Error("A signed-in account with an email is required.");
 
@@ -137,15 +181,17 @@ export const createUserData = (app, user) => {
 
     // Called once per sign-in: updates the profile, adds a dated login record in Firestore,
     // and writes a matching JSON file to users/{uid}/logins/{YYYY-MM-DD}/ in Storage.
-    async recordLogin({ rememberSession } = {}) {
+    async recordLogin({ rememberSession }: Record<string, any> = {}) {
       const now = new Date();
       const date = dateKey(now);
       const agent = userAgent();
-      const profile = { ...identity(), lastLoginAt: serverTimestamp(), lastLoginDate: date };
+      const device = deviceInfo();
+      const location = await loginLocation();
+      const profile: Record<string, unknown> = { ...identity(), lastLoginAt: serverTimestamp(), lastLoginDate: date };
       if (typeof rememberSession === "boolean") profile.rememberSession = rememberSession;
 
       await setDoc(userDoc, profile, { merge: true });
-      await addDoc(collection(userDoc, "logins"), { at: serverTimestamp(), date, email, userAgent: agent });
+      await addDoc(collection(userDoc, "logins"), { at: serverTimestamp(), date, email, userAgent: agent, device, location });
 
       const record = JSON.stringify({
         uid,
@@ -155,6 +201,8 @@ export const createUserData = (app, user) => {
         loggedInAt: now.toISOString(),
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "unknown",
         userAgent: agent,
+        device,
+        location,
       });
       await uploadString(
         ref(storage, `users/${uid}/logins/${date}/${timeKey(now)}.json`),
@@ -305,7 +353,7 @@ export const createUserData = (app, user) => {
     },
 
     async savePracticeSolved(ids) {
-      const solved = [...new Set(ids)].filter((id) => PRACTICE_IDS.includes(id));
+      const solved = [...new Set<string>(ids)].filter((id) => PRACTICE_IDS.includes(id));
       await setDoc(practiceDoc, { solved, updatedAt: serverTimestamp() });
       return solved;
     },
@@ -427,7 +475,7 @@ export const takeLegacyLocalData = () => {
 export const withTimeout = (promise, ms) =>
   Promise.race([
     promise,
-    new Promise((_, reject) => {
+    new Promise<any>((_, reject) => {
       setTimeout(() => reject(new Error("timeout")), ms);
     }),
   ]);

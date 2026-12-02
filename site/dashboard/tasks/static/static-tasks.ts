@@ -35,7 +35,7 @@ const markQuiz = (t, r) => { const m = Object.fromEntries(quizDone()); m[t] = { 
 // Older versions kept a copy of the progress in this browser; the account has it, so the copy is deleted.
 try { for (const key of [DONE_KEY, QUIZ_KEY, SUB_STORE_KEY]) localStorage.removeItem(key); } catch { /* storage blocked */ }
 
-const h = (tag, cls, text) => {
+const h = (tag, cls?, text?) => {
   const el = document.createElement(tag);
   if (cls) el.className = cls;
   if (text !== undefined) el.textContent = text;
@@ -79,7 +79,7 @@ function confirmSubmit(heading = "Submit this task?", body = "Your code will be 
   confirmDialog.returnValue = "no";
   confirmDialog.showModal();
   confirmDialog.querySelector(".secondary-action").focus();
-  return new Promise((resolve) => confirmDialog.addEventListener("close", () => resolve(confirmDialog.returnValue === "yes"), { once: true }));
+  return new Promise<any>((resolve) => confirmDialog.addEventListener("close", () => resolve(confirmDialog.returnValue === "yes"), { once: true }));
 }
 
 // ---------- Day review steps: 1 Fix the error, 2 Write the code, 3 Quiz ----------
@@ -94,7 +94,7 @@ const stepDone = (step) => (step.kind === "quiz" ? quizDone().has(step.quiz) : d
 const SUB_KINDS = ["write", "fix", "test"];
 const SUB_KIND = { write: "Write the code", fix: "Fix the code", test: "Test" };
 const subKey = (t, s, kind) => `${t}-${s}-${kind}`;
-const subHash = (t, s, kind) => `#sub-${t}-${s}${kind ? `-${kind}` : ""}`;
+const subHash = (t, s, kind?) => `#sub-${t}-${s}${kind ? `-${kind}` : ""}`;
 const subDone = (t, s, kind) => subStore().has(subKey(t, s, kind));
 const subCount = (t) => TOPICS[t - 1].subtopics.length;
 // Steps finished / total in a topic: its subtopics' steps, then the Day review.
@@ -640,7 +640,7 @@ function renderTask(spec) {
   };
 
   // A finished day is read-only: the submitted code stays as it was (Run still works).
-  const lock = (submitted) => {
+  const lock = (submitted?) => {
     code.readOnly = true;
     editor.classList.add("st-locked");
     check.hidden = reset.hidden = true;

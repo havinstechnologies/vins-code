@@ -26,7 +26,7 @@ const HEAD = {
 const BACKGROUND = 2;   // other-language summaries made at the same time
 
 const auth = getAuth(firebaseApp());
-const signedIn = new Promise((resolve) => onAuthStateChanged(auth, (u) => { if (u) resolve(u); }));
+const signedIn = new Promise<any>((resolve) => onAuthStateChanged(auth, (u) => { if (u) resolve(u); }));
 const ready = new Map();     // "commit:path:lang" -> summary
 const pending = new Map();   // "commit:path:lang" -> Promise<summary>
 const changes = new EventTarget();   // "change" whenever a summary starts, finishes or fails

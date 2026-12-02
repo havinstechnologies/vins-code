@@ -36,7 +36,7 @@ function viseme(word) {
 
 // Arm poses: wrist target [x, y, twist] in viewBox units, plus the hand shape (open | fist | thumb).
 const ARM = 66;   // shoulder-to-wrist length when straight
-const SHOULDER = { l: [54, 176], r: [146, 176] };
+const SHOULDER: Record<string, [number, number]> = { l: [54, 176], r: [146, 176] };
 const REST = { l: [46, 244, 0], r: [154, 244, 0] };
 const POSE = {
   thinkR: [107, 161, 26],      // fist under the chin

@@ -19,7 +19,7 @@ const $ = (id) => document.getElementById(id);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const auth = getAuth(firebaseApp());
-const signedIn = new Promise((resolve) => onAuthStateChanged(auth, (u) => { if (u) resolve(u); }));
+const signedIn = new Promise<any>((resolve) => onAuthStateChanged(auth, (u) => { if (u) resolve(u); }));
 signedIn.then((u) => u.getIdToken()).catch(() => {});   // warm the login token so the first request doesn't wait for it
 
 // The first question is asked for in the background as soon as the setup is complete, so "Start interview"
@@ -49,7 +49,7 @@ async function firstQuestion(setup) {
 
 // The AI service fails now and then, so a failed answer (or a dropped connection) is asked once more before the
 // learner sees an error. onRetry lets the page say it is still working.
-async function api(body, onRetry) {
+async function api(body, onRetry?) {
   const user = await signedIn;
   for (let attempt = 0; ; attempt++) {
     let res, data;
@@ -602,7 +602,7 @@ async function loadPast() {
 // ---------- voice: the interviewer talks ----------
 const synth = window.speechSynthesis;
 let speakGuard = 0;
-function speak(text, after = () => {}, status = "Asking…", onWord = () => {}) {
+function speak(text, after = () => {}, status = "Asking…", onWord: (charIndex: number) => void = () => {}) {
   clearTimeout(speakGuard);
   if (!synth) { after(); return; }
   synth.cancel();
@@ -641,7 +641,7 @@ function meterOn() {
   micLevel((v) => { face.level(v); waveLevel = v; micBtn.style.setProperty("--lvl", v.toFixed(3)); })
     .then((stop) => { if (run === levelRun && listening) stopLevel = stop; else stop(); });
 }
-function meterOff() { levelRun++; stopLevel(); stopLevel = () => {}; face.level(0); micBtn.style.setProperty("--lvl", 0); }
+function meterOff() { levelRun++; stopLevel(); stopLevel = () => {}; face.level(0); micBtn.style.setProperty("--lvl", "0"); }
 
 function micUi(on) {
   $("iv-mic").setAttribute("aria-pressed", String(on));

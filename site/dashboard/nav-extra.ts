@@ -1,4 +1,4 @@
-// Adds the "Tools" and "Test" items to the dashboard's top menu and puts the menu in ORDER
+// Adds the "Tools" item to the dashboard's top menu and puts the menu in ORDER
 // (the menu itself is drawn by dashboard.js).
 const ITEMS = [
   {
@@ -8,17 +8,10 @@ const ITEMS = [
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>',
     place: "before",
   },
-  {
-    key: "test",
-    label: "Test",
-    url: new URL("./test/", import.meta.url).href,
-    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m9 13 2 2 4-4"/></svg>',
-    place: "after",
-  },
 ];
 
 // Dashboard, Tasks, then these in this order.
-const ORDER = ["practice", "test", "notes", "games", "tools", "leaderboard"];
+const ORDER = ["practice", "notes", "tools", "leaderboard"];
 
 const addItems = () => {
   const nav = document.querySelector(".workspace-top-nav");

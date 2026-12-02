@@ -59,7 +59,7 @@ const TASKS = [
 ];
 
 const $ = (id) => document.getElementById(id);
-const h = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+const h = (tag, cls, text?) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 
 let user = null;
 let mode = "chat";
@@ -110,7 +110,7 @@ const fillSelect = (sel, providers, value) => {
 };
 const parse = (v) => { const [provider, model] = v.split(":"); return { provider, model }; };
 
-function bubble(log, role, text, meta = {}) {
+function bubble(log, role, text, meta: Record<string, any> = {}) {
   const row = h("div", `gx-msg gx-${role}`);
   row._raw = text;
   row._who = role === "user" ? "You" : (meta.label || "AI");
@@ -173,7 +173,7 @@ function thinking(log, label, provider) {
   log.scrollTop = log.scrollHeight;
   return row;
 }
-function errorBubble(log, text, action) {
+function errorBubble(log, text, action?) {
   const row = h("div", "gx-msg gx-error");
   row.append(h("div", "gx-text", text));
   if (action) { const b = h("button", "gx-copy", action.label); b.type = "button"; b.addEventListener("click", action.run); row.append(b); }
@@ -192,7 +192,7 @@ function emptyState(log, title, tips) {
 const clearEmpty = (log) => log.querySelector(".gx-empty")?.remove();
 
 // ---------- API ----------
-async function callFull(provider, model, messages, opts = {}) {
+async function callFull(provider, model, messages, opts: Record<string, any> = {}) {
   if (!user) throw new Error("Please sign in again.");
   const token = await user.getIdToken();
   const headers = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
@@ -209,9 +209,9 @@ async function callFull(provider, model, messages, opts = {}) {
   if (typeof data.left === "number" || data.unlimited) setQuota(provider, data.unlimited ? null : data.left);
   return { text: data.text, usage: data.usage, truncated: data.truncated, ms: performance.now() - started };
 }
-const call = async (...args) => (await callFull(...args)).text;
+const call = async (...args: Parameters<typeof callFull>) => (await callFull(...args)).text;
 const quotas = { gemini: null, groq: null };
-const setQuota = (provider, left, limit) => {
+const setQuota = (provider, left, limit?) => {
   // left === null means the daily cap is switched off on the server.
   quotas[provider] = { left, limit: limit ?? quotas[provider]?.limit };
   const all = Object.values(quotas).filter(Boolean);
@@ -292,7 +292,7 @@ async function answerChatKeep(log) {
 }
 
 async function sendCompare(text) {
-  const sides = [["a", $("gx-cmp-a"), $("gx-cmp-log-a")], ["b", $("gx-cmp-b"), $("gx-cmp-log-b")]];
+  const sides: [string, any, any][] = [["a", $("gx-cmp-a"), $("gx-cmp-log-a")], ["b", $("gx-cmp-b"), $("gx-cmp-log-b")]];
   await Promise.all(sides.map(async ([k, sel, log]) => {
     clearEmpty(log);
     const { provider, model } = parse(sel.value);
@@ -454,7 +454,7 @@ function itemsOf(m) {
   for (const r of panelOf(m).querySelectorAll(".gx-msg, .gx-topic")) {
     if (r.classList.contains("gx-thinking") || r.classList.contains("gx-error")) continue;
     if (r.classList.contains("gx-topic")) { items.push({ r: "topic", t: r.querySelector("strong").textContent }); continue; }
-    const it = { r: r.classList.contains("gx-user") ? "user" : "assistant", t: r._raw ?? r.querySelector(".gx-text").textContent, w: r._who || "" };
+    const it: Record<string, any> = { r: r.classList.contains("gx-user") ? "user" : "assistant", t: r._raw ?? r.querySelector(".gx-text").textContent, w: r._who || "" };
     if (r.dataset.provider) it.p = r.dataset.provider;
     const col = r.closest(".gx-col");
     if (col) it.c = col.querySelector("#gx-cmp-log-a") ? "a" : "b";

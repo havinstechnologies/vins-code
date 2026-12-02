@@ -106,7 +106,7 @@ const rng = (seed) => { let x = hash(seed) || 1; return () => { x ^= x << 13; x 
 // so different learners get different faces and expressions.
 export function defaultConfig(seed) {
   const r = rng(seed || "codeinit");
-  const out = {};
+  const out: Record<string, any> = {};
   for (const p of PARTS) out[p.key] = Math.floor(r() * p.count);
   const ex = EXPRESSIONS[Math.floor(r() * EXPRESSIONS.length)];
   Object.assign(out, { eyes: ex.eyes, mouth: ex.mouth, brows: ex.brows });
@@ -120,7 +120,7 @@ export const isPhotoData = (v) => typeof v === "string" && v.length <= PHOTO_MAX
 // Keep only known parts with valid indexes, plus the optional uploaded photo, the optional mascot,
 // and which one to show (0 cartoon, 1 photo, 2 mascot).
 export function cleanConfig(cfg) {
-  const out = {};
+  const out: Record<string, any> = {};
   if (!cfg || typeof cfg !== "object") return out;
   for (const p of PARTS) {
     const v = cfg[p.key];
@@ -149,7 +149,7 @@ export function avatarSrc(seed, config) {
 }
 
 export function cartoonAvatarSVG(seed, config) {
-  const c = { ...defaultConfig(seed), ...cleanConfig(config) };
+  const c: Record<string, any> = { ...defaultConfig(seed), ...cleanConfig(config) };
   const skin = SKINS[c.skin], hair = HAIR_COLORS[c.hairColor], bg = BGS[c.bg], shirt = SHIRTS[c.shirt];
   const id = `g${hash(`${seed}|${JSON.stringify(c)}`).toString(36)}`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-hidden="true">
@@ -173,7 +173,7 @@ export function cartoonAvatarSVG(seed, config) {
 export const cartoonAvatarURL = (seed, config) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(cartoonAvatarSVG(seed, config))}`;
 
 // An <img> for a learner. A saved cartoon wins; otherwise their photo; otherwise their default cartoon.
-export function avatarImg({ seed, config, photoURL, name = "", size = 40, className = "" }) {
+export function avatarImg({ seed, config, name = "", size = 40, className = "" }: { seed: string; config?: any; photoURL?: string; name?: string; size?: number; className?: string }) {
   const img = document.createElement("img");
   img.className = `ci-avatar ${className}`.trim();
   img.width = size; img.height = size;
@@ -181,7 +181,7 @@ export function avatarImg({ seed, config, photoURL, name = "", size = 40, classN
   img.decoding = "async";
   img.referrerPolicy = "no-referrer";
   const fallback = mascotThumbURL(randomMascotId(seed));
-  img.src = avatarSrc(seed, config, photoURL);
+  img.src = avatarSrc(seed, config);
   img.addEventListener("error", () => { if (img.src !== fallback) img.src = fallback; }, { once: true });
   return img;
 }

@@ -16,7 +16,7 @@ const app = firebaseApp();
 const auth = getAuth(app);
 const db = getFirestore(app, DB_NAME);
 
-const signedIn = new Promise((resolve) => {
+const signedIn = new Promise<any>((resolve) => {
   const stop = onAuthStateChanged(auth, (user) => { if (user) { stop(); resolve(user); } });
 });
 
@@ -28,7 +28,7 @@ async function load() {
     const docs = snap.docs.map((d) => d.data()).filter((d) => d.track === "static");
     saved = new Map(docs.filter((d) => d.kind !== "quiz" && d.sub === undefined).map((d) => [d.day, d]));
     quizzes = new Map(docs.filter((d) => d.kind === "quiz").map((d) => [d.quiz, d]));
-    subs = new Map(docs.filter((d) => d.sub !== undefined).map((d) => [`${d.day}-${d.sub}-${d.kind}`, d]));
+    subs = new Map<string, any>(docs.filter((d) => d.sub !== undefined).map((d) => [`${d.day}-${d.sub}-${d.kind}`, d]));
   });
   await loading;
   return { user, saved, quizzes, subs };
@@ -58,18 +58,18 @@ function saveTotal(user) {
 /** Finished subtopic steps on this account: Map "D-S-K" -> record ({ code } for write/fix, { correct, points, answers } for test). */
 export async function subResults() {
   const { subs: m } = await load();
-  return new Map(m);
+  return new Map<string, any>(m);
 }
 
 /**
  * Records a finished subtopic step (once). kind: "write" | "fix" (with code) or "test" (with answers, correct).
  * Returns { points, total, firstTime, record }.
  */
-export async function recordSub({ day, sub, kind, topic, title, code, answers, correct }) {
+export async function recordSub({ day, sub, kind, topic, title, code, answers, correct }: { day: any; sub: any; kind: string; topic: string; title: string; code?: string; answers?: any; correct?: number }) {
   const { user, subs: m } = await load();
   const key = `${day}-${sub}-${kind}`;
   if (m.has(key)) return { points: 0, total: total(), firstTime: false, record: m.get(key) };
-  const record = { track: "static", day, sub, kind, topic: String(topic).slice(0, 140), title: String(title).slice(0, 140), completedAt: serverTimestamp() };
+  const record: Record<string, any> = { track: "static", day, sub, kind, topic: String(topic).slice(0, 140), title: String(title).slice(0, 140), completedAt: serverTimestamp() };
   if (kind === "test") Object.assign(record, { correct, answers, points: correct * POINTS_PER_TEST_ANSWER });
   else Object.assign(record, { code: String(code).slice(0, 20000), points: POINTS_PER_SUB_TASK });
   await setDoc(doc(db, "users", user.uid, "taskResults", `static-${key}`), record);

@@ -338,22 +338,6 @@ html[data-theme="light"] #app-header { box-shadow: 0 1px 0 rgba(20, 12, 6, .07),
 :where(h3, h4) { line-height: 1.25; letter-spacing: -.012em; text-wrap: balance; }
 :where(p, li) { text-wrap: pretty; }
 
-/* Dark <-> light theme switches ease rather than flash. */
-html, body { transition: background-color 250ms var(--ui-ease), color 250ms var(--ui-ease); }
-
-/* Theme switch (assets/theme-transition.js): the new theme spreads out in a circle from
-   the switch, over the old one. Colours swap instantly underneath so nothing animates twice. */
-html.ci-theme-vt::view-transition-old(root),
-html.ci-theme-vt::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-html.ci-theme-vt::view-transition-new(root) { animation: ci-theme-reveal 500ms var(--ui-in-out) both; }
-html.ci-theme-vt-fade::view-transition-new(root) { animation: ci-theme-fade 200ms ease both; }
-@keyframes ci-theme-reveal {
-  from { clip-path: circle(0 at var(--ci-vt-x, 50%) var(--ci-vt-y, 0)); }
-  to { clip-path: circle(var(--ci-vt-r, 150vmax) at var(--ci-vt-x, 50%) var(--ci-vt-y, 0)); }
-}
-@keyframes ci-theme-fade { from { opacity: 0; } }
-html.ci-theme-vt, html.ci-theme-vt *, html.ci-theme-vt *::before, html.ci-theme-vt *::after { transition: none !important; }
-
 /* People who ask for less transparency get a solid, frosted surface. */
 @media (prefers-reduced-transparency: reduce) {
   #app-header, body > header, .mobile-menu {

@@ -11,15 +11,15 @@ const PAGES = {
   python: "/dashboard/python/", jupyter: "/dashboard/jupyter/", colab: "/dashboard/colab/", googlecolab: "/dashboard/colab/",
   notes: "/dashboard/notes/", mynotes: "/dashboard/notes/", profile: "/dashboard/profile/", myprofile: "/dashboard/profile/",
   messages: "/dashboard/messaging/", messaging: "/dashboard/messaging/", courses: "/dashboard/courses/", course: "/dashboard/course/",
-  learn: "/dashboard/learn/", practice: "/dashboard/practice/", games: "/dashboard/games/", interview: "/dashboard/interview/",
+  learn: "/dashboard/learn/", practice: "/dashboard/practice/", interview: "/dashboard/interview/",
   aiinterview: "/dashboard/interview/", resume: "/dashboard/resume/", resumebuilder: "/dashboard/resume/",
   airesumebuilder: "/dashboard/resume/", atsjobmatch: "/dashboard/ats-job-match/", ats: "/dashboard/ats-job-match/",
   atsscore: "/dashboard/ats-job-match/", jobfinder: "/dashboard/job-finder/", jobs: "/dashboard/job-finder/",
   cli: "/dashboard/cli/", apis: "/dashboard/apis/", api: "/dashboard/apis/", genai: "/dashboard/genai/",
   genaiplayground: "/dashboard/genai/", playground: "/dashboard/genai/", visualizer: "/dashboard/visualizer/",
   codevisualizer: "/dashboard/visualizer/", activity: "/dashboard/activity/", myactivity: "/dashboard/activity/",
-  certificate: "/dashboard/certificate/", certificates: "/dashboard/certificate/", test: "/dashboard/test/",
-  tests: "/dashboard/test/", tools: "/dashboard/tools/", voiceassistant: "/dashboard/voice-assistant/",
+  certificate: "/dashboard/certificate/", certificates: "/dashboard/certificate/",
+  tools: "/dashboard/tools/", voiceassistant: "/dashboard/voice-assistant/",
 };
 const PAGE_LIST = [...new Set(Object.values(PAGES))].join(" ");
 const SYSTEM = `You are Code Init's friendly voice-first assistant. Help with coding, cloud, DevOps, learning, debugging, and solution design. Reply in short, natural spoken paragraphs. Ask one concise clarification only when essential. Never claim you accessed anything not supplied.
@@ -57,7 +57,7 @@ const MODEL_LABELS = {
 };
 // Settings are saved on the account (users/{uid}/prefs/voice); older copies in this browser are moved there once.
 const LEGACY = { "ci-voice-tag": "tag", "ci-voice-model": "model", "ci-voice-output": "voice", "ci-voice-rate": "rate" };
-let saved = {};
+let saved: Record<string, any> = {};
 const MAX_HISTORY = 16;
 const MAX_MESSAGE_CHARS = 7800;
 const MAX_TOTAL_CHARS = 55000;
@@ -249,7 +249,7 @@ function workspaceDoc() {
 }
 const targetDoc = () => workspaceDoc() || document;
 const targetWin = () => (workspaceDoc() ? workspace : window);
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (ms) => new Promise<any>((resolve) => setTimeout(resolve, ms));
 
 function updateWorkspaceState() {
   const doc = workspaceDoc();
@@ -488,7 +488,7 @@ export function stopSpeaking() {
   speaking = false;
 }
 
-export function speakText(text, onComplete) {
+export function speakText(text, onComplete?) {
   stopRecognition();
   const queue = speechChunks(text);
   if (!("speechSynthesis" in window) || !queue.length) {
@@ -523,7 +523,7 @@ export function speakText(text, onComplete) {
   return true;
 }
 
-async function authedJson(path, options = {}) {
+async function authedJson(path, options: Record<string, any> = {}) {
   if (!user) throw new Error("Please sign in again.");
   let response;
   try {
@@ -596,7 +596,7 @@ export function captureScreen() {
   canvas.height = Math.max(1, Math.round(els.screen.videoHeight * scale));
   const context = canvas.getContext("2d", { alpha: false });
   if (!context) throw new Error("Screen capture is unavailable.");
-  context.drawImage(els.screen, 0, 0, canvas.width, canvas.height);
+  context.drawImage(els.screen as HTMLVideoElement, 0, 0, canvas.width, canvas.height);
   const data = (canvas.toDataURL("image/jpeg", 0.68).split(",")[1] || "");
   if (!data || data.length > MAX_SCREEN_DATA_CHARS) throw new Error("The screen snapshot is too large. Share a smaller window.");
   return { mimeType: "image/jpeg", data };

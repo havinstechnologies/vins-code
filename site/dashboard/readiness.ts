@@ -31,7 +31,7 @@ const readParts = () => [...list.children].map((li) => {
 
 const render = () => {
   if (busy || !list || !ring || list.dataset.pct === "done") return;
-  const parts = readParts().filter((p) => !REMOVED.has(p.name));
+  const parts: any[] = readParts().filter((p) => !REMOVED.has(p.name));
   if (!parts.length) return;
   busy = true;
   const totalWeight = parts.reduce((a, p) => a + p.weight, 0) || 1;

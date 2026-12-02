@@ -25,7 +25,7 @@ const LEVEL = 100;
 const PATHS = { "generative-ai": "Generative AI", "agentic-ai": "Agentic AI", fde: "Forward Deployed Engineering" };
 
 const $ = (id) => document.getElementById(id);
-const h = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+const h = (tag, cls?, text?) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const fmt = (n) => Number(n || 0).toLocaleString();
 const toDate = (v) => (v && typeof v.toDate === "function" ? v.toDate() : v instanceof Date ? v : null);
 const ago = (d) => {
@@ -48,7 +48,7 @@ const BADGES = [
   { icon: "👑", name: "Leader", test: (r) => r.rank === 1, hint: "Be #1 on the leaderboard" },
 ];
 
-const norm = (id, x = {}) => ({
+const norm = (id, x: Record<string, any> = {}) => ({
   id, name: typeof x.name === "string" && x.name ? x.name : "Learner",
   points: Number(x.points) || 0, currentStreak: Number(x.currentStreak) || 0, longestStreak: Number(x.longestStreak) || 0,
   tasksDone: Number(x.tasksDone) || 0, tasksTotal: Number(x.tasksTotal) || 0, practiceSolved: Number(x.practiceSolved) || 0,
