@@ -28,3 +28,5 @@ voice-agent-extension
 voice-agent-extension/**
 scripts
 scripts/**
+worker
+worker/**
