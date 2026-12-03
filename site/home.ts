@@ -103,31 +103,6 @@
 
   const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
   if (finePointer && !reducedMotion) {
-    let heroMotionFrame = 0;
-    let heroPointerX = 0;
-    let heroPointerY = 0;
-    const updateHeroPointer = () => {
-      if (!hero) return;
-      hero.style.setProperty("--hero-shift-x", `${heroPointerX * 20}px`);
-      hero.style.setProperty("--hero-shift-y", `${heroPointerY * 15}px`);
-      hero.style.setProperty("--hero-field-x", `${heroPointerX * -9}px`);
-      hero.style.setProperty("--hero-field-y", `${heroPointerY * -7}px`);
-      hero.style.setProperty("--hero-tilt-x", `${heroPointerY * -6}deg`);
-      hero.style.setProperty("--hero-tilt-y", `${heroPointerX * 8}deg`);
-      heroMotionFrame = 0;
-    };
-    hero?.addEventListener("pointermove", event => {
-      const rect = hero.getBoundingClientRect();
-      heroPointerX = Math.min(Math.max((event.clientX - rect.left) / rect.width,-.5),1.5) - .5;
-      heroPointerY = Math.min(Math.max((event.clientY - rect.top) / rect.height,-.5),1.5) - .5;
-      if (!heroMotionFrame) heroMotionFrame = window.requestAnimationFrame(updateHeroPointer);
-    }, { passive: true });
-    hero?.addEventListener("pointerleave", () => {
-      heroPointerX = 0;
-      heroPointerY = 0;
-      if (!heroMotionFrame) heroMotionFrame = window.requestAnimationFrame(updateHeroPointer);
-    }, { passive: true });
-
     const spotlightCards = document.querySelectorAll(".mission-panel, .pillar-card, .stack-item, .audience-card, .closing-panel, .architecture-panel, .metric-card");
     spotlightCards.forEach(card => {
       card.classList.add("spotlight-card");

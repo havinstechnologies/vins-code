@@ -3,7 +3,6 @@ import { h } from "../jsx";
 export default () => (
   <html lang="en">
     <head>
-      <script src="/shared/protect.js"></script>
       <title>AI Resume Builder — Code Init</title>
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />

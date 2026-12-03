@@ -26,7 +26,6 @@ export function DashboardPage(p: Props) {
   return (
     <html lang="en">
       <head>
-        <script src="/shared/protect.js"></script>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         {p.description && <meta name="description" content={p.description} />}
