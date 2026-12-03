@@ -1163,7 +1163,7 @@ body[data-page="activity"] .page-body h3 + p { display: none; }
   background: radial-gradient(circle at 50% 0%,rgba(255, 255, 255, 0.09),transparent 60%),#0c0c0f;
   text-align: center;
 }
-.certificate-logo { width: 64px; height: 64px; border-radius: 50%; }
+.certificate-logo { width: 64px; height: 64px; object-fit: contain; }
 .certificate-kicker { color: #ffb65e; font: 800 .66rem ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .18em; text-transform: uppercase; }
 .certificate-name { font-size: clamp(1.8rem,4.5vw,2.8rem); letter-spacing: -.04em; }
 .certificate-for { margin: 0; color: #858588; font-size: .78rem; }

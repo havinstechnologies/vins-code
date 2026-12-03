@@ -23,7 +23,7 @@ const css = `
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 40px 90px -30px rgba(0, 0, 0, 0.9);
     animation: materialize 800ms cubic-bezier(.25, 1, .5, 1) backwards;
   }
-  img { display: block; width: 72px; height: 72px; margin: 0 auto; border-radius: 18px; }
+  img { display: block; width: 72px; height: 72px; margin: 0 auto; object-fit: contain; }
   .pill {
     display: inline-flex; align-items: center; gap: 8px; margin: 24px 0 16px;
     padding: 6px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.07);

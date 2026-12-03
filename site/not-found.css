@@ -27,7 +27,7 @@ main {
   animation: ci-materialize 800ms var(--spring) backwards;
 }
 @media (prefers-reduced-transparency: reduce) { main { background: #1c1c1e; -webkit-backdrop-filter: none; backdrop-filter: none; } }
-img { width: 84px; height: 84px; margin-bottom: 26px; border-radius: 50%; box-shadow: 0 0 50px rgba(255,92,0,.3); }
+img { width: 84px; height: 84px; margin-bottom: 26px; object-fit: contain; filter: drop-shadow(0 10px 30px rgba(255,92,0,.35)); }
 .code {
   color: #ffb65e;
   font: 800 .72rem ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;

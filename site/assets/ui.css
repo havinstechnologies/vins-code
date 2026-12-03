@@ -385,14 +385,14 @@ html[data-theme="light"] #app-header { box-shadow: 0 1px 0 rgba(0, 0, 0, 0.07), 
    blurred again.
    ===================================================================== */
 :root {
-  --glass-fill: rgba(255, 255, 255, 0.05);
-  --glass-fill-float: rgba(30, 30, 32, 0.72);
+  --glass-fill: rgba(255, 255, 255, 0.07);
+  --glass-fill-float: rgba(30, 30, 32, 0.68);
   --glass-blur: blur(28px) saturate(180%);
   --glass-blur-float: blur(40px) saturate(190%);
   /* Rim: light catches the top edge, a faint hairline runs round the rest, the bottom edge picks up a little bounce light */
-  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.05), inset 0 -1px 0 rgba(255, 255, 255, 0.03), 0 24px 60px -32px rgba(0, 0, 0, 0.9);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(255, 255, 255, 0.03), 0 24px 60px -32px rgba(0, 0, 0, 0.9);
   --glass-shadow-float: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 40px 90px -30px rgba(0, 0, 0, 0.9);
-  --glass-sheen: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.025) 40%, rgba(255, 255, 255, 0) 70%);
+  --glass-sheen: linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04) 40%, rgba(255, 255, 255, 0) 70%);
 }
 html[data-theme="light"] {
   --glass-fill: rgba(255, 255, 255, 0.56);
@@ -417,7 +417,8 @@ body::before {
     radial-gradient(38% 44% at 94% 10%, rgba(167, 139, 250, .26), transparent 70%),
     radial-gradient(46% 50% at 88% 94%, rgba(34, 211, 238, .2), transparent 70%),
     radial-gradient(40% 44% at 10% 92%, rgba(255, 176, 0, .18), transparent 70%),
-    radial-gradient(30% 30% at 50% 50%, rgba(244, 114, 182, .08), transparent 70%);
+    radial-gradient(30% 30% at 50% 50%, rgba(244, 114, 182, .08), transparent 70%),
+    radial-gradient(40% 36% at 58% 62%, rgba(255, 92, 0, .1), transparent 70%);
 }
 html[data-theme="light"] body::before {
   background:
@@ -623,6 +624,69 @@ html.ci-navigating .ci-loadbar { opacity: 1; animation: ci-load 10s cubic-bezier
   :where(button, [role="button"], a):active { scale: 1 !important; }
   @view-transition { navigation: none; }
 }
+
+/* =====================================================================
+   Fully glass: every remaining solid surface uses an Apple material
+   ---------------------------------------------------------------------
+   Panels: the regular material (blur + rim). Inner rows and cells: the same
+   tint without a second blur. Fields: Apple's gray fill. Code, consoles and
+   terminals: a dark material without blur, because editor pop-ups are
+   position: fixed and a backdrop-filter ancestor would move them. Controls
+   (tabs, chips, small buttons): a clear glass capsule.
+   Single-class selectors and no !important, so each page's selected, hover
+   and focus states still win.
+   ===================================================================== */
+:root {
+  --glass-field: rgba(118, 118, 128, 0.18);
+  --glass-field-hover: rgba(118, 118, 128, 0.26);
+  --glass-inner: rgba(255, 255, 255, 0.045);
+  --glass-code: rgba(0, 0, 0, 0.55);
+  --glass-control: rgba(118, 118, 128, 0.2);
+  --glass-hairline: rgba(255, 255, 255, 0.1);
+}
+
+:is(.roadmap-step, .jh-panel, .jh-form, .api-form, .api-out, .api-card, .ar-card, .vz-controls, .gx-task, .cli-ref-card, .av-card, .features li) {
+  background-color: var(--glass-fill);
+  border-color: var(--glass-hairline);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+}
+.av-card { background-color: var(--glass-fill-float); -webkit-backdrop-filter: var(--glass-blur-float); backdrop-filter: var(--glass-blur-float); box-shadow: var(--glass-shadow-float); }
+
+:is(.lbp-row, .gx-col, .gx-history-item, .gx-text, .va-bubble, .nt-file, .vz-frame-head, .vz-cell, .vz-pair, .vz-code-wrap, .tool-mark, .card-icon) {
+  background-color: var(--glass-inner);
+  border-color: var(--glass-hairline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.lbp-row:hover { background-color: rgba(255, 255, 255, 0.08); }
+.cli-steps li { background-color: var(--glass-inner); border-color: var(--glass-hairline); }
+
+:is(.st-search, .lbp-search, .apx-search, .gx-input, .gx-history-search, .va-input, .reset-input, .py-dialog-field) { background-color: var(--glass-field); }
+:is(.st-search, .lbp-search, .apx-search, .gx-input, .gx-history-search, .va-input, .reset-input):hover { background-color: var(--glass-field-hover); }
+:is(.jh-models select, .gx-page select, .va-settings select, .apx-dir-tools select, .jh-form textarea, .gx-field input, .gx-field textarea,
+  .ag-search input, .ag-ask input, .jf-card select, .jf-card input, .jf-card textarea, .api-form select, .api-form input, .api-form textarea,
+  .apx-field select, .apx-field input, .apx-msg input, .apx-msg textarea, .cli-approve-form input) {
+  background-color: var(--glass-field);
+}
+.api-dir-head input[type="search"] { background-color: var(--glass-field); }
+
+:is(.st-editor, .st-output, .st-stdin, .st-expected, .py-editor, .py-out, .gx-code, .apx-pre, .apx-bar, .cli-term, .cli-os, .cli-cmd, .nb-out, .vz-view, .vz-final-out, .ar-stage, .code) {
+  background-color: var(--glass-code);
+  border-color: var(--glass-hairline);
+}
+.nb-code pre { background-color: var(--glass-code); }
+:is(.cli-term-bar, .code-bar) { background-color: rgba(255, 255, 255, 0.05); }
+
+:is(.lbp-seg, .lbp-toggle, .apx-chipbtn, .apx-subtabs, .apx-tabs, .apx-slider, .nb-copy, .nt-d-close, .nt-viewer-back, .nt-viewer-dl) {
+  background-color: var(--glass-control);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.nt-cats button { background-color: var(--glass-control); border-color: rgba(255, 255, 255, 0.08); }
+
+/* Login and badges: the small pills are glass too */
+:is(.eyebrow, .badge) { -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); }
 
 /* Less transparency / more contrast win over every glass token above (they must come last to do so) */
 @media (prefers-reduced-transparency: reduce) {
