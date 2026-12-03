@@ -63,7 +63,6 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
      .sk-arrow     optional ↗ icon that fades/slides in on hover
    ===================================================================== */
 .sk-link-001, .sk-link-002, .sk-link-003,
-.nav-links a:not(.nav-cta),
 .footer-inner a,
 .track-link,
 .workspace-card-link,
@@ -80,7 +79,6 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 }
 /* 001 (default): grow in from the left */
 .sk-link-001:hover, .sk-link-001:focus-visible,
-.nav-links a:not(.nav-cta):hover, .nav-links a:not(.nav-cta):focus-visible,
 .footer-inner a:hover, .footer-inner a:focus-visible,
 .track-link:hover, .track-link:focus-visible,
 .workspace-card-link:hover, .workspace-card-link:focus-visible,

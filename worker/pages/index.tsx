@@ -1,4 +1,5 @@
 import { h } from "../jsx";
+import { HeroRoots } from "./home-roots";
 
 export default () => (
   <html lang="en">
@@ -30,13 +31,19 @@ export default () => (
             <span>Vins <span>Code</span></span>
           </a>
           <div class="nav-links">
-            <a href="#mission">Mission</a>
-            {" "}
-            <a href="#focus">Focus areas</a>
-            {" "}
-            <a href="#architecture">Architecture</a>
-            {" "}
-            <a href="#method">Our method</a>
+            <span class="nav-track">
+              <a href="#mission">Mission</a>
+              <a href="#focus">Focus areas</a>
+              <a href="#architecture">Architecture</a>
+              <a href="#method">Our method</a>
+              {/* The glass capsule: a copy of the links in white on glass, clipped to one link by home.ts */}
+              <span class="nav-track-active" aria-hidden="true">
+                <span>Mission</span>
+                <span>Focus areas</span>
+                <span>Architecture</span>
+                <span>Our method</span>
+              </span>
+            </span>
             {" "}
             <a class="nav-cta" href="/login/">Start learning <span aria-hidden="true">→</span></a>
           </div>
@@ -121,153 +128,7 @@ export default () => (
               </div>
             </div>
             <div class="visual">
-              <div class="ecosystem" role="img" aria-label="Vins Code surrounded by an animated ecosystem of DevOps, cloud, LLM, and generative AI technologies">
-                <div class="ecosystem-scanner" aria-hidden="true"></div>
-                <div class="orbit-ring orbit-outer" aria-hidden="true">
-                  <div class="tool-slot">
-                    <div class="tool-face">
-                      <div class="tool-badge" style="--tool:#2496ed">
-                        <span class="tool-mark">
-                          <img src="/assets/tools/docker.svg" alt="Docker logo" />
-                        </span>
-                        <span class="tool-name">Docker</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="tool-slot">
-                    <div class="tool-face">
-                      <div class="tool-badge" style="--tool:#326ce5">
-                        <span class="tool-mark">
-                          <img src="/assets/tools/kubernetes.svg" alt="Kubernetes logo" />
-                        </span>
-                        <span class="tool-name">Kubernetes</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="tool-slot">
-                    <div class="tool-face">
-                      <div class="tool-badge" style="--tool:#ff7eb6">
-                        <span class="tool-mark">
-                          <img class="logo-wide" src="/assets/tools/aws.svg" alt="AWS logo" />
-                        </span>
-                        <span class="tool-name">Cloud</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="tool-slot">
-                    <div class="tool-face">
-                      <div class="tool-badge" style="--tool:#7b42bc">
-                        <span class="tool-mark">
-                          <img src="/assets/tools/terraform.svg" alt="Terraform logo" />
-                        </span>
-                        <span class="tool-name">Terraform</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="tool-slot">
-                    <div class="tool-face">
-                      <div class="tool-badge" style="--tool:#79d9ff">
-                        <span class="tool-mark">
-                          <img src="/assets/tools/github.svg" alt="GitHub logo" />
-                        </span>
-                        <span class="tool-name">GitHub</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="tool-slot">
-                    <div class="tool-face">
-                      <div class="tool-badge" style="--tool:#d33833">
-                        <span class="tool-mark">
-                          <img src="/assets/tools/jenkins.svg" alt="Jenkins logo" />
-                        </span>
-                        <span class="tool-name">Jenkins</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div class="orbit-ring orbit-inner" aria-hidden="true">
-                  <div class="tool-slot">
-                    <div class="tool-face">
-                      <div class="tool-badge ai" style="--tool:#22d3ee">
-                        <span class="tool-mark">
-                          <img src="/assets/tools/genai.svg" alt="Google Gemini logo" />
-                        </span>
-                        <span class="tool-name">GenAI</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="tool-slot">
-                    <div class="tool-face">
-                      <div class="tool-badge ai" style="--tool:#a78bfa">
-                        <span class="tool-mark">
-                          <img src="/assets/tools/llm.svg" alt="Ollama logo" />
-                        </span>
-                        <span class="tool-name">Models</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="tool-slot">
-                    <div class="tool-face">
-                      <div class="tool-badge ai" style="--tool:#ffd43b">
-                        <span class="tool-mark">
-                          <img src="/assets/tools/python.svg" alt="Python logo" />
-                        </span>
-                        <span class="tool-name">Python</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="tool-slot">
-                    <div class="tool-face">
-                      <div class="tool-badge ai" style="--tool:#10b981">
-                        <span class="tool-mark">
-                          <img src="/assets/tools/langchain.svg" alt="LangChain logo" />
-                        </span>
-                        <span class="tool-name">LangChain</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="tool-slot">
-                    <div class="tool-face">
-                      <div class="tool-badge ai" style="--tool:#ff8ebf">
-                        <span class="tool-mark">
-                          <img src="/assets/tools/huggingface.svg" alt="Hugging Face logo" />
-                        </span>
-                        <span class="tool-name">Hugging Face</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="tool-slot">
-                    <div class="tool-face">
-                      <div class="tool-badge ai" style="--tool:#fb7185">
-                        <span class="tool-mark">
-                          <img src="/assets/tools/vector.svg" alt="Qdrant vector database logo" />
-                        </span>
-                        <span class="tool-name">Vector AI</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div class="logo-wrap">
-                  <img src="/assets/vins-code-logo.png" alt="Vins Code — Learn, Practice, Deploy" />
-                </div>
-                <div class="ecosystem-legend" aria-hidden="true">
-                  <span class="legend-status"><span class="status-dot"></span>Live</span>
-                  <span class="legend-key">DevOps</span>
-                  <span class="legend-key ai-key">GenAI</span>
-                </div>
-              </div>
-              <div class="hero-signal hero-signal-one" aria-hidden="true">
-                <strong>Models online</strong>
-                <span>Inference ready</span>
-              </div>
-              <div class="hero-signal hero-signal-two" aria-hidden="true">
-                <strong>Agents active</strong>
-                <span>Tools connected</span>
-              </div>
-              <div class="hero-signal hero-signal-three" aria-hidden="true">
-                <strong>Cloud healthy</strong>
-                <span>Deploy ready</span>
-              </div>
+              <HeroRoots />
             </div>
           </div>
           <a class="hero-scroll-cue" href="#mission">
