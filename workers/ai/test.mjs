@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { chat, stream, models, keysOf, _reset, MODELS } from "./src/groq.ts";
 
-const K2 = "moonshotai/kimi-k2-instruct-0905";
+const K2 = MODELS.pro[1];   // the Groq model "pro" falls back to first
 let LIVE = [...new Set(Object.values(MODELS).flat()), "whisper-large-v3"];
 let calls = [];
 let rules = () => null;   // (key, body) -> Response | null to override the default answer
@@ -12,7 +12,7 @@ const groq = async (url, init = {}) => {
   const key = String(init.headers?.Authorization || "").replace("Bearer ", "");
   if (url.endsWith("/models")) {
     if (key === "bad") return new Response("{}", { status: 401 });
-    return Response.json({ data: LIVE.map((id) => ({ id, active: true })) });
+    return Response.json({ data: LIVE.map((m) => (typeof m === "string" ? { id: m, active: true } : { active: true, ...m })) });
   }
   const body = JSON.parse(init.body);
   calls.push({ key, model: body.model, body });
@@ -121,10 +121,10 @@ assert.equal(calls[0].model, K2, "retired model is no longer tried");
 // Code Init models pick their own Groq models; any other name (old Gemini names, raw Groq ids) gets "pro".
 fresh();
 out = await ask({ model: "code" }, env);
-assert.deepEqual([out.model, out.text], ["code", `answer from ${K2}`]);
+assert.deepEqual([out.model, out.text], ["code", `answer from ${MODELS.code[0]}`]);
 out = await ask({ model: "fast" }, env);
 assert.deepEqual([out.model, out.text], ["fast", "answer from openai/gpt-oss-20b"]);
-for (const model of ["gemini-3.5-flash", "llama-3.1-8b-instant", "toString", "__proto__"]) {
+for (const model of ["gemini-3.5-flash", "openai/gpt-oss-20b", "toString", "__proto__"]) {
   out = await ask({ model }, env);
   assert.equal(out.model, "pro", model);
 }
@@ -168,8 +168,18 @@ fresh();
 let list = await models(env, groq);
 assert.deepEqual(list, { connected: true, keys: 3, default: "pro", models: ["pro", "fast", "code"], vision: true });
 fresh();
-LIVE = ["llama-3.1-8b-instant"];
-assert.deepEqual(await models(env, groq), { connected: true, keys: 3, default: "fast", models: ["fast"], vision: false });
+LIVE = ["openai/gpt-oss-20b"];
+assert.deepEqual(await models(env, groq), { connected: true, keys: 3, default: "pro", models: ["pro", "fast", "code"], vision: false });
+fresh();
+LIVE = ["whisper-large-v3"];
+assert.deepEqual(await models(env, groq), { connected: true, keys: 3, default: null, models: [], vision: false });
+assert.equal((await ask({}, env)).status, 503);
+// A Groq model outside the list that takes images is used for images.
+fresh();
+LIVE = ["openai/gpt-oss-20b", { id: "acme/seeing-model", input_modalities: ["text", "image"] }];
+assert.equal((await models(env, groq)).vision, true);
+await chat(env, { messages: [{ role: "user", content: [{ type: "text", text: "look" }, { type: "image_url", image_url: { url: "data:image/png;base64,AAAA" } }] }] }, groq);
+assert.equal(calls.at(-1).model, "acme/seeing-model");
 LIVE = [...new Set(Object.values(MODELS).flat())];
 
 // Streaming: pieces, then done with the model and usage.

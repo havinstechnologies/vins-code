@@ -40,13 +40,15 @@ type Fetcher = typeof fetch;
 // Code Init's models and the Groq models behind each, best first. The pages only ever see the ids
 // (their names live in Firestore content/ai). Groq's live list decides which Groq models are tried;
 // one Groq retires drops out, and a Code Init model is offered while any of its Groq models works.
+// Checked against Groq's live list on 2026-12-03, when it offered gpt-oss-120b, gpt-oss-20b and qwen3.8-27b (text + images).
 export const MODELS: Record<string, string[]> = {
-  pro: ["openai/gpt-oss-120b", "moonshotai/kimi-k2-instruct-0905", "llama-3.3-70b-versatile", "openai/gpt-oss-20b"],
-  fast: ["openai/gpt-oss-20b", "llama-3.1-8b-instant", "llama-3.3-70b-versatile"],
-  code: ["moonshotai/kimi-k2-instruct-0905", "openai/gpt-oss-120b", "qwen/qwen3-32b", "llama-3.3-70b-versatile"],
-  // Not offered in pickers: structured answers for features, and anything with images.
-  json: ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "llama-3.3-70b-versatile", "moonshotai/kimi-k2-instruct-0905"],
-  vision: ["meta-llama/llama-4-maverick-17b-128e-instruct", "meta-llama/llama-4-scout-17b-16e-instruct"],
+  pro: ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"],
+  fast: ["openai/gpt-oss-20b", "qwen/qwen3.8-27b", "openai/gpt-oss-120b"],
+  code: ["qwen/qwen3.8-27b", "openai/gpt-oss-120b", "openai/gpt-oss-20b"],
+  // Not offered in pickers: structured answers for features, and anything with images. Any other Groq
+  // model that lists image input is tried for images after these.
+  json: ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"],
+  vision: ["qwen/qwen3.8-27b"],
 };
 export const PICKABLE = ["pro", "fast", "code"];
 export const DEFAULT_MODEL = "pro";
@@ -90,10 +92,11 @@ function waitMs(res: Response) {
   const ms = m ? ((Number(m[1] || 0) * 60 + Number(m[2] || 0)) * 60 + Number(m[3] || 0)) * 1000 : 0;
   return Math.min(Math.max(ms, 10_000), 24 * 3600_000);
 }
-export function _reset() { turn = 0; resting.clear(); live = { models: null, exp: 0 }; }
+export function _reset() { turn = 0; resting.clear(); live = { models: null, images: [], exp: 0 }; }
 
 // ---------- Groq's live model list (cached 10 minutes) ----------
-let live: { models: Set<string> | null; exp: number } = { models: null, exp: 0 };
+// models: every active model; images: the ones that take image input.
+let live: { models: Set<string> | null; images: string[]; exp: number } = { models: null, images: [], exp: 0 };
 async function liveModels(env: Env, fetcher: Fetcher): Promise<Set<string> | null> {
   if (live.models && Date.now() < live.exp) return live.models;
   for (const key of keysOf(env).filter((k) => !rests(k))) {
@@ -102,8 +105,9 @@ async function liveModels(env: Env, fetcher: Fetcher): Promise<Set<string> | nul
       if (res.status === 401) { resting.set(key, Date.now() + KEY_REJECTED_MS); continue; }
       if (!res.ok) continue;
       const data: any = await res.json();
-      const ids = (data?.data || []).filter((m) => m?.active !== false).map((m) => String(m.id));
-      live = { models: new Set(ids), exp: Date.now() + 10 * 60_000 };
+      const active = (data?.data || []).filter((m) => m?.active !== false);
+      const images = active.filter((m) => Array.isArray(m.input_modalities) && m.input_modalities.includes("image")).map((m) => String(m.id));
+      live = { models: new Set(active.map((m) => String(m.id))), images, exp: Date.now() + 10 * 60_000 };
       return live.models;
     } catch { /* try the next key */ }
   }
@@ -114,14 +118,15 @@ async function liveModels(env: Env, fetcher: Fetcher): Promise<Set<string> | nul
 async function chainFor(env: Env, req: ChatRequest, fetcher: Fetcher) {
   const id = hasImages(req) ? "vision" : req.model && Object.hasOwn(MODELS, req.model) ? req.model : DEFAULT_MODEL;
   const offered = await liveModels(env, fetcher);
-  return { id, models: offered ? MODELS[id].filter((m) => offered.has(m)) : MODELS[id] };
+  const ids = id === "vision" ? [...new Set([...MODELS.vision, ...live.images])] : MODELS[id];
+  return { id, models: offered ? ids.filter((m) => offered.has(m)) : ids };
 }
 
 export async function models(env: Env, fetcher: Fetcher = fetch): Promise<ModelList> {
   const keys = keysOf(env).length;
   if (!keys) return { connected: false, keys, default: null, models: [], vision: false };
   const offered = await liveModels(env, fetcher);
-  const works = (id: string) => Boolean(offered) && MODELS[id].some((m) => offered.has(m));
+  const works = (id: string) => Boolean(offered) && (MODELS[id].some((m) => offered.has(m)) || (id === "vision" && live.images.length > 0));
   const pickable = PICKABLE.filter(works);
   return { connected: Boolean(offered), keys, default: pickable.includes(DEFAULT_MODEL) ? DEFAULT_MODEL : pickable[0] || null, models: pickable, vision: works("vision") };
 }

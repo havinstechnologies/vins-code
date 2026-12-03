@@ -94,13 +94,13 @@ await t("models without the backend: none available", async () => {
 await t("models: Code Init's models (no Groq ids), with today's quota", async () => {
   const r = await runLive(req("/models", { method: "GET", tok: await token() }));
   assert.deepEqual(r.data, { ai: { models: ["pro", "fast", "code"], default: "pro", available: true, vision: true, dailyLimit: 3, left: 3, unlimited: false } });
-  assert.ok(!/groq|gpt-oss|llama/i.test(r.text));
+  assert.ok(!/groq|gpt-oss|qwen|llama/i.test(r.text));
 });
 await t("chat: answer, model, usage; quota counted", async () => {
   kv.clear(); sent.length = 0;
   const r = await runLive(req("/chat", { body: { model: "code", system: "be kind", maxTokens: 256, temperature: 0.3, ...msg() }, tok: await token() }));
   assert.equal(r.status, 200);
-  assert.deepEqual(r.data, { model: "code", text: "answer from moonshotai/kimi-k2-instruct-0905", truncated: false, usage: { input: 7, output: 2 }, left: 2, unlimited: false });
+  assert.deepEqual(r.data, { model: "code", text: `answer from ${backend.MODELS.code[0]}`, truncated: false, usage: { input: 7, output: 2 }, left: 2, unlimited: false });
   assert.deepEqual(sent[0].messages, [{ role: "system", content: "be kind" }, { role: "user", content: "hello" }]);
   assert.equal(sent[0].max_completion_tokens, 256);
 });
