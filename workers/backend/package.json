@@ -1,0 +1,9 @@
+{
+  "name": "vins-code-backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "for t in tests/*.test.mjs; do node \"$t\" || exit 1; done",
+    "deploy": "wrangler deploy"
+  }
+}

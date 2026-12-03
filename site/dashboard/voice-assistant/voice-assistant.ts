@@ -4,7 +4,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { prefs, setPrefs } from "../../shared/account-store.js";
 import { aiModels } from "../../shared/ai-models.js";
 
-const API = "https://vins-code-genai.havinstechnologies.workers.dev";
+const API = "https://vins-code-backend.havinstechnologies.workers.dev";
 // Vins Code pages the assistant can open in its workspace window, by spoken name (spaces removed).
 const PAGES = {
   dashboard: "/dashboard/", home: "/dashboard/", tasks: "/dashboard/tasks/", statictasks: "/dashboard/tasks/static/",

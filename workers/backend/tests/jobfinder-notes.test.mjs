@@ -1,7 +1,7 @@
-// Tests for /notes/summary (notes.js). Run: node workers/jobfinder/notes.test.mjs
+// Tests for /notes/summary (notes.js). Run: node workers/backend/tests/jobfinder-notes.test.mjs
 import assert from "node:assert/strict";
-import { handle, _resetJwks } from "./src/index.js";
-import { cleanSummary, noteText } from "./src/notes.js";
+import { handle, _resetJwks } from "../src/jobfinder/index.js";
+import { cleanSummary, noteText } from "../src/jobfinder/notes.js";
 
 const SITE = "https://vins-code.havinstechnologies.workers.dev";
 const SHA = "1d8344012338bf04a70d7af55efe7300a9dbce7a";

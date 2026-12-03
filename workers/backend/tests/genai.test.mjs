@@ -1,10 +1,10 @@
-// Local tests for the Gen AI Worker. Run: node workers/genai/test.mjs
+// Local tests for the Gen AI Worker. Run: node workers/backend/tests/genai.test.mjs
 // Uses a locally generated RSA key to sign test Firebase tokens and a fake Google key server.
-// The AI routes run against the real AI backend (workers/ai) with a stand-in for Groq's API; without the
+// The AI routes run against the real AI backend (workers/backend/src/ai) with a stand-in for Groq's API; without the
 // AI_BACKEND binding they must answer 503 and never call out.
 import assert from "node:assert/strict";
-import { handle, verifyFirebaseToken, _resetJwks } from "./src/index.js";
-import * as backend from "../ai/src/groq.ts";
+import { handle, verifyFirebaseToken, _resetJwks } from "../src/genai/index.js";
+import * as backend from "../src/ai/groq.ts";
 
 const ORIGIN = "https://vins-code.havinstechnologies.workers.dev";
 const kp = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);

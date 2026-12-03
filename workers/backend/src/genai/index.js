@@ -1,14 +1,14 @@
-// Vins Code — Gen AI backend (Cloudflare Worker).
+// Vins Code — Gen AI routes (part of the vins-code-backend Worker).
 //
-// The answers come from Vins Code's own AI backend, the Worker "vins-code-ai" (a pool of Groq keys, see
-// workers/ai and ai.js), through the AI_BACKEND Service Binding.
+// The answers come from Vins Code's own models (a pool of Groq keys, see ../ai/groq.ts and ai.js), through
+// env.AI_BACKEND.
 //
 //   POST /chat          { model?, system?, messages:[{role,content}], temperature?, maxTokens? }
 //                       -> { model, text, truncated, usage, left, unlimited }
 //   POST /voice/vision  same, plus image: { mimeType, data } (a screen snapshot) -> same
 //   GET  /models        -> { ai: { models, default, available, vision, dailyLimit, left, unlimited } }
 // model is a Vins Code model id ("pro", "fast", "code"); the pages read their names from Firestore content/ai.
-// Which Groq model answers stays inside vins-code-ai.
+// Which Groq model answers stays inside ../ai/groq.ts.
 //   /notebook/*         -> Jupyter notebooks, Gemini-compatible (see handleNotebook)
 //   /resume/*           -> AI Resume Builder, Gemini-compatible (see handleResume)
 //   /cli/*              -> Vins Code CLI (see cli.js)
@@ -18,7 +18,7 @@
 // - Every request needs a Firebase ID token (Authorization: Bearer <token>) for project vins-code.
 //   Tokens are verified here (RS256 signature against Google's public keys, issuer, audience, expiry).
 // - CORS only allows the Vins Code site origins.
-// - No API key lives here: the Groq keys stay in vins-code-ai. Each account gets DAILY_LIMIT chat messages,
+// - No API key lives here: the Groq keys are only read by ../ai/groq.ts. Each account gets DAILY_LIMIT chat messages,
 //   NOTEBOOK_DAILY_LIMIT notebook requests and RESUME_DAILY_LIMIT resume requests per day (KV); "unlimited" turns a cap off.
 
 import { handleCli } from "./cli.js";
@@ -245,7 +245,7 @@ export async function handle(request, env, fetcher = fetch) {
   const ch = cors(origin, env);
 
   if (request.method === "OPTIONS") return ch ? new Response(null, { status: 204, headers: ch }) : new Response(null, { status: 403 });
-  if (url.pathname === "/" && request.method === "GET") return json({ ok: true, service: "vins-code-genai" });
+  if (url.pathname === "/" && request.method === "GET") return json({ ok: true, service: "vins-code-backend" });
 
   // Vins Code CLI: terminals send no Origin and use their own token; /cli/approve needs the site login.
   if (url.pathname.startsWith("/cli/")) {

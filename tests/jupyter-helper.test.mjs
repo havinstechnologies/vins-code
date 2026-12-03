@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 
 const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const srcOr = (rel) => { const s = path.join(REPO, "src", rel); return fs.existsSync(s) ? s : path.join(REPO, rel); };
-const { validateChat: validateGemini } = await import(path.join(REPO, "workers/genai/src/index.js"));
+const { validateChat: validateGemini } = await import(path.join(REPO, "workers/backend/src/genai/index.js"));
 
 let passed = 0;
 const t = async (name, fn) => {
@@ -178,7 +178,7 @@ globalThis.localStorage = {
 globalThis.window = globalThis;
 
 // ---------- mocked Worker endpoints ----------
-const GEM = "https://vins-code-genai.havinstechnologies.workers.dev";
+const GEM = "https://vins-code-backend.havinstechnologies.workers.dev";
 const calls = [];
 let geminiReply = null;
 
@@ -588,7 +588,7 @@ await t("the notebook shim keeps the provider key out of the browser", async () 
   assert.match(shim, /def connect\(token\)/, "takes the learner's token, not a provider key");
   assert.match(shim, /class _Interactions/, "supports client.interactions.create");
   assert.match(shim, /"gemini-2\.5-flash": "gemini-3\.5-flash"/, "maps legacy model names");
-  assert.match(shim, /vins-code-genai\.havinstechnologies\.workers\.dev\/notebook/, "talks to the proxy");
+  assert.match(shim, /vins-code-backend\.havinstechnologies\.workers\.dev\/notebook/, "talks to the proxy");
   assert.match(shim, /api_key=None/, "Client accepts a connection tag in api_key");
   assert.match(shim, /CONNECTION_TAGS = \("vardan", "veera", "abi"\)/, "only the three named tags are supported");
   assert.match(shim, /vinsCodeTag/, "the selected connection tag is sent to the Worker");

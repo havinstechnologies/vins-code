@@ -1,4 +1,4 @@
-// Vins Code — Job Applier backend (part of the vins-code-genai Worker).
+// Vins Code — Job Applier backend (part of the vins-code-backend Worker).
 //
 //   POST /jobs/link   (Firebase ID token)  -> { token }  long-lived extension token for this account
 //   POST /jobs/unlink (extension token)    -> revoke it

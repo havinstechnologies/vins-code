@@ -15,7 +15,7 @@ export default () => (
         <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js" crossorigin />
         <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js" crossorigin />
         <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js" crossorigin />
-        <link rel="preconnect" href="https://vins-code-jobfinder.havinstechnologies.workers.dev" crossorigin />
+        <link rel="preconnect" href="https://vins-code-backend.havinstechnologies.workers.dev" crossorigin />
       </>}
       scripts={<>
         <script type="module" src="/dashboard/dashboard.js"></script>

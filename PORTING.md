@@ -15,7 +15,8 @@ owner says it can go live (`MAINTENANCE` in `wrangler.json`).
 | `site/` | Everything served as a static file, same paths as the URLs. `.ts` → obfuscated `.js` |
 | `build.mjs` | `site/` → `dist/` (esbuild + javascript-obfuscator). Runs on every deploy via `wrangler.json` `build` |
 | `apps/ai-resume/` | Magic Resume source (TypeScript); its build is vendored in `site/ai-resume/` |
-| `workers/` | Separate Cloudflare Workers (ai, genai, jobfinder, freellm) |
+| `workers/backend/` | Worker `vins-code-backend`: AI (`src/ai`), Gen AI routes (`src/genai`) and Job Finder routes (`src/jobfinder`) in one |
+| `workers/freellm/` | Free LLM APIs Worker (not deployed) |
 
 Local: `npm install`, then `npm run dev` (fast build, maintenance off) → http://localhost:8787.
 
@@ -35,5 +36,6 @@ Local: `npm install`, then `npm run dev` (fast build, maintenance off) → http:
 - [ ] `workers/*` JavaScript → TypeScript
 - [ ] Tests updated to the new paths
 - [ ] Flutter app (`mobile/`), dark theme
-- [x] Rebrand (2026-12-03): CodeInit → Vins Code, developed by Havins Technologies. Firebase project `vins-code` (Firestore `(default)`), Workers `vins-code`, `vins-code-ai`, `vins-code-genai`, `vins-code-jobfinder` on the havinstechnologies Cloudflare account, site at https://vins-code.havinstechnologies.workers.dev, repo `havinstechnologies/vins-code`
+- [x] Rebrand (2026-12-03): CodeInit → Vins Code, developed by Havins Technologies. Firebase project `vins-code` (Firestore `(default)`), Workers `vins-code` (site) and `vins-code-backend` on the havinstechnologies Cloudflare account, site at https://vins-code.havinstechnologies.workers.dev, repo `havinstechnologies/vins-code`
+- [x] One backend (2026-12-03): `vins-code-ai`, `vins-code-genai` and `vins-code-jobfinder` merged into `workers/backend` (Worker `vins-code-backend`, https://vins-code-backend.havinstechnologies.workers.dev). genai and jobfinder call the AI in-process through `env.AI_BACKEND`; one `QUOTA` KV namespace (key prefixes don't overlap). Needs the `GROQ_API_KEYS` secret. Redeploy by hand: `cd workers/backend && npx wrangler deploy`; git push only deploys the site. Tests: `npm test` in that folder
 - [x] Live (2026-12-03): `MAINTENANCE` → "off" and `run_worker_first` → false. To close the site again set both back ("on", true)

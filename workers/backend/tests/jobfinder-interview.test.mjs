@@ -1,7 +1,7 @@
-// Tests for /interview (interview.js). Run: node workers/jobfinder/interview.test.mjs
+// Tests for /interview (interview.js). Run: node workers/backend/tests/jobfinder-interview.test.mjs
 import assert from "node:assert/strict";
-import { handle, _resetJwks } from "./src/index.js";
-import { cleanSetup, cleanTurn, cleanReport } from "./src/interview.js";
+import { handle, _resetJwks } from "../src/jobfinder/index.js";
+import { cleanSetup, cleanTurn, cleanReport } from "../src/jobfinder/interview.js";
 
 const SITE = "https://vins-code.havinstechnologies.workers.dev";
 const kp = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);

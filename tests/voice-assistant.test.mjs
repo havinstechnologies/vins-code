@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 // Tests exercise the readable authored source in src/ (the served copy is obfuscated at build time).
 const srcOr = (rel) => { const s = path.join(REPO, "src", rel); return fs.existsSync(s) ? s : path.join(REPO, rel); };
-const { validateChat, validateVoiceVision } = await import(path.join(REPO, "workers/genai/src/index.js"));
+const { validateChat, validateVoiceVision } = await import(path.join(REPO, "workers/backend/src/genai/index.js"));
 let passed = 0;
 const t = async (name, fn) => {
   try { await fn(); passed++; console.log("PASS", name); }
@@ -111,7 +111,7 @@ globalThis.speechSynthesis = {
   cancel() { activeUtterance = null; },
 };
 
-const API = "https://vins-code-genai.havinstechnologies.workers.dev";
+const API = "https://vins-code-backend.havinstechnologies.workers.dev";
 const calls = [];
 let nextAnswer = null;
 globalThis.fetch = async (url, init = {}) => {

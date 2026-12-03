@@ -1,7 +1,7 @@
-// Tests for vins-code-ai (the Groq key pool). Run: node workers/ai/test.mjs
+// Tests for the backend AI (the Groq key pool). Run: node workers/backend/tests/ai.test.mjs
 // A stand-in for Groq's API decides each answer from the key and model it was sent.
 import assert from "node:assert/strict";
-import { chat, stream, models, keysOf, _reset, MODELS } from "./src/groq.ts";
+import { chat, stream, models, keysOf, _reset, MODELS } from "../src/ai/groq.ts";
 
 const K2 = MODELS.pro[1];   // the Groq model "pro" falls back to first
 let LIVE = [...new Set(Object.values(MODELS).flat()), "whisper-large-v3"];
@@ -198,4 +198,4 @@ fresh();
 events = await readAll(await stream({}, { messages: [{ role: "user", content: "hi" }] }, groq));
 assert.deepEqual(events, [{ error: "AI isn't connected yet.", status: 503 }]);
 
-console.log("vins-code-ai: all tests passed");
+console.log("vins-code-backend ai: all tests passed");

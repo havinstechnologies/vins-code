@@ -1,4 +1,4 @@
-// Vins Code — Job Finder AI features (part of the vins-code-jobfinder Worker).
+// Vins Code — Job Finder AI features (part of the vins-code-backend Worker).
 //   /jobs/match -> score how well a job fits the resume    /jobs/cover -> cover letter / answer
 //   /jobs/find  -> a search plan (keywords + filters) built from the resume
 // AI answers come from ai.js (not connected yet), for a signed-in extension user, counted against a daily limit.

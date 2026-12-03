@@ -1,4 +1,4 @@
-// Vins Code — Dynamic tasks (part of the vins-code-jobfinder Worker).
+// Vins Code — Dynamic tasks (part of the vins-code-backend Worker).
 //   POST /tasks/generate (Firebase ID token) { topic, subtopic?, kind: "write"|"fix", level: "easy"|"medium"|"hard", avoid?: [titles] }
 //     -> { task: { title, brief, starter, solution, hints }, left }
 // The task comes from the AI in ai.js (not connected yet: the route answers 503 and spends no quota).

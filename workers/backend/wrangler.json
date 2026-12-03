@@ -1,21 +1,18 @@
 {
-  "name": "vins-code-jobfinder",
-  "main": "src/index.js",
+  "name": "vins-code-backend",
+  "main": "src/index.ts",
   "compatibility_date": "2026-09-01",
   "workers_dev": true,
   "kv_namespaces": [
     {
       "binding": "QUOTA",
-      "id": "9227e8fb6a6b4075b8be12f005121354"
-    }
-  ],
-  "services": [
-    {
-      "binding": "AI_BACKEND",
-      "service": "vins-code-ai"
+      "id": "bbfb7ed443d54ae2ad5ad80c5c6f251a"
     }
   ],
   "vars": {
+    "DAILY_LIMIT": "unlimited",
+    "NOTEBOOK_DAILY_LIMIT": "unlimited",
+    "RESUME_DAILY_LIMIT": "30",
     "JOBS_DAILY_LIMIT": "200",
     "FEATURE_DAILY_LIMIT": "60",
     "TASKS_DAILY_LIMIT": "40",

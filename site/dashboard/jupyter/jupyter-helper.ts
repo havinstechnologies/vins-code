@@ -6,7 +6,7 @@ import { LOCAL_IMPORTS_PY, watchDocumentKernels } from "./kernel-bridge.js";
 import { prefs, setPrefs } from "../../shared/account-store.js";
 import { aiModels } from "../../shared/ai-models.js";
 
-const AI_API = "https://vins-code-genai.havinstechnologies.workers.dev";
+const AI_API = "https://vins-code-backend.havinstechnologies.workers.dev";
 const SYSTEM_BASE = "You are Vins Code's Jupyter notebook helper. Help with Python, data science, notebook errors, outputs, and clear learning explanations. Be concise and practical. Never claim you ran code or saw notebook content that the user did not provide.";
 // The chosen model and API tag are saved on the account (users/{uid}/prefs/jupyter).
 let saved: Record<string, any> = {};

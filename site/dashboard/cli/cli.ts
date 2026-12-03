@@ -2,7 +2,7 @@
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 
-const API = "https://vins-code-genai.havinstechnologies.workers.dev";
+const API = "https://vins-code-backend.havinstechnologies.workers.dev";
 const firebaseConfig = {
   apiKey: "AIzaSyAIJgNt0nogwrrZMXCikLxmxH-w5NA-eA4", authDomain: "vins-code.firebaseapp.com", projectId: "vins-code",
   storageBucket: "vins-code.firebasestorage.app", messagingSenderId: "581062302779", appId: "1:581062302779:web:c3ab1f51c0e3d04d95d01e", measurementId: "G-0DBVT391NB",

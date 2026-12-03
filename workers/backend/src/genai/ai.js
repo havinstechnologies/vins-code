@@ -1,6 +1,5 @@
-// The Gen AI Worker's AI: Vins Code's own backend, the Worker "vins-code-ai" (a pool of Groq keys, see
-// workers/ai), reached over RPC through the AI_BACKEND Service Binding. Without the binding every AI route
-// answers 503 "AI isn't connected yet."
+// Gen AI's AI: Vins Code's own models (a pool of Groq keys, see ../ai/groq.ts), reached through
+// env.AI_BACKEND, which ../index.ts fills in. Without it every AI route answers 503 "AI isn't connected yet."
 export const NOT_CONNECTED = "AI isn't connected yet.";
 const FAILED = { error: "The AI could not answer right now. Try again.", status: 502 };
 const NONE = { connected: false, keys: 0, default: null, models: [], vision: false };

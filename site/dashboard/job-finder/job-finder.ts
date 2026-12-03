@@ -1,11 +1,11 @@
 // Job Finder page — AI job tools with no extension needed. Signed-in Vins Code users only.
-// Resume comes from the account; the job is pasted. Calls the vins-code-jobfinder Worker with the
+// Resume comes from the account; the job is pasted. Calls the vins-code-backend Worker with the
 // Firebase login token; the Worker runs the AI.
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
-const API = "https://vins-code-jobfinder.havinstechnologies.workers.dev";
+const API = "https://vins-code-backend.havinstechnologies.workers.dev";
 const firebaseConfig = {
   apiKey: "AIzaSyAIJgNt0nogwrrZMXCikLxmxH-w5NA-eA4",
   authDomain: "vins-code.firebaseapp.com",

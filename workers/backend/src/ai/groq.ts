@@ -1,8 +1,8 @@
 // Vins Code AI backend: one pool of Groq API keys behind every AI feature on vins-code.havinstechnologies.workers.dev.
 //
-// The other Workers (vins-code-genai, vins-code-jobfinder) reach it through a Service Binding (env.AI_BACKEND)
-// and call chat(), stream() and models() over RPC (see index.ts). It has no public URL, so the keys never
-// leave this Worker and nothing outside Vins Code can spend them.
+// Part of the vins-code-backend Worker: genai/ and jobfinder/ call chat(), stream() and models() in-process
+// through env.AI_BACKEND (see ../index.ts). No route calls Groq without a signed-in user, and the keys never
+// leave the Worker.
 //
 // Keys: the GROQ_API_KEYS secret holds one or more keys, separated by commas, spaces or new lines.
 // Each request starts at the next key in turn. A key that Groq rate-limits (429) on a model rests on that

@@ -15,6 +15,6 @@
     "allowImportingTsExtensions": true,
     "types": []
   },
-  "include": ["worker", "site/**/*.ts", "types", "workers/ai/src"],
+  "include": ["worker", "site/**/*.ts", "types", "workers/backend/src"],
   "exclude": ["dist", "apps", "site/jupyterlite", "site/ai-resume"]
 }

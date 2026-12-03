@@ -1,7 +1,7 @@
-// Tests for the Job Applier routes (jobs.js). Run: node workers/genai/jobs.test.mjs
+// Tests for the Job Applier routes (jobs.js). Run: node workers/backend/tests/jobfinder-jobs.test.mjs
 import assert from "node:assert/strict";
-import { handle, _resetJwks } from "./src/index.js";
-import { sanitizeAction, validateStep, isAllowedUrl, buildPrompt } from "./src/jobs.js";
+import { handle, _resetJwks } from "../src/jobfinder/index.js";
+import { sanitizeAction, validateStep, isAllowedUrl, buildPrompt } from "../src/jobfinder/jobs.js";
 
 const SITE = "https://vins-code.havinstechnologies.workers.dev";
 const EXT = "chrome-extension://lfbhifanemiohahpkeebdffjbiimgflo";

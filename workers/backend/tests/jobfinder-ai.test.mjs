@@ -1,8 +1,8 @@
-// The Job Finder's AI calls through the AI backend (workers/ai) with a stand-in for Groq. Run: node ai.test.mjs
+// The Job Finder's AI calls through the AI backend (workers/backend/src/ai) with a stand-in for Groq. Run: node workers/backend/tests/jobfinder-ai.test.mjs
 import assert from "node:assert/strict";
-import { askJson, nextStep, parseJsonReply } from "./src/ai.js";
-import { callStepModel } from "./src/jobs.js";
-import * as backend from "../ai/src/groq.ts";
+import { askJson, nextStep, parseJsonReply } from "../src/jobfinder/ai.js";
+import { callStepModel } from "../src/jobfinder/jobs.js";
+import * as backend from "../src/ai/groq.ts";
 
 const sent = [];
 let reply = '{"fit": 82}';

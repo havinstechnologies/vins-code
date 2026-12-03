@@ -1,4 +1,4 @@
-// Vins Code — AI mock interviews (part of the vins-code-jobfinder Worker).
+// Vins Code — AI mock interviews (part of the vins-code-backend Worker).
 //   POST /interview (Firebase ID token)
 //     { action: "turn", setup, history: [{ q, a }], current?: { q, a } }
 //       -> { feedback?: { score, verdict, strengths, improve, ideal }, question?: { text, topic }, left }

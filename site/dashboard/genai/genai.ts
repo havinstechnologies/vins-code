@@ -1,4 +1,4 @@
-// Gen AI Playground front end. Talks to the vins-code-genai Cloudflare Worker with the user's Firebase ID token.
+// Gen AI Playground front end. Talks to the vins-code-backend Worker with the user's Firebase ID token.
 // Models are Vins Code's own (names in Firestore content/ai); the AI service behind them holds every key.
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
@@ -8,7 +8,7 @@ import {
   getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, getDoc, getDocs, query, orderBy, limit, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
-const API = "https://vins-code-genai.havinstechnologies.workers.dev";
+const API = "https://vins-code-backend.havinstechnologies.workers.dev";
 const firebaseConfig = {
   apiKey: "AIzaSyAIJgNt0nogwrrZMXCikLxmxH-w5NA-eA4",
   authDomain: "vins-code.firebaseapp.com",

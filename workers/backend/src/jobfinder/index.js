@@ -1,4 +1,4 @@
-// Vins Code — Job Finder backend (Cloudflare Worker "vins-code-jobfinder").
+// Vins Code — Job Finder routes (part of the vins-code-backend Worker).
 //
 // Powers the Job Applier Chrome extension and the vins-code.havinstechnologies.workers.dev Tools → Job Applier page.
 //   POST /jobs/link   (Firebase ID token)  -> { token }   30-day extension token for this account
@@ -93,7 +93,7 @@ export async function handle(request, env, fetcher = fetch, opts = {}) {
   const ch = cors(origin, env);
 
   if (request.method === "OPTIONS") return ch ? new Response(null, { status: 204, headers: ch }) : new Response(null, { status: 403 });
-  if (url.pathname === "/" && request.method === "GET") return json({ ok: true, service: "vins-code-jobfinder" });
+  if (url.pathname === "/" && request.method === "GET") return json({ ok: true, service: "vins-code-backend" });
   if (!ch) return json({ error: "Origin not allowed." }, 403);
   const reply = (body, status = 200) => json(body, status, ch);
 

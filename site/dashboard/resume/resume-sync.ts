@@ -178,7 +178,7 @@ onAuthStateChanged(auth, async (user) => {
   if (!user || started) return; // signed-out users are sent to login by dashboard.js
   uid = user.uid;
   // Vins Code AI: the editor asks for the current login token to sign its AI requests
-  // (checked by the vins-code-genai Worker; the AI keys stay on the server).
+  // (checked by the vins-code-backend Worker; the AI keys stay on the server).
   window.vinscodeGetIdToken = (forceRefresh = false) => {
     if (!auth.currentUser) return Promise.reject(new Error("Please sign in again."));
     return auth.currentUser.getIdToken(forceRefresh);

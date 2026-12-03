@@ -22,7 +22,7 @@ JupyterLite page, ?api=vardan, ?api=veera, or ?api=abi selects the default conne
 
 import json
 
-API = "https://vins-code-genai.havinstechnologies.workers.dev/notebook"
+API = "https://vins-code-backend.havinstechnologies.workers.dev/notebook"
 DEFAULT_MODEL = "pro"
 CONNECTION_TAGS = ("vardan", "veera", "abi")
 DEFAULT_CONNECTION_TAG = "veera"

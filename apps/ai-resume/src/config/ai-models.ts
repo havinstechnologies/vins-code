@@ -364,9 +364,9 @@ export const modelDisplayName = (model: AIModelProfile) =>
 
 // ---------- Vins Code ----------
 // The only AI in Vins Code's resume builder: Gemini through the Vins Code backend
-// (Cloudflare Worker "vins-code-genai"). The Gemini API key is a Worker secret; the browser
+// (Worker "vins-code-backend"). The Gemini API key is a Worker secret; the browser
 // never sees it. Requests are signed with the user's Vins Code login (see src/lib/local-api.ts).
-export const VINSCODE_AI_BASE_URL = "https://vins-code-genai.havinstechnologies.workers.dev/resume";
+export const VINSCODE_AI_BASE_URL = "https://vins-code-backend.havinstechnologies.workers.dev/resume";
 export const VINSCODE_AI_PROFILE: AIModelProfile = {
   id: "vins-code-ai",
   name: "Vins Code AI",

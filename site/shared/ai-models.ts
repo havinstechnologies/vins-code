@@ -1,7 +1,7 @@
 // Vins Code's AI models, as the pages show them. The list lives in the Vins Code database, Firestore
 // content/ai (any signed-in user can read it; it is edited in the Firebase console):
 //   { default: "pro", models: [{ id: "pro", name: "Vins Code Pro", note: "smartest" }, { id, name, note, hidden? }, ...] }
-// The AI service (GET /models on vins-code-genai) says which ids work right now; only those are offered, in
+// The AI service (GET /models on vins-code-backend) says which ids work right now; only those are offered, in
 // the database's order. Which provider model answers for an id is decided by the AI service, never here.
 import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { firebaseApp, DB_NAME } from "../dashboard/notes/notes-shared.js";

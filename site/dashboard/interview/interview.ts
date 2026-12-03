@@ -1,4 +1,4 @@
-// AI Interview: a mock interview with an AI interviewer (vins-code-jobfinder Worker, POST /interview).
+// AI Interview: a mock interview with an AI interviewer (vins-code-backend Worker, POST /interview).
 //   setup -> a cartoon interviewer reads each question out loud -> the learner answers by voice only
 //   (speech-to-text, live transcript, no typing) -> score, strengths, what to improve and a model answer
 //   -> next question ... -> final report.
@@ -11,7 +11,7 @@ import { firebaseApp, h, timeAgo } from "../notes/notes-shared.js";
 import { createToon, micLevel, confetti } from "./toon.js";
 import { prefs, setPrefs } from "../../shared/account-store.js";
 
-const API = "https://vins-code-jobfinder.havinstechnologies.workers.dev/interview";
+const API = "https://vins-code-backend.havinstechnologies.workers.dev/interview";
 const ROLES = ["Python Developer", "GenAI Engineer", "Data Analyst", "Cloud / DevOps Engineer", "Full-stack Developer", "Forward Deployed Engineer"];
 const LEVEL_LABEL = { fresher: "Fresher", junior: "1–2 yrs", mid: "3–5 yrs" };
 const TYPE_LABEL = { technical: "Technical", behavioural: "HR", mixed: "Mixed" };

@@ -1,6 +1,0 @@
-{
-  "name": "vins-code-jobfinder",
-  "private": true,
-  "type": "module",
-  "scripts": { "test": "node ai.test.mjs && node jobs.test.mjs && node tasks.test.mjs && node notes.test.mjs && node interview.test.mjs" }
-}

@@ -13,7 +13,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const VERSION = "1.3.0";
-const API = (process.env.VINSCODE_API || "https://vins-code-genai.havinstechnologies.workers.dev").replace(/\/+$/, "");
+const API = (process.env.VINSCODE_API || "https://vins-code-backend.havinstechnologies.workers.dev").replace(/\/+$/, "");
 const SITE = (process.env.VINSCODE_SITE || "https://vins-code.havinstechnologies.workers.dev").replace(/\/+$/, "");
 const HOME = path.join(os.homedir(), ".vinscode");
 const CONFIG = path.join(HOME, "config.json");

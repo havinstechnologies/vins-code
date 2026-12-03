@@ -1,4 +1,4 @@
-// Vins Code — AI note summaries (part of the vins-code-jobfinder Worker).
+// Vins Code — AI note summaries (part of the vins-code-backend Worker).
 //   POST /notes/summary (Firebase ID token) { commit: 40-hex sha, path: "Day-1-....ipynb", lang: "en"|"te"|"hi"|"ur"|"ta"|"mr"|"or" }
 //     -> { summary: { overview, points: [..], terms: [{ term, meaning }] }, lang, cached, left }
 //   POST /notes/summary { commit, path, langs: [..], cachedOnly: true }

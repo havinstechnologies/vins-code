@@ -1,6 +1,6 @@
-// The Job Finder Worker's AI: Vins Code's own backend, the Worker "vins-code-ai" (a pool of Groq keys, see
-// workers/ai), reached over RPC through the AI_BACKEND Service Binding. Without the binding every AI request
-// answers 503 "AI isn't connected yet." and no daily quota is spent.
+// The Job Finder's AI: Vins Code's own models (a pool of Groq keys, see ../ai/groq.ts), reached through
+// env.AI_BACKEND, which ../index.ts fills in. Without it every AI request answers 503 "AI isn't connected yet."
+// and no daily quota is spent.
 export const NOT_CONNECTED = "AI isn't connected yet.";
 
 async function ask(env, req) {
