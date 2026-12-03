@@ -9,7 +9,7 @@ type Props = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://codeinit.site/ai-resume"),
+  metadataBase: new URL("https://vins-code.havinstechnologies.workers.dev/ai-resume"),
   icons: {
     icon: "/ai-resume/icon.png",
     shortcut: "/ai-resume/icon.png",

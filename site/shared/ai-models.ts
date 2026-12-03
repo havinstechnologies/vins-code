@@ -1,7 +1,7 @@
-// Code Init's AI models, as the pages show them. The list lives in the Code Init database, Firestore
+// Vins Code's AI models, as the pages show them. The list lives in the Vins Code database, Firestore
 // content/ai (any signed-in user can read it; it is edited in the Firebase console):
-//   { default: "pro", models: [{ id: "pro", name: "CodeInit Pro", note: "smartest" }, { id, name, note, hidden? }, ...] }
-// The AI service (GET /models on codeinit-genai) says which ids work right now; only those are offered, in
+//   { default: "pro", models: [{ id: "pro", name: "Vins Code Pro", note: "smartest" }, { id, name, note, hidden? }, ...] }
+// The AI service (GET /models on vins-code-genai) says which ids work right now; only those are offered, in
 // the database's order. Which provider model answers for an id is decided by the AI service, never here.
 import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { firebaseApp, DB_NAME } from "../dashboard/notes/notes-shared.js";
@@ -14,8 +14,8 @@ const readCatalog = () => (catalog ||= getDoc(doc(getFirestore(firebaseApp(), DB
   .then((snap) => (snap.exists() ? snap.data() : {}))
   .catch((error) => { console.warn("[ai] content/ai", error?.code || error); catalog = null; return {}; }));
 
-// Without a database entry an id still gets a readable name: "pro" -> "CodeInit Pro".
-const nameFor = (id: string) => `CodeInit ${id.charAt(0).toUpperCase()}${id.slice(1)}`;
+// Without a database entry an id still gets a readable name: "pro" -> "Vins Code Pro".
+const nameFor = (id: string) => `Vins Code ${id.charAt(0).toUpperCase()}${id.slice(1)}`;
 
 /** The models to offer: the database's list, limited to the ids the AI service has working. */
 export async function aiModels(working: string[] = [], serverDefault: string | null = null): Promise<{ models: AIModel[]; default: string | null }> {

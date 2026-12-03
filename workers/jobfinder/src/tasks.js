@@ -1,4 +1,4 @@
-// Code Init — Dynamic tasks (part of the jobfinder-codeinti Worker).
+// Vins Code — Dynamic tasks (part of the vins-code-jobfinder Worker).
 //   POST /tasks/generate (Firebase ID token) { topic, subtopic?, kind: "write"|"fix", level: "easy"|"medium"|"hard", avoid?: [titles] }
 //     -> { task: { title, brief, starter, solution, hints }, left }
 // The task comes from the AI in ai.js (not connected yet: the route answers 503 and spends no quota).
@@ -19,7 +19,7 @@ const LEVELS = {
 // datetime is allowed for fixed dates (the Dates and Times topic); reading the clock with now()/today() is not.
 const FORBIDDEN = /\binput\s*\(|\bimport\s+(?:random|time|os|sys|subprocess|socket|requests|urllib|threading|asyncio)\b|\bfrom\s+(?:random|time|os|sys|subprocess|socket|requests|urllib|threading|asyncio)\b|\.(?:now|today|utcnow)\s*\(/;
 
-const SYSTEM = `You write one Python practice task for a beginner course on Code Init.
+const SYSTEM = `You write one Python practice task for a beginner course on Vins Code.
 Reply with a JSON object: {"title": string, "brief": string, "starter": string, "solution": string, "hints": [string, string, string]}.
 
 Rules:
@@ -65,7 +65,7 @@ export function cleanTask(data, kind) {
 export async function handleTaskGenerate(request, env, { reply, fetcher }) {
   if (request.method !== "POST") return reply({ error: "Not found." }, 404);
   const user = await resolveUser(request, env, fetcher);
-  if (!user) return reply({ error: "Please sign in on codeinit.site." }, 401);
+  if (!user) return reply({ error: "Please sign in on vins-code.havinstechnologies.workers.dev." }, 401);
   if (Number(request.headers.get("Content-Length") || 0) > 8000) return reply({ error: "Request too large." }, 413);
   let body;
   try { body = await request.json(); } catch { return reply({ error: "Invalid JSON." }, 400); }

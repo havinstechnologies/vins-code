@@ -1,4 +1,4 @@
-// Tests for the standalone /jupyterlite/lab/ Code Init bootstrap.
+// Tests for the standalone /jupyterlite/lab/ Vins Code bootstrap.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -14,18 +14,18 @@ const t = async (name, fn) => {
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ci-direct-"));
 fs.writeFileSync(path.join(tmp, "firebase-stub.js"), `
-export const initializeApp = () => ({ name: "codeinit" });
+export const initializeApp = () => ({ name: "vinscode" });
 export const getApps = () => [];
-export const getApp = () => ({ name: "codeinit" });
+export const getApp = () => ({ name: "vinscode" });
 export const getAuth = (app) => ({ app });
 export const onAuthStateChanged = (auth, cb) => { globalThis.__directAuthCallback = cb; };
 `);
 
-const source = fs.readFileSync(path.join(REPO, "jupyterlite/lab/codeinit-direct.js"), "utf8")
+const source = fs.readFileSync(path.join(REPO, "jupyterlite/lab/vinscode-direct.js"), "utf8")
   .replace(/from "https:\/\/www\.gstatic\.com\/firebasejs\/[^\"]+"/g, 'from "./firebase-stub.js"')
   .replace('from "../../dashboard/jupyter/kernel-bridge.js"', 'from "./kernel-bridge.js"');
 fs.copyFileSync(path.join(REPO, "dashboard/jupyter/kernel-bridge.js"), path.join(tmp, "kernel-bridge.js"));
-const modulePath = path.join(tmp, "codeinit-direct.js");
+const modulePath = path.join(tmp, "vinscode-direct.js");
 fs.writeFileSync(modulePath, source);
 
 Object.defineProperty(globalThis, "window", { configurable: true, value: globalThis });
@@ -61,7 +61,7 @@ const kernels = {
 };
 globalThis.jupyterapp = { serviceManager: { kernels }, restored: Promise.resolve() };
 
-const shim = fs.readFileSync(path.join(REPO, "dashboard/jupyter/codeinit_ai.py"), "utf8");
+const shim = fs.readFileSync(path.join(REPO, "dashboard/jupyter/vinscode_ai.py"), "utf8");
 const fetched = [];
 globalThis.fetch = async (url) => {
   fetched.push(String(url));
@@ -111,16 +111,16 @@ await t("silently injects the authenticated shim into the current kernel", async
   assert.equal(run.silent, true);
   assert.equal(run.store_history, false);
   assert.equal(run.stop_on_error, false);
-  assert.match(run.code, /_sys\.modules\["codeinit_ai"\] = _mod/);
+  assert.match(run.code, /_sys\.modules\["vinscode_ai"\] = _mod/);
   assert.match(run.code, /_mod\.set_default_connection_tag\("veera"\)/);
   assert.match(run.code, /_mod\.connect\("firebase-token-1"\)/);
-  assert.match(run.code, /_sys\.modules\.get\("codeinit_ai"\)/, "updates an existing module in place");
+  assert.match(run.code, /_sys\.modules\.get\("vinscode_ai"\)/, "updates an existing module in place");
   const encoded = run.code.match(/_b64\.b64decode\("([^\"]+)"\)/)[1];
   assert.equal(Buffer.from(encoded, "base64").toString("utf8"), shim);
   assert.deepEqual(disposed, ["kernel-1"], "temporary kernel connection is disposed");
   assert.equal(fetched.length, 1, "shim is loaded once");
-  assert.equal(globalThis.__codeInitDirect.state, "ready");
-  assert.ok(!JSON.stringify(globalThis.__codeInitDirect).includes("firebase-token"), "diagnostics expose no token");
+  assert.equal(globalThis.__vinsCodeDirect.state, "ready");
+  assert.ok(!JSON.stringify(globalThis.__vinsCodeDirect).includes("firebase-token"), "diagnostics expose no token");
 });
 
 await t("does not inject the same kernel twice for an ordinary running change", async () => {
@@ -154,13 +154,13 @@ await t("reports signed-out state without injecting", async () => {
   globalThis.__directAuthCallback(null);
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(executed.length, before);
-  assert.equal(globalThis.__codeInitDirect.state, "signed-out");
+  assert.equal(globalThis.__vinsCodeDirect.state, "signed-out");
 });
 
 await t("direct lab HTML and config load the integration", async () => {
   const html = fs.readFileSync(path.join(REPO, "jupyterlite/lab/index.html"), "utf8");
   const config = JSON.parse(fs.readFileSync(path.join(REPO, "jupyterlite/jupyter-lite.json"), "utf8"));
-  assert.match(html, /<script type="module" src="\.\/codeinit-direct\.js"><\/script>/);
+  assert.match(html, /<script type="module" src="\.\/vinscode-direct\.js"><\/script>/);
   assert.equal(config["jupyter-config-data"].exposeAppInBrowser, "true");
 });
 

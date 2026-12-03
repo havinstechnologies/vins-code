@@ -1,4 +1,4 @@
-// Python runtime for the Code Init Python page.
+// Python runtime for the Vins Code Python page.
 // Runs Pyodide (CPython compiled to WebAssembly) in a Web Worker so the page stays responsive.
 // The page owns the files (stored per account in Firestore); before each run they are written
 // into the worker's virtual disk, and any files the program creates or changes are sent back.
@@ -23,7 +23,7 @@ const readInput = (prompt) => {
     // No shared memory (page not cross-origin isolated): stop here, the page asks the user and
     // re-runs the program with every answer so far queued up.
     if (replayEOF) return undefined;
-    self._codeinit_pending_prompt = prompt;
+    self._vinscode_pending_prompt = prompt;
     return NEED_INPUT;
   }
   Atomics.store(inputCtrl, 0, 0);
@@ -36,7 +36,7 @@ const readInput = (prompt) => {
 let stdinLines = [];
 let replayEOF = false;          // replay mode: input was cancelled, so further input() gets EOF
 let echoAnswers = false;        // replay mode: show queued answers in the output
-const NEED_INPUT = "__CODEINIT_NEED_INPUT__7f3a__";
+const NEED_INPUT = "__VINSCODE_NEED_INPUT__7f3a__";
 let outBuffer = { out: "", err: "" };
 let flushTimer = 0;
 
@@ -91,35 +91,35 @@ os.chdir("${HOME}")
 if "${HOME}" not in sys.path:
     sys.path.insert(0, "${HOME}")
 
-def _codeinit_show_figures():
+def _vinscode_show_figures():
     plt = sys.modules.get("matplotlib.pyplot")
     if plt is None:
         return
-    from js import _codeinit_image
+    from js import _vinscode_image
     import warnings
     for num in plt.get_fignums():
         buf = io.BytesIO()
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             plt.figure(num).savefig(buf, format="png", bbox_inches="tight", dpi=110)
-        _codeinit_image(base64.b64encode(buf.getvalue()).decode())
+        _vinscode_image(base64.b64encode(buf.getvalue()).decode())
     plt.close("all")
 
-class _CodeinitNeedInput(BaseException):
+class _VinscodeNeedInput(BaseException):
     """Internal: pauses the program until the page has an answer (not catchable by except Exception)."""
 
-def _codeinit_input(prompt=""):
+def _vinscode_input(prompt=""):
     # Shows the input pop-up on the page and waits for the answer.
-    from js import _codeinit_read
-    answer = _codeinit_read(str(prompt))
+    from js import _vinscode_read
+    answer = _vinscode_read(str(prompt))
     if answer is None:
         raise EOFError("input() was cancelled")
-    if answer == "__CODEINIT_NEED_INPUT__7f3a__":
-        raise _CodeinitNeedInput()
+    if answer == "__VINSCODE_NEED_INPUT__7f3a__":
+        raise _VinscodeNeedInput()
     return answer
-builtins.input = _codeinit_input
+builtins.input = _vinscode_input
 
-def _codeinit_reset_modules():
+def _vinscode_reset_modules():
     # Forget modules imported from the account's own files so edits take effect on the next run.
     for name, mod in list(sys.modules.items()):
         if (getattr(mod, "__file__", None) or "").startswith("${HOME}/"):
@@ -127,12 +127,12 @@ def _codeinit_reset_modules():
     import importlib
     importlib.invalidate_caches()
 
-def _codeinit_patch_matplotlib():
+def _vinscode_patch_matplotlib():
     plt = sys.modules.get("matplotlib.pyplot")
-    if plt is not None and getattr(plt.show, "__name__", "") != "_codeinit_show":
-        def _codeinit_show(*args, **kwargs):
-            _codeinit_show_figures()
-        plt.show = _codeinit_show
+    if plt is not None and getattr(plt.show, "__name__", "") != "_vinscode_show":
+        def _vinscode_show(*args, **kwargs):
+            _vinscode_show_figures()
+        plt.show = _vinscode_show
 `;
 
 const init = async (packages, inputBuffer) => {
@@ -153,7 +153,7 @@ const init = async (packages, inputBuffer) => {
     stdin: () => (stdinLines.length ? stdinLines.shift() : readInput("")),
     autoEOF: true,
   });
-  self._codeinit_read = (prompt) => {
+  self._vinscode_read = (prompt) => {
     if (!stdinLines.length) return readInput(prompt);
     const answer = stdinLines.shift();
     if (echoAnswers) {
@@ -163,7 +163,7 @@ const init = async (packages, inputBuffer) => {
     }
     return answer;
   };
-  self._codeinit_image = (b64) => { flush(); post({ type: "image", data: b64 }); };
+  self._vinscode_image = (b64) => { flush(); post({ type: "image", data: b64 }); };
   pyodide.runPython(SETUP);
   if (packages.length) await install(packages);
   const version = pyodide.runPython("import sys; sys.version.split()[0]");
@@ -219,24 +219,24 @@ const run = async ({ code, filename, files, stdin, answers, eof }) => {
     if (/\bmatplotlib\b|\bseaborn\b|\bpandas\b.*\.plot/s.test(code) && pyodide.loadedPackages.matplotlib) {
       pyodide.runPython("import matplotlib; matplotlib.use('AGG'); import matplotlib.pyplot");
     }
-    pyodide.globals.get("_codeinit_reset_modules")();
+    pyodide.globals.get("_vinscode_reset_modules")();
     post({ type: "status", text: "Running…" });
     // Run like `python <file>`: fresh globals, __name__ == "__main__", tracebacks show the file name.
     const globals = pyodide.toPy({ __name__: "__main__", __file__: filename });
-    pyodide.globals.get("_codeinit_patch_matplotlib")();
+    pyodide.globals.get("_vinscode_patch_matplotlib")();
     try {
       await pyodide.runPythonAsync(code, { globals, filename });
     } finally {
-      pyodide.globals.get("_codeinit_patch_matplotlib")();
-      pyodide.globals.get("_codeinit_show_figures")();
+      pyodide.globals.get("_vinscode_patch_matplotlib")();
+      pyodide.globals.get("_vinscode_show_figures")();
       globals.destroy();
     }
   } catch (error) {
-    if (error && error.type === "_CodeinitNeedInput") {
+    if (error && error.type === "_VinscodeNeedInput") {
       // Ask the page for input; this partial run's output and file changes are discarded.
       outBuffer = { out: "", err: "" };
       clearTimeout(flushTimer); flushTimer = 0;
-      post({ type: "needInput", prompt: self._codeinit_pending_prompt || "" });
+      post({ type: "needInput", prompt: self._vinscode_pending_prompt || "" });
       return;
     }
     ok = false;

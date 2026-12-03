@@ -3,8 +3,8 @@ import { DashboardPage } from "../../layouts/dashboard";
 
 export default () => (
   <DashboardPage
-      description="Code Init authenticated AI engineering learning dashboard."
-      title="Learn — Code Init"
+      description="Vins Code authenticated AI engineering learning dashboard."
+      title="Learn — Vins Code"
       page="learn"
       scripts={<>
         <script type="module" src="/dashboard/dashboard.js"></script>
@@ -70,7 +70,7 @@ export default () => (
             </div>
           </article>
         </section>
-        <section class="roadmap" id="learning-roadmap" aria-label="Code Init learning method">
+        <section class="roadmap" id="learning-roadmap" aria-label="Vins Code learning method">
           <article class="roadmap-step">
             <span class="roadmap-number">01</span>
             <div>

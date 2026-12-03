@@ -105,62 +105,62 @@
      "id": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
      "name": "Llama 3.3 70B (fast)",
      "context": "24K",
-     "rateLimit": "Free on Code Init"
+     "rateLimit": "Free on Vins Code"
     },
     {
      "id": "@cf/openai/gpt-oss-120b",
      "name": "GPT-OSS 120B",
      "context": "128K",
-     "rateLimit": "Free on Code Init"
+     "rateLimit": "Free on Vins Code"
     },
     {
      "id": "@cf/openai/gpt-oss-20b",
      "name": "GPT-OSS 20B",
      "context": "128K",
-     "rateLimit": "Free on Code Init"
+     "rateLimit": "Free on Vins Code"
     },
     {
      "id": "@cf/meta/llama-4-scout-17b-16e-instruct",
      "name": "Llama 4 Scout 17B",
      "context": "131K",
-     "rateLimit": "Free on Code Init"
+     "rateLimit": "Free on Vins Code"
     },
     {
      "id": "@cf/qwen/qwen3-30b-a3b-fp8",
      "name": "Qwen3 30B",
      "context": "32K",
-     "rateLimit": "Free on Code Init"
+     "rateLimit": "Free on Vins Code"
     },
     {
      "id": "@cf/mistralai/mistral-small-3.1-24b-instruct",
      "name": "Mistral Small 3.1 24B",
      "context": "128K",
-     "rateLimit": "Free on Code Init"
+     "rateLimit": "Free on Vins Code"
     },
     {
      "id": "@cf/deepseek-ai/deepseek-r1-distill-qwen-32b",
      "name": "DeepSeek R1 Distill 32B",
      "context": "80K",
-     "rateLimit": "Free on Code Init"
+     "rateLimit": "Free on Vins Code"
     },
     {
      "id": "@cf/meta/llama-3.1-8b-instruct-fast",
      "name": "Llama 3.1 8B (fast)",
      "context": "128K",
-     "rateLimit": "Free on Code Init"
+     "rateLimit": "Free on Vins Code"
     },
     {
      "id": "@cf/mistral/mistral-7b-instruct-v0.1",
      "name": "Mistral 7B",
      "context": "32K",
-     "rateLimit": "Free on Code Init"
+     "rateLimit": "Free on Vins Code"
     }
    ],
    "baseUrl": "workers-ai://binding",
    "secret": "CLOUDFLARE_WORKERS_AI_API_KEY",
    "keyless": true,
    "binding": true,
-   "note": "Runs on Code Init's Cloudflare account \u2014 no key needed."
+   "note": "Runs on Vins Code's Cloudflare account \u2014 no key needed."
   },
   {
    "id": "opencode-zen",
@@ -322,43 +322,43 @@
      "id": "gemini-3.5-flash-lite",
      "name": "Gemini 3.5 Flash-Lite",
      "context": "1M",
-     "rateLimit": "Free on Code Init"
+     "rateLimit": "Free on Vins Code"
     },
     {
      "id": "gemini-3.5-flash",
      "name": "Gemini 3.5 Flash",
      "context": "1M",
-     "rateLimit": "Free on Code Init"
+     "rateLimit": "Free on Vins Code"
     },
     {
      "id": "gemini-3.6-flash",
      "name": "Gemini 3.6 Flash",
      "context": "1M",
-     "rateLimit": "Free on Code Init"
+     "rateLimit": "Free on Vins Code"
     },
     {
      "id": "gemini-3.7-flash",
      "name": "Gemini 3.7 Flash",
      "context": "1M",
-     "rateLimit": "Free on Code Init"
+     "rateLimit": "Free on Vins Code"
     },
     {
      "id": "gemini-3.1-flash-lite",
      "name": "Gemini 3.1 Flash-Lite",
      "context": "1M",
-     "rateLimit": "Free on Code Init"
+     "rateLimit": "Free on Vins Code"
     },
     {
      "id": "gemini-3-flash-preview",
      "name": "Gemini 3 Flash (preview)",
      "context": "1M",
-     "rateLimit": "Free on Code Init"
+     "rateLimit": "Free on Vins Code"
     }
    ],
    "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
    "secret": "GOOGLE_GEMINI_API_KEY",
    "keyless": false,
-   "note": "Key stored on Code Init's server."
+   "note": "Key stored on Vins Code's server."
   },
   {
    "id": "ollama-cloud",

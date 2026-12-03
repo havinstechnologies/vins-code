@@ -239,7 +239,7 @@ SUBS = [
          "Try john-at-mail, Meena with 120 and Riya's email again, printing <code>Rejected: ...</code> for each",
          "Print <code>Get 1: {...}</code>, <code>Update 2: True | Update 9: False</code> and <code>By course: {'Python': 2, 'SQL': 1}</code>"],
         ["Added id: 1", "Added id: 2", "Added id: 3", "Rejected: invalid email john-at-mail", "Rejected: marks must be 0-100", "Rejected: email already used",
-         "Get 1: {'id': 1, 'name': 'Riya Sharma', 'email': 'riya@codeinit.site', 'course': 'Python', 'marks': 91}", "Update 2: True | Update 9: False",
+         "Get 1: {'id': 1, 'name': 'Riya Sharma', 'email': 'riya@vinscode.site', 'course': 'Python', 'marks': 91}", "Update 2: True | Update 9: False",
          "By course: {'Python': 2, 'SQL': 1}"],
         r'''import sqlite3
 
@@ -285,16 +285,16 @@ class StudentRepo:
 
 
 repo = StudentRepo()
-for args in [(" riya sharma", "Riya@CodeInit.site", "Python", 91), ("rahul", "rahul@codeinit.site", "SQL", 64),
-             ("asha", "asha@codeinit.site", "Python", 78)]:
+for args in [(" riya sharma", "Riya@VinsCode.site", "Python", 91), ("rahul", "rahul@vinscode.site", "SQL", 64),
+             ("asha", "asha@vinscode.site", "Python", 78)]:
     print("Added id:", repo.add(Student(*args)))
-for args in [("john", "john-at-mail", "SQL", 70), ("meena", "meena@codeinit.site", "SQL", 120)]:
+for args in [("john", "john-at-mail", "SQL", 70), ("meena", "meena@vinscode.site", "SQL", 120)]:
     try:
         repo.add(Student(*args))
     except ValueError as e:
         print("Rejected:", e)
 try:
-    repo.add(Student("copy", "riya@codeinit.site", "SQL", 50))
+    repo.add(Student("copy", "riya@vinscode.site", "SQL", 50))
 except sqlite3.IntegrityError:
     print("Rejected: email already used")
 print("Get 1:", repo.get(1))
@@ -380,12 +380,12 @@ print(repo.titles())
          "Write <code>StudentIn</code> (name, email, course, marks: int = 0) and a <code>found()</code> helper raising 404 <code>Student not found</code>",
          "Add POST /api/students (201; 400 bad marks; 409 <code>email already registered</code>), GET list with a course filter, GET one, PUT /api/students/{sid}/marks?marks=N and DELETE",
          "Run the eight calls (two creates, a duplicate, two mark updates, a SQL filter, a delete and a read) and print each as <code>METHOD URL STATUS JSON</code>"],
-        ["POST /api/students 201 {'id': 1, 'name': 'Riya', 'email': 'riya@codeinit.site', 'course': 'Python', 'marks': 91}",
-         "POST /api/students 201 {'id': 2, 'name': 'Rahul', 'email': 'rahul@codeinit.site', 'course': 'SQL', 'marks': 0}",
+        ["POST /api/students 201 {'id': 1, 'name': 'Riya', 'email': 'riya@vinscode.site', 'course': 'Python', 'marks': 91}",
+         "POST /api/students 201 {'id': 2, 'name': 'Rahul', 'email': 'rahul@vinscode.site', 'course': 'SQL', 'marks': 0}",
          "POST /api/students 409 {'detail': 'email already registered'}",
-         "PUT /api/students/2/marks?marks=74 200 {'id': 2, 'name': 'Rahul', 'email': 'rahul@codeinit.site', 'course': 'SQL', 'marks': 74}",
+         "PUT /api/students/2/marks?marks=74 200 {'id': 2, 'name': 'Rahul', 'email': 'rahul@vinscode.site', 'course': 'SQL', 'marks': 74}",
          "PUT /api/students/2/marks?marks=140 400 {'detail': 'marks must be 0-100'}",
-         "GET /api/students?course=SQL 200 [{'id': 2, 'name': 'Rahul', 'email': 'rahul@codeinit.site', 'course': 'SQL', 'marks': 74}]",
+         "GET /api/students?course=SQL 200 [{'id': 2, 'name': 'Rahul', 'email': 'rahul@vinscode.site', 'course': 'SQL', 'marks': 74}]",
          "DELETE /api/students/1 200 {'deleted': 1}", "GET /api/students/1 404 {'detail': 'Student not found'}"],
         f(r'''import sqlite3
 
@@ -478,9 +478,9 @@ def delete(sid: int):
 
 client = TestClient(app)
 calls = [
-    ("post", "/api/students", {"name": "Riya", "email": "riya@codeinit.site", "course": "Python", "marks": 91}),
-    ("post", "/api/students", {"name": "Rahul", "email": "rahul@codeinit.site", "course": "SQL"}),
-    ("post", "/api/students", {"name": "Copy", "email": "RIYA@codeinit.site", "course": "SQL"}),
+    ("post", "/api/students", {"name": "Riya", "email": "riya@vinscode.site", "course": "Python", "marks": 91}),
+    ("post", "/api/students", {"name": "Rahul", "email": "rahul@vinscode.site", "course": "SQL"}),
+    ("post", "/api/students", {"name": "Copy", "email": "RIYA@vinscode.site", "course": "SQL"}),
     ("put", "/api/students/2/marks?marks=74", None),
     ("put", "/api/students/2/marks?marks=140", None),
     ("get", "/api/students?course=SQL", None),

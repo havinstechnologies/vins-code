@@ -10,10 +10,10 @@ TOPIC = T(
       ["Connect to <code>\":memory:\"</code>, set <code>conn.row_factory = sqlite3.Row</code> and create <code>students(id, name NOT NULL, email UNIQUE, marks)</code>",
        "Write <code>create_student(name, email, marks)</code> returning <code>lastrowid</code>, and <code>read_student(id)</code> returning a dict or None",
        "Write <code>update_marks(id, marks)</code> and <code>delete_student(id)</code>, each returning <code>rowcount == 1</code>; commit after every change",
-       "Create Riya (88) and Rahul (72) and print <code>Created: 1 2</code> and <code>Read: {'id': 1, 'name': 'Riya', 'email': 'riya@codeinit.site', 'marks': 88}</code>",
+       "Create Riya (88) and Rahul (72) and print <code>Created: 1 2</code> and <code>Read: {'id': 1, 'name': 'Riya', 'email': 'riya@vinscode.site', 'marks': 88}</code>",
        "Print <code>Update: True False</code> (Rahul to 80, then id 99) and <code>Rahul now: 80</code>",
        "Print <code>Delete: True False</code> (Riya twice), <code>Read deleted: None</code> and <code>Left: [{'name': 'Rahul', 'marks': 80}]</code>"],
-      ["Created: 1 2", "Read: {'id': 1, 'name': 'Riya', 'email': 'riya@codeinit.site', 'marks': 88}", "Update: True False", "Rahul now: 80", "Delete: True False",
+      ["Created: 1 2", "Read: {'id': 1, 'name': 'Riya', 'email': 'riya@vinscode.site', 'marks': 88}", "Update: True False", "Rahul now: 80", "Delete: True False",
        "Read deleted: None", "Left: [{'name': 'Rahul', 'marks': 80}]"],
       r'''import sqlite3
 
@@ -45,8 +45,8 @@ def delete_student(student_id):
     return cur.rowcount == 1
 
 
-riya = create_student("Riya", "riya@codeinit.site", 88)
-rahul = create_student("Rahul", "rahul@codeinit.site", 72)
+riya = create_student("Riya", "riya@vinscode.site", 88)
+rahul = create_student("Rahul", "rahul@vinscode.site", 72)
 print("Created:", riya, rahul)
 print("Read:", read_student(riya))
 print("Update:", update_marks(rahul, 80), update_marks(99, 50))
@@ -505,11 +505,11 @@ def run(sql, params=()):
 
 
 INSERT = "INSERT INTO users VALUES (?, ?)"
-print(run(INSERT, ("riya@codeinit.site", "Riya")))
-print(run(INSERT, ("riya@codeinit.site", "Copy")))
-print(run(INSERT, ("asha@codeinit.site", None)))
-print(run("INSERT INTO user VALUES (?, ?)", ("b@codeinit.site", "B")))
-print(run(INSERT, ("c@codeinit.site",)))
+print(run(INSERT, ("riya@vinscode.site", "Riya")))
+print(run(INSERT, ("riya@vinscode.site", "Copy")))
+print(run(INSERT, ("asha@vinscode.site", None)))
+print(run("INSERT INTO user VALUES (?, ?)", ("b@vinscode.site", "B")))
+print(run(INSERT, ("c@vinscode.site",)))
 print(run("SELEC * FROM users"))
 print("Users:", conn.execute("SELECT COUNT(*) FROM users").fetchone()[0])
 ''',
@@ -532,8 +532,8 @@ def add(address):
         return "duplicate"
 
 
-print(add("riya@codeinit.site"))
-print(add("riya@codeinit.site"))
+print(add("riya@vinscode.site"))
+print(add("riya@vinscode.site"))
 print("Stored:", conn.execute("SELECT COUNT(*) FROM email").fetchone()[0])
 ''',
         "added\nduplicate\nStored: 1",
@@ -551,8 +551,8 @@ def add(address):
         return "duplicate"
 
 
-print(add("riya@codeinit.site"))
-print(add("riya@codeinit.site"))
+print(add("riya@vinscode.site"))
+print(add("riya@vinscode.site"))
 print("Stored:", conn.execute("SELECT COUNT(*) FROM emails").fetchone()[0])
 ''',
         "Read the error class name in the traceback; that's the one to catch."),

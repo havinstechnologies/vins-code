@@ -135,7 +135,7 @@ const PreviewDock = ({
       router.push({ to: "/app/workbench/$id", params: { id: newId } });
 
       requestAnimationFrame(() => {
-        // Code Init: hash routing, the route lives in location.hash
+        // Vins Code: hash routing, the route lives in location.hash
         if (window.location.hash.replace(/^#/, "") !== targetPath) {
           window.location.hash = targetPath;
         }

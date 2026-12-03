@@ -1,4 +1,4 @@
-// Code Init Code Visualizer: the learner writes Python, viz-worker.js runs it and records every step, and this page
+// Vins Code Code Visualizer: the learner writes Python, viz-worker.js runs it and records every step, and this page
 // plays the steps back: the line about to run, each function call's variables, return values and the output so far.
 // The learner's own code is saved to their account (users/{uid}/drafts/visualizer).
 import { getDraft, saveDraft } from "../../shared/account-store.js";

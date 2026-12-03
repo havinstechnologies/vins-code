@@ -1,13 +1,13 @@
-// Code Init AI backend: one pool of Groq API keys behind every AI feature on codeinit.site.
+// Vins Code AI backend: one pool of Groq API keys behind every AI feature on vins-code.havinstechnologies.workers.dev.
 //
-// The other Workers (codeinit-genai, jobfinder-codeinti) reach it through a Service Binding (env.AI_BACKEND)
+// The other Workers (vins-code-genai, vins-code-jobfinder) reach it through a Service Binding (env.AI_BACKEND)
 // and call chat(), stream() and models() over RPC (see index.ts). It has no public URL, so the keys never
-// leave this Worker and nothing outside Code Init can spend them.
+// leave this Worker and nothing outside Vins Code can spend them.
 //
 // Keys: the GROQ_API_KEYS secret holds one or more keys, separated by commas, spaces or new lines.
 // Each request starts at the next key in turn. A key that Groq rate-limits (429) on a model rests on that
 // model until Groq's retry-after; a key Groq rejects (401) rests for an hour. The request then moves to the
-// next key, and when no key can take it, to the next Groq model behind the Code Init model (MODELS).
+// next key, and when no key can take it, to the next Groq model behind the Vins Code model (MODELS).
 // Groq's limits belong to the organisation, not the key: keys from different Groq accounts add capacity,
 // keys from one account share it.
 
@@ -20,7 +20,7 @@ export interface Env {
 export type Part = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
 export interface Message { role: "system" | "user" | "assistant"; content: string | Part[] }
 export interface ChatRequest {
-  /** A Code Init model id (see MODELS); unknown ids get "pro", and messages with images always use "vision". */
+  /** A Vins Code model id (see MODELS); unknown ids get "pro", and messages with images always use "vision". */
   model?: string;
   system?: string;
   messages: Message[];
@@ -30,16 +30,16 @@ export interface ChatRequest {
   json?: boolean;
 }
 export interface Usage { input: number; output: number }
-/** model is the Code Init model id that answered (the Groq model behind it stays in this Worker). */
+/** model is the Vins Code model id that answered (the Groq model behind it stays in this Worker). */
 export interface ChatResult { text: string; model: string; truncated: boolean; usage: Usage | null }
 export interface ChatError { error: string; status: number }
-/** models: the Code Init models learners can pick that work right now; vision: whether images can be read. */
+/** models: the Vins Code models learners can pick that work right now; vision: whether images can be read. */
 export interface ModelList { connected: boolean; keys: number; default: string | null; models: string[]; vision: boolean }
 type Fetcher = typeof fetch;
 
-// Code Init's models and the Groq models behind each, best first. The pages only ever see the ids
+// Vins Code's models and the Groq models behind each, best first. The pages only ever see the ids
 // (their names live in Firestore content/ai). Groq's live list decides which Groq models are tried;
-// one Groq retires drops out, and a Code Init model is offered while any of its Groq models works.
+// one Groq retires drops out, and a Vins Code model is offered while any of its Groq models works.
 // Checked against Groq's live list on 2026-12-03, when it offered gpt-oss-120b, gpt-oss-20b and qwen3.8-27b (text + images).
 export const MODELS: Record<string, string[]> = {
   pro: ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"],
@@ -114,7 +114,7 @@ async function liveModels(env: Env, fetcher: Fetcher): Promise<Set<string> | nul
   return live.models;   // stale is better than nothing; null = not known
 }
 
-/** The Code Init model for a request, and the Groq models to try for it now (minus what Groq doesn't offer). */
+/** The Vins Code model for a request, and the Groq models to try for it now (minus what Groq doesn't offer). */
 async function chainFor(env: Env, req: ChatRequest, fetcher: Fetcher) {
   const id = hasImages(req) ? "vision" : req.model && Object.hasOwn(MODELS, req.model) ? req.model : DEFAULT_MODEL;
   const offered = await liveModels(env, fetcher);

@@ -16,12 +16,12 @@ TOPIC = T(
     W("Build your first API",
       "An API lets other programs (a web page, a phone app) ask your code for data over HTTP. FastAPI turns Python functions into endpoints with a decorator like @app.get(\"/courses\"). The browser can't run a web server, so the editor starts with a Mini FastAPI that has the real names, and TestClient calls your API without a server, exactly like FastAPI's own tests. On your computer: pip install fastapi uvicorn, use the real imports and run uvicorn main:app --reload.",
       ["Create <code>app = FastAPI()</code> and a <code>courses</code> dict with py (Python Basics, beginner, 4999) and api (FastAPI, advanced, 5999)",
-       "Add <code>GET /</code> returning <code>{\"message\": \"Welcome to the CodeInit API\"}</code> and <code>GET /courses</code> returning course codes, filtered by an optional <code>level</code> query parameter",
+       "Add <code>GET /</code> returning <code>{\"message\": \"Welcome to the Vins Code API\"}</code> and <code>GET /courses</code> returning course codes, filtered by an optional <code>level</code> query parameter",
        "Add <code>GET /courses/{code}</code> raising <code>HTTPException(status_code=404, detail=f\"Course {code} not found\")</code> for unknown codes",
        "Add <code>POST /courses</code> (status 201) taking a <code>Course(BaseModel)</code> with code, title, level (default beginner) and fee: int",
        "With <code>TestClient(app)</code>, print the home response, all codes, advanced codes, the py title and the 404 for java",
        "Post Databases with fee <code>\"3999\"</code> (a string FastAPI converts), print <code>201 {...}</code>, the new list, and <code>Missing title: 422</code>"],
-      ["200 {'message': 'Welcome to the CodeInit API'}", "['py', 'api']", "['api']", "Python Basics", "404 {'detail': 'Course java not found'}",
+      ["200 {'message': 'Welcome to the Vins Code API'}", "['py', 'api']", "['api']", "Python Basics", "404 {'detail': 'Course java not found'}",
        "201 {'code': 'db', 'title': 'Databases', 'level': 'beginner', 'fee': 3999}", "['py', 'api', 'db']", "Missing title: 422"],
       f(r'''app = FastAPI()
 
@@ -40,7 +40,7 @@ class Course(BaseModel):
 
 @app.get("/")
 def home():
-    return {"message": "Welcome to the CodeInit API"}
+    return {"message": "Welcome to the Vins Code API"}
 
 
 @app.get("/courses")
@@ -148,16 +148,16 @@ SUBS = [
       W("Say hello over HTTP",
         "An endpoint is a URL path plus an HTTP method. In FastAPI, a decorated function is the endpoint, and whatever it returns (a dict or a list) is sent back as JSON. TestClient lets you call it like a browser would.",
         ["Create <code>app = FastAPI()</code>",
-         "Add <code>GET /</code> returning <code>{\"app\": \"CodeInit\", \"version\": \"1.0\"}</code>, <code>GET /health</code> returning <code>{\"status\": \"ok\"}</code> and <code>GET /team</code> returning a list of three names",
+         "Add <code>GET /</code> returning <code>{\"app\": \"Vins Code\", \"version\": \"1.0\"}</code>, <code>GET /health</code> returning <code>{\"status\": \"ok\"}</code> and <code>GET /team</code> returning a list of three names",
          "Make a <code>TestClient(app)</code> and call <code>/</code>, <code>/health</code>, <code>/team</code> and <code>/missing</code>",
-         "Print each path, status code and JSON: <code>/ 200 {'app': 'CodeInit', 'version': '1.0'}</code> ... <code>/missing 404 {'detail': 'Not Found'}</code>"],
-        ["/ 200 {'app': 'CodeInit', 'version': '1.0'}", "/health 200 {'status': 'ok'}", "/team 200 ['Riya', 'Rahul', 'Asha']", "/missing 404 {'detail': 'Not Found'}"],
+         "Print each path, status code and JSON: <code>/ 200 {'app': 'Vins Code', 'version': '1.0'}</code> ... <code>/missing 404 {'detail': 'Not Found'}</code>"],
+        ["/ 200 {'app': 'Vins Code', 'version': '1.0'}", "/health 200 {'status': 'ok'}", "/team 200 ['Riya', 'Rahul', 'Asha']", "/missing 404 {'detail': 'Not Found'}"],
         f(r'''app = FastAPI()
 
 
 @app.get("/")
 def home():
-    return {"app": "CodeInit", "version": "1.0"}
+    return {"app": "Vins Code", "version": "1.0"}
 
 
 @app.get("/health")
@@ -418,7 +418,7 @@ print(client.get("/scores?limit=1").json())
          "Print the stored signups"],
         ["201 {'id': 1, 'welcome': 'Hi Riya, see you in Python!'}", "201 {'id': 2, 'welcome': 'Hi Rahul, see you in FastAPI!'}", "Bad email: 400", "Missing age: 422",
          "Age not a number: 422",
-         "Stored: [{'name': 'Riya', 'email': 'riya@codeinit.site', 'age': 20, 'course': 'Python'}, {'name': 'Rahul', 'email': 'rahul@codeinit.site', 'age': 22, 'course': 'FastAPI'}]"],
+         "Stored: [{'name': 'Riya', 'email': 'riya@vinscode.site', 'age': 20, 'course': 'Python'}, {'name': 'Rahul', 'email': 'rahul@vinscode.site', 'age': 22, 'course': 'FastAPI'}]"],
         f(r'''app = FastAPI()
 signups = []
 
@@ -439,9 +439,9 @@ def signup(data: Signup):
 
 
 client = TestClient(app)
-r = client.post("/signup", json={"name": "Riya", "email": "riya@codeinit.site", "age": 20})
+r = client.post("/signup", json={"name": "Riya", "email": "riya@vinscode.site", "age": 20})
 print(r.status_code, r.json())
-r = client.post("/signup", json={"name": "Rahul", "email": "rahul@codeinit.site", "age": "22", "course": "FastAPI"})
+r = client.post("/signup", json={"name": "Rahul", "email": "rahul@vinscode.site", "age": "22", "course": "FastAPI"})
 print(r.status_code, r.json())
 print("Bad email:", client.post("/signup", json={"name": "A", "email": "nope", "age": 21}).status_code)
 print("Missing age:", client.post("/signup", json={"name": "B", "email": "b@x.in"}).status_code)

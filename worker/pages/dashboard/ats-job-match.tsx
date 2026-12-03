@@ -3,8 +3,8 @@ import { DashboardPage } from "../../layouts/dashboard";
 
 export default () => (
   <DashboardPage
-      description="Code Init ATS score and job finder workspace."
-      title={"ATS Score & Job Finder — Code Init"}
+      description="Vins Code ATS score and job finder workspace."
+      title={"ATS Score & Job Finder — Vins Code"}
       page="tools"
       bodyClass="lab-page"
       footer={false}

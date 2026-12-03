@@ -3,9 +3,9 @@ import { DashboardPage } from "../../layouts/dashboard";
 
 export default () => (
   <DashboardPage
-      description="Practise job interviews with an AI interviewer on Code Init."
-      title="AI Interview — Code Init"
-      gate="Checking your CodeInit session before opening the interview room."
+      description="Practise job interviews with an AI interviewer on Vins Code."
+      title="AI Interview — Vins Code"
+      gate="Checking your Vins Code session before opening the interview room."
       page="tools"
       head={<>
         <link rel="modulepreload" href="/dashboard/interview/interview.js" />
@@ -15,7 +15,7 @@ export default () => (
         <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js" crossorigin />
         <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js" crossorigin />
         <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js" crossorigin />
-        <link rel="preconnect" href="https://jobfinder-codeinti.cloudgcp08.workers.dev" crossorigin />
+        <link rel="preconnect" href="https://vins-code-jobfinder.havinstechnologies.workers.dev" crossorigin />
       </>}
       scripts={<>
         <script type="module" src="/dashboard/dashboard.js"></script>

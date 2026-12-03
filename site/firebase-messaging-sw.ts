@@ -2,19 +2,19 @@
 declare const importScripts: (...urls: string[]) => void;
 declare const firebase: any;
 
-// Firebase Cloud Messaging service worker for CodeInit.
+// Firebase Cloud Messaging service worker for Vins Code.
 // Shows push notifications when the site is closed or in the background.
 // It must live at the site root so it can control every page.
 importScripts("https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/12.19.0/firebase-messaging-compat.js");
 
 firebase.initializeApp({
-  apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
-  authDomain: "codeinit-bf520.firebaseapp.com",
-  projectId: "codeinit-bf520",
-  storageBucket: "codeinit-bf520.firebasestorage.app",
-  messagingSenderId: "85108962011",
-  appId: "1:85108962011:web:f780a2207ee5db2d8812fe",
+  apiKey: "AIzaSyAIJgNt0nogwrrZMXCikLxmxH-w5NA-eA4",
+  authDomain: "vins-code.firebaseapp.com",
+  projectId: "vins-code",
+  storageBucket: "vins-code.firebasestorage.app",
+  messagingSenderId: "581062302779",
+  appId: "1:581062302779:web:c3ab1f51c0e3d04d95d01e",
 });
 
 const messaging = firebase.messaging();
@@ -27,7 +27,7 @@ const iconUrl = new URL("assets/apple-touch-icon.png", scopeUrl).href;
 messaging.onBackgroundMessage((payload) => {
   if (payload.notification) return;
   const data = payload.data || {};
-  return self.registration.showNotification(data.title || "CodeInit", {
+  return self.registration.showNotification(data.title || "Vins Code", {
     body: data.body || "",
     icon: iconUrl,
     badge: iconUrl,

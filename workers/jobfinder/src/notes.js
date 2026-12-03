@@ -1,4 +1,4 @@
-// Code Init — AI note summaries (part of the jobfinder-codeinti Worker).
+// Vins Code — AI note summaries (part of the vins-code-jobfinder Worker).
 //   POST /notes/summary (Firebase ID token) { commit: 40-hex sha, path: "Day-1-....ipynb", lang: "en"|"te"|"hi"|"ur"|"ta"|"mr"|"or" }
 //     -> { summary: { overview, points: [..], terms: [{ term, meaning }] }, lang, cached, left }
 //   POST /notes/summary { commit, path, langs: [..], cachedOnly: true }
@@ -31,7 +31,7 @@ export const LANGS = {
 
 const OTHER_SCRIPTS = [...new Set(Object.values(LANGS).slice(1).map((l) => l.script.source))].map((src) => new RegExp(src));
 
-const SYSTEM = `You summarise one Python lesson note for beginners on Code Init.
+const SYSTEM = `You summarise one Python lesson note for beginners on Vins Code.
 Reply with a JSON object: {"overview": string, "points": [string, ...], "terms": [{"term": string, "meaning": string}, ...]}.
 
 Rules:
@@ -98,7 +98,7 @@ async function summaryQuota(env, uid) {
 export async function handleNoteSummary(request, env, { reply, fetcher }) {
   if (request.method !== "POST") return reply({ error: "Not found." }, 404);
   const user = await resolveUser(request, env, fetcher);
-  if (!user) return reply({ error: "Please sign in on codeinit.site." }, 401);
+  if (!user) return reply({ error: "Please sign in on vins-code.havinstechnologies.workers.dev." }, 401);
   if (Number(request.headers.get("Content-Length") || 0) > 4000) return reply({ error: "Request too large." }, 413);
   let body;
   try { body = await request.json(); } catch { return reply({ error: "Invalid JSON." }, 400); }

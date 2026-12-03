@@ -1,9 +1,9 @@
 {
-  "name": "codeinti",
+  "name": "vins-code",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "CodeInit: TypeScript site (site/ + worker/), built to dist/ and served by a Cloudflare Worker.",
+  "description": "Vins Code: TypeScript site (site/ + worker/), built to dist/ and served by a Cloudflare Worker.",
   "scripts": {
     "build": "node build.mjs",
     "build:fast": "node build.mjs --fast",

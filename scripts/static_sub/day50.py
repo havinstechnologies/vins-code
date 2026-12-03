@@ -264,21 +264,21 @@ print("Authors:", ", ".join(sorted(b["author"] for b in loaded)))
 
 with open("users.csv", "w", newline="") as f:
     writer = csv.DictWriter(f, fieldnames=["name", "email"])
-    writer.writerow({"name": "Riya", "email": "riya@codeinit.site"})
-    writer.writerow({"name": "Rahul", "mail": "rahul@codeinit.site"})
+    writer.writerow({"name": "Riya", "email": "riya@vinscode.site"})
+    writer.writerow({"name": "Rahul", "mail": "rahul@vinscode.site"})
 
 with open("users.csv", newline="") as f:
     for row in csv.DictReader(f):
         print(row["name"], "->", row["email"])
 ''',
-        "Riya -> riya@codeinit.site\nRahul -> rahul@codeinit.site",
+        "Riya -> riya@vinscode.site\nRahul -> rahul@vinscode.site",
         r'''import csv
 
 with open("users.csv", "w", newline="") as f:
     writer = csv.DictWriter(f, fieldnames=["name", "email"])
     writer.writeheader()
-    writer.writerow({"name": "Riya", "email": "riya@codeinit.site"})
-    writer.writerow({"name": "Rahul", "email": "rahul@codeinit.site"})
+    writer.writerow({"name": "Riya", "email": "riya@vinscode.site"})
+    writer.writerow({"name": "Rahul", "email": "rahul@vinscode.site"})
 
 with open("users.csv", newline="") as f:
     for row in csv.DictReader(f):

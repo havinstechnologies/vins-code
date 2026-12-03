@@ -24,7 +24,7 @@ export async function generateMetadata({
   params: { locale }
 }: Props): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: "common" });
-  const baseUrl = "https://codeinit.site/ai-resume";
+  const baseUrl = "https://vins-code.havinstechnologies.workers.dev/ai-resume";
 
   return {
     title: t("title") + " - " + t("subtitle"),

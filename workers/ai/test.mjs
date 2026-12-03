@@ -1,4 +1,4 @@
-// Tests for codeinit-ai (the Groq key pool). Run: node workers/ai/test.mjs
+// Tests for vins-code-ai (the Groq key pool). Run: node workers/ai/test.mjs
 // A stand-in for Groq's API decides each answer from the key and model it was sent.
 import assert from "node:assert/strict";
 import { chat, stream, models, keysOf, _reset, MODELS } from "./src/groq.ts";
@@ -39,8 +39,8 @@ fresh();
 assert.deepEqual(await ask({}, {}), { error: "AI isn't connected yet.", status: 503 });
 assert.equal((await models({}, groq)).connected, false);
 
-// One answer from Code Init's default model (pro: its best Groq model first); the system prompt goes first;
-// gpt-oss hides its reasoning; the answer names the Code Init model, never the Groq one.
+// One answer from Vins Code's default model (pro: its best Groq model first); the system prompt goes first;
+// gpt-oss hides its reasoning; the answer names the Vins Code model, never the Groq one.
 fresh();
 const env = { GROQ_API_KEYS: "k1,k2,k3" };
 let out = await ask({ system: "be brief", temperature: 0.2, maxTokens: 256 }, env);
@@ -118,7 +118,7 @@ assert.equal(out.text, `answer from ${K2}`);
 calls = [];
 await ask({}, env);
 assert.equal(calls[0].model, K2, "retired model is no longer tried");
-// Code Init models pick their own Groq models; any other name (old Gemini names, raw Groq ids) gets "pro".
+// Vins Code models pick their own Groq models; any other name (old Gemini names, raw Groq ids) gets "pro".
 fresh();
 out = await ask({ model: "code" }, env);
 assert.deepEqual([out.model, out.text], ["code", `answer from ${MODELS.code[0]}`]);
@@ -163,7 +163,7 @@ out = await ask({}, env);
 assert.equal(out.text, "Hello");
 assert.equal(out.truncated, true);
 
-// models(): the Code Init models that have a working Groq model; no Groq ids.
+// models(): the Vins Code models that have a working Groq model; no Groq ids.
 fresh();
 let list = await models(env, groq);
 assert.deepEqual(list, { connected: true, keys: 3, default: "pro", models: ["pro", "fast", "code"], vision: true });
@@ -198,4 +198,4 @@ fresh();
 events = await readAll(await stream({}, { messages: [{ role: "user", content: "hi" }] }, groq));
 assert.deepEqual(events, [{ error: "AI isn't connected yet.", status: 503 }]);
 
-console.log("codeinit-ai: all tests passed");
+console.log("vins-code-ai: all tests passed");

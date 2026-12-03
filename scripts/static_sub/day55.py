@@ -90,19 +90,19 @@ SUBS = [
     S("Documents and collections",
       W("Insert flexible documents",
         "A document is a dict: it can nest dicts and lists, and documents in the same collection don't need the same fields. insert_one returns the new _id; insert_many returns a list of them.",
-        ["Get <code>client[\"codeinit\"][\"users\"]</code> and insert Riya with an email, an address dict (city, pin) and a skills list; print <code>First id: 1</code>",
+        ["Get <code>client[\"vinscode\"][\"users\"]</code> and insert Riya with an email, an address dict (city, pin) and a skills list; print <code>First id: 1</code>",
          "Insert Rahul (name and email) and Asha (name, phone, empty skills) with <code>insert_many</code>; print <code>More ids: [2, 3]</code> and <code>Total: 3</code>",
          "Find Riya and print <code>City: Hyderabad</code> and <code>Skills: Python, SQL</code>",
          "Print <code>Fields per doc: [5, 3, 4]</code> (each document's number of keys, _id included)",
          "Print <code>Has email: 2</code> using <code>{\"email\": {\"$exists\": True}}</code>"],
         ["First id: 1", "More ids: [2, 3]", "Total: 3", "City: Hyderabad", "Skills: Python, SQL", "Fields per doc: [5, 3, 4]", "Has email: 2"],
         m(r'''client = MongoClient("mongodb://localhost:27017/")
-users = client["codeinit"]["users"]
+users = client["vinscode"]["users"]
 
-first = users.insert_one({"name": "Riya", "email": "riya@codeinit.site",
+first = users.insert_one({"name": "Riya", "email": "riya@vinscode.site",
                           "address": {"city": "Hyderabad", "pin": "500081"}, "skills": ["Python", "SQL"]})
 print("First id:", first.inserted_id)
-more = users.insert_many([{"name": "Rahul", "email": "rahul@codeinit.site"},
+more = users.insert_many([{"name": "Rahul", "email": "rahul@vinscode.site"},
                           {"name": "Asha", "phone": "98480 00000", "skills": []}])
 print("More ids:", more.inserted_ids)
 print("Total:", users.count_documents({}))

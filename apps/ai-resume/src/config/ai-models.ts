@@ -362,19 +362,19 @@ export const modelDisplayName = (model: AIModelProfile) =>
   model.model ||
   AI_PROVIDER_DEFINITIONS[model.provider].name;
 
-// ---------- Code Init ----------
-// The only AI in Code Init's resume builder: Gemini through the Code Init backend
-// (Cloudflare Worker "codeinit-genai"). The Gemini API key is a Worker secret; the browser
-// never sees it. Requests are signed with the user's Code Init login (see src/lib/local-api.ts).
-export const CODEINIT_AI_BASE_URL = "https://codeinit-genai.cloudgcp08.workers.dev/resume";
-export const CODEINIT_AI_PROFILE: AIModelProfile = {
-  id: "codeinit-ai",
-  name: "Code Init AI",
+// ---------- Vins Code ----------
+// The only AI in Vins Code's resume builder: Gemini through the Vins Code backend
+// (Cloudflare Worker "vins-code-genai"). The Gemini API key is a Worker secret; the browser
+// never sees it. Requests are signed with the user's Vins Code login (see src/lib/local-api.ts).
+export const VINSCODE_AI_BASE_URL = "https://vins-code-genai.havinstechnologies.workers.dev/resume";
+export const VINSCODE_AI_PROFILE: AIModelProfile = {
+  id: "vins-code-ai",
+  name: "Vins Code AI",
   provider: "gemini",
   protocol: "gemini",
   // Placeholder only: replaced by the user's login token on the way out. Not a secret.
-  apiKey: "codeinit-account",
+  apiKey: "vinscode-account",
   model: "gemini-3.5-flash",
-  baseUrl: CODEINIT_AI_BASE_URL,
+  baseUrl: VINSCODE_AI_BASE_URL,
   supportsPdf: true,
 };

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { handle, _resetJwks } from "./src/index.js";
 import { cleanSummary, noteText } from "./src/notes.js";
 
-const SITE = "https://codeinit.site";
+const SITE = "https://vins-code.havinstechnologies.workers.dev";
 const SHA = "1d8344012338bf04a70d7af55efe7300a9dbce7a";
 const kp = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
 const jwk = { ...(await crypto.subtle.exportKey("jwk", kp.publicKey)), kid: "k1", alg: "RS256", use: "sig" };
@@ -11,7 +11,7 @@ const b64u = (buf) => Buffer.from(buf).toString("base64url");
 const now = Math.floor(Date.now() / 1000);
 async function idToken(sub = "alice") {
   const h = b64u(JSON.stringify({ alg: "RS256", kid: "k1", typ: "JWT" }));
-  const p = b64u(JSON.stringify({ iss: "https://securetoken.google.com/codeinit-bf520", aud: "codeinit-bf520", sub, iat: now, exp: now + 3600 }));
+  const p = b64u(JSON.stringify({ iss: "https://securetoken.google.com/vins-code", aud: "vins-code", sub, iat: now, exp: now + 3600 }));
   const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", kp.privateKey, new TextEncoder().encode(`${h}.${p}`));
   return `${h}.${p}.${b64u(sig)}`;
 }

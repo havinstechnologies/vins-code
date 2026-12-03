@@ -67,7 +67,7 @@ class El {
 const byId = new Map();
 const make = (id, tag = "div") => { const el = new El(tag); byId.set(id, el); return el; };
 for (const id of ["jh-panel", "jh-toggle", "jh-close", "jh-status", "jh-log", "jh-empty", "jh-prompt", "jh-send", "jh-selection", "jh-clear", "lab-frame", "jh-alert", "jh-alert-text", "jh-alert-ask"]) make(id);
-globalThis.location = { origin: "https://codeinit.site" };
+globalThis.location = { origin: "https://vins-code.havinstechnologies.workers.dev" };
 make("jh-form", "form");
 const model = make("jh-model", "select");
 const connection = make("jh-connection", "select");
@@ -178,7 +178,7 @@ globalThis.localStorage = {
 globalThis.window = globalThis;
 
 // ---------- mocked Worker endpoints ----------
-const GEM = "https://codeinit-genai.cloudgcp08.workers.dev";
+const GEM = "https://vins-code-genai.havinstechnologies.workers.dev";
 const calls = [];
 let geminiReply = null;
 
@@ -187,8 +187,8 @@ globalThis.fetch = async (url, init = {}) => {
   calls.push({ url, init, body, auth: init.headers?.Authorization });
   const json = (data, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => data });
 
-  if (String(url).endsWith("codeinit_ai.py")) {
-    return { ok: true, status: 200, text: async () => fs.readFileSync(path.join(REPO, "dashboard/jupyter/codeinit_ai.py"), "utf8") };
+  if (String(url).endsWith("vinscode_ai.py")) {
+    return { ok: true, status: 200, text: async () => fs.readFileSync(path.join(REPO, "dashboard/jupyter/vinscode_ai.py"), "utf8") };
   }
   if (url === `${GEM}/models`) {
     return json({ providers: {
@@ -276,7 +276,7 @@ await t("sends a payload the real Gen AI Worker accepts", async () => {
   const sent = calls.filter((c) => c.url === `${GEM}/chat`).at(-1).body;
   assert.equal(validateGemini(sent), null, `genai rejected payload: ${validateGemini(sent)}`);
   assert.equal(sent.provider, "gemini");
-  assert.equal(sent.codeInitTag, "abi", "selected API tag is sent to the chatbot Worker");
+  assert.equal(sent.vinsCodeTag, "abi", "selected API tag is sent to the chatbot Worker");
   assert.equal(typeof sent.system, "string");
   assert.ok(!sent.messages.some((m) => m.role === "system"), "genai forbids system role inside messages");
   assert.equal(sent.messages.at(-1).role, "user");
@@ -320,7 +320,7 @@ await t("surfaces Worker errors without losing the conversation", async () => {
 });
 
 await t("talks to the Gen AI Worker only", async () => {
-  assert.ok(calls.every((c) => String(c.url).startsWith(GEM) || String(c.url).endsWith("codeinit_ai.py")),
+  assert.ok(calls.every((c) => String(c.url).startsWith(GEM) || String(c.url).endsWith("vinscode_ai.py")),
     "only the Worker and same-origin shim are contacted");
   assert.ok(calls.every((c) => c.body === null || c.body.provider === "gemini" || String(c.url).endsWith("/models")),
     "every chat request names the gemini provider");
@@ -548,13 +548,13 @@ await t("loads the shim into the kernel silently, with no bootstrap cell", async
   assert.equal(run.silent, true, "no cell and no output");
   assert.equal(run.store_history, false, "does not appear in the cell history");
   assert.equal(run.kernel, "kernel-1");
-  assert.match(run.code, /_sys\.modules\["codeinit_ai"\] = _mod/, "registers the module");
+  assert.match(run.code, /_sys\.modules\["vinscode_ai"\] = _mod/, "registers the module");
   assert.match(run.code, /_mod\.connect\("firebase-id-token"\)/, "signs in with the learner's own token");
-  assert.ok(!pastes.length || !pastes.some((p) => /open_url|codeinit_ai\.py/.test(p)), "nothing is pasted into a cell");
+  assert.ok(!pastes.length || !pastes.some((p) => /open_url|vinscode_ai\.py/.test(p)), "nothing is pasted into a cell");
 });
 
 await t("the injected bootstrap carries the shim but no provider key", async () => {
-  const shim = fs.readFileSync(path.join(REPO, "dashboard/jupyter/codeinit_ai.py"), "utf8");
+  const shim = fs.readFileSync(path.join(REPO, "dashboard/jupyter/vinscode_ai.py"), "utf8");
   const code = helper.buildKernelBootstrap(shim, "USER-TOKEN");
   assert.match(code, /_mod\.connect\("USER-TOKEN"\)/);
   assert.ok(!/AIza|GEMINI_API_KEY|sk-/.test(code), "no provider key in what the kernel receives");
@@ -583,15 +583,15 @@ await t("stays quiet when no kernel is running", async () => {
 });
 
 await t("the notebook shim keeps the provider key out of the browser", async () => {
-  const shim = fs.readFileSync(path.join(REPO, "dashboard/jupyter/codeinit_ai.py"), "utf8");
+  const shim = fs.readFileSync(path.join(REPO, "dashboard/jupyter/vinscode_ai.py"), "utf8");
   assert.ok(!/AIza[0-9A-Za-z_-]{10,}/.test(shim), "no Gemini key in the shim");
   assert.match(shim, /def connect\(token\)/, "takes the learner's token, not a provider key");
   assert.match(shim, /class _Interactions/, "supports client.interactions.create");
   assert.match(shim, /"gemini-2\.5-flash": "gemini-3\.5-flash"/, "maps legacy model names");
-  assert.match(shim, /codeinit-genai\.cloudgcp08\.workers\.dev\/notebook/, "talks to the proxy");
+  assert.match(shim, /vins-code-genai\.havinstechnologies\.workers\.dev\/notebook/, "talks to the proxy");
   assert.match(shim, /api_key=None/, "Client accepts a connection tag in api_key");
   assert.match(shim, /CONNECTION_TAGS = \("vardan", "veera", "abi"\)/, "only the three named tags are supported");
-  assert.match(shim, /codeInitTag/, "the selected connection tag is sent to the Worker");
+  assert.match(shim, /vinsCodeTag/, "the selected connection tag is sent to the Worker");
 });
 
 fs.rmSync(tmp, { recursive: true, force: true });

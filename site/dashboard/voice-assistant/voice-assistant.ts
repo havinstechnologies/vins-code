@@ -1,11 +1,11 @@
-// Code Init voice-first assistant: one Start orb, browser voice I/O, Code Init's AI (models named in Firestore content/ai).
+// Vins Code voice-first assistant: one Start orb, browser voice I/O, Vins Code's AI (models named in Firestore content/ai).
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { prefs, setPrefs } from "../../shared/account-store.js";
 import { aiModels } from "../../shared/ai-models.js";
 
-const API = "https://codeinit-genai.cloudgcp08.workers.dev";
-// CodeInit pages the assistant can open in its workspace window, by spoken name (spaces removed).
+const API = "https://vins-code-genai.havinstechnologies.workers.dev";
+// Vins Code pages the assistant can open in its workspace window, by spoken name (spaces removed).
 const PAGES = {
   dashboard: "/dashboard/", home: "/dashboard/", tasks: "/dashboard/tasks/", statictasks: "/dashboard/tasks/static/",
   dynamictasks: "/dashboard/tasks/dynamic/", aitasks: "/dashboard/tasks/dynamic/", leaderboard: "/dashboard/leaderboard/",
@@ -23,9 +23,9 @@ const PAGES = {
   tools: "/dashboard/tools/", voiceassistant: "/dashboard/voice-assistant/",
 };
 const PAGE_LIST = [...new Set(Object.values(PAGES))].join(" ");
-const SYSTEM = `You are Code Init's friendly voice-first assistant. Help with coding, cloud, DevOps, learning, debugging, and solution design. Reply in short, natural spoken paragraphs. Ask one concise clarification only when essential. Never claim you accessed anything not supplied.
-You can also operate the CodeInit site. Each request ends with a map of the page you control: its title, path, some visible text, and controls e1, e2, ... with their kind, value and options. Answer questions about that page from the map. To act, end your reply with one marker on one line: [[actions:[step, ...]]] with 1 to 8 steps, run in order:
-{"type":"page","path":"/dashboard/tasks/"} opens a CodeInit page in the workspace window. Paths: ${PAGE_LIST}
+const SYSTEM = `You are Vins Code's friendly voice-first assistant. Help with coding, cloud, DevOps, learning, debugging, and solution design. Reply in short, natural spoken paragraphs. Ask one concise clarification only when essential. Never claim you accessed anything not supplied.
+You can also operate the Vins Code site. Each request ends with a map of the page you control: its title, path, some visible text, and controls e1, e2, ... with their kind, value and options. Answer questions about that page from the map. To act, end your reply with one marker on one line: [[actions:[step, ...]]] with 1 to 8 steps, run in order:
+{"type":"page","path":"/dashboard/tasks/"} opens a Vins Code page in the workspace window. Paths: ${PAGE_LIST}
 {"type":"click","target":"e3"} or {"type":"focus","target":"e3"}
 {"type":"type","target":"e3","text":"hello","enter":true} (enter is optional)
 {"type":"select","target":"e3","option":"Hard"} and {"type":"check","target":"e3","checked":true}
@@ -70,13 +70,13 @@ const WORKSPACE = "ci-workspace";
 const CLICKABLE = "a[href], button, [role=button], [role=link], [role=tab], [role=menuitem], [role=option], [role=checkbox], [role=switch], summary, input[type=submit], input[type=button], input[type=checkbox], input[type=radio]";
 const CONTROLS = `${CLICKABLE}, input, textarea, select, [contenteditable=true]`;
 const firebaseConfig = {
-  apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
-  authDomain: "codeinit-bf520.firebaseapp.com",
-  projectId: "codeinit-bf520",
-  storageBucket: "codeinit-bf520.firebasestorage.app",
-  messagingSenderId: "85108962011",
-  appId: "1:85108962011:web:f780a2207ee5db2d8812fe",
-  measurementId: "G-MQR44G1QYQ",
+  apiKey: "AIzaSyAIJgNt0nogwrrZMXCikLxmxH-w5NA-eA4",
+  authDomain: "vins-code.firebaseapp.com",
+  projectId: "vins-code",
+  storageBucket: "vins-code.firebasestorage.app",
+  messagingSenderId: "581062302779",
+  appId: "1:581062302779:web:c3ab1f51c0e3d04d95d01e",
+  measurementId: "G-0DBVT391NB",
 };
 
 const $ = (id) => document.getElementById(id);
@@ -102,7 +102,7 @@ let speaking = false;
 let speechToken = 0;
 let screenStream = null;
 let pendingSteps = null;   // steps waiting for a yes, starting with the risky one
-let workspace = null;      // the CodeInit window the assistant controls
+let workspace = null;      // the Vins Code window the assistant controls
 let history = [];
 let voices = [];
 let restartTimer = 0;
@@ -156,7 +156,7 @@ export function resolveSite(name) {
   return null;
 }
 
-// Turns a spoken page name ("tasks", "the leaderboard page", "AI interview") into a CodeInit path, or null.
+// Turns a spoken page name ("tasks", "the leaderboard page", "AI interview") into a Vins Code path, or null.
 export function resolvePage(name) {
   const key = String(name).toLowerCase().replace(FILLER, " ").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, "");
   return PAGES[key] || null;
@@ -234,7 +234,7 @@ export function quickCommand(rawText) {
   return null;
 }
 
-// ---------- workspace: the CodeInit window the assistant controls ----------
+// ---------- workspace: the Vins Code window the assistant controls ----------
 // Pages open in a separate window so the voice session here keeps running. Browsers only let a page
 // control windows from its own site, so other websites can be opened and searched but not clicked inside.
 function workspaceDoc() {
@@ -250,7 +250,7 @@ function updateWorkspaceState() {
   if (!els.workspaceState) return;
   els.workspaceState.hidden = !doc;
   els.workspaceState.dataset.active = String(Boolean(doc));
-  els.workspaceState.textContent = doc ? `● Working on ${String(doc.title || "a page").replace(/\s+—\s+Code Init.*$/, "")}` : "";
+  els.workspaceState.textContent = doc ? `● Working on ${String(doc.title || "a page").replace(/\s+—\s+Vins Code.*$/, "")}` : "";
 }
 
 // Waits for the controlled page to finish loading and for its sign-in check, then lets it render.
@@ -277,7 +277,7 @@ async function afterChange(before) {
 export async function openPage(path) {
   const clean = pagePath(path);
   if (!clean) return "invalid";
-  const href = new URL(clean, window.location?.origin || "https://codeinit.invalid").href;
+  const href = new URL(clean, window.location?.origin || "https://vinscode.invalid").href;
   if (workspaceDoc()) workspace.location.assign(href);
   else {
     const win = window.open?.(href, WORKSPACE, "popup,width=1180,height=820");
@@ -525,7 +525,7 @@ async function authedJson(path, options: Record<string, any> = {}) {
       ...options,
       headers: { Authorization: `Bearer ${await user.getIdToken()}`, ...(options.body ? { "Content-Type": "application/json" } : {}), ...options.headers },
     });
-  } catch { throw new Error("Could not reach the CodeInit AI service."); }
+  } catch { throw new Error("Could not reach the Vins Code AI service."); }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error?.message || data.error || `AI service error ${response.status}.`);
   return data;
@@ -849,7 +849,7 @@ async function sendQuestion(text, useScreen = false) {
     }
   }
   // Ordinary voice commands need the same safe map as screen questions so requests such as
-  // "open Tools" can resolve to a real, current CodeInit control without arbitrary selectors.
+  // "open Tools" can resolve to a real, current Vins Code control without arbitrary selectors.
   const controls = safeControlMap();
   const requestText = controls
     ? `${spoken.slice(0, Math.max(0, MAX_MESSAGE_CHARS - controls.length))}${controls}`
@@ -864,7 +864,7 @@ async function sendQuestion(text, useScreen = false) {
     const data = await authedJson(image ? "/voice/vision" : "/chat", {
       method: "POST",
       body: JSON.stringify({
-        codeInitTag: TAGS.includes(els.tag.value) ? els.tag.value : "veera",
+        vinsCodeTag: TAGS.includes(els.tag.value) ? els.tag.value : "veera",
         model: els.model.value,
         system: SYSTEM,
         messages: boundedMessages(history),
@@ -963,8 +963,8 @@ export async function startSession() {
   syncControls();
   speakText(
     screenReady
-      ? "Hi, I am your Code Init assistant. I am ready to help. Say see my screen whenever you want visual guidance."
-      : "Hi, I am your Code Init assistant. I am ready to help. Screen sharing was not enabled, but you can allow it at any time.",
+      ? "Hi, I am your Vins Code assistant. I am ready to help. Say see my screen whenever you want visual guidance."
+      : "Hi, I am your Vins Code assistant. I am ready to help. Screen sharing was not enabled, but you can allow it at any time.",
     () => listenSoon(100),
   );
   return true;
@@ -1034,7 +1034,7 @@ try { app = getApps().length ? getApp() : initializeApp(firebaseConfig); } catch
 onAuthStateChanged(getAuth(app), (nextUser) => {
   if (!nextUser) {
     user = null; available = false; syncControls();
-    setVisual("error", "Sign in to use the assistant", "Return to CodeInit login, then come back.");
+    setVisual("error", "Sign in to use the assistant", "Return to Vins Code login, then come back.");
     return;
   }
   user = nextUser;

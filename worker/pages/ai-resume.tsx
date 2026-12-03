@@ -3,7 +3,7 @@ import { h } from "../jsx";
 export default () => (
   <html lang="en">
     <head>
-      <title>AI Resume Builder — Code Init</title>
+      <title>AI Resume Builder — Vins Code</title>
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
       <link rel="modulepreload" href="/ai-resume/assets/main-DhnkDCZS.js" />

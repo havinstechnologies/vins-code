@@ -6,10 +6,10 @@ export default () => (
       <meta charset="UTF-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1.0" />
       <meta name="theme-color" content="#000000" />
-      <meta name="description" content="Sign in to Code Init — notes, tasks, tests, games and the leaderboard." />
+      <meta name="description" content="Sign in to Vins Code — notes, tasks, tests, games and the leaderboard." />
       <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png" />
       <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
-      <title>Sign in | Code Init</title>
+      <title>Sign in | Vins Code</title>
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
       <link rel="stylesheet" href={"https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"} />
@@ -28,10 +28,10 @@ export default () => (
       <div class="wrapper">
         <aside class="brand">
           <a class="brand-top" href="/">
-            <img src="/assets/code-init-logo.png" alt="" width="44" height="44" />
+            <img src="/assets/vins-code-logo.png" alt="" width="44" height="44" />
             {" "}
             <span>
-              <strong>Code Init</strong>
+              <strong>Vins Code</strong>
               <small>AI Engineering Academy</small>
             </span>
           </a>
@@ -92,7 +92,7 @@ export default () => (
               </svg>
             </div>
             <h2 id="greeting">Sign in to your account</h2>
-            <p>Use the email and password from your Code Init enrolment.</p>
+            <p>Use the email and password from your Vins Code enrolment.</p>
           </div>
           <div class="field" id="email-field">
             <div class="field-top">
@@ -162,7 +162,7 @@ export default () => (
             {" "}
             <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>Auto sign-out after 12 h</span>
           </div>
-          <p class="login-foot">New to Code Init? <a href="/#contact">Talk to us about enrolling</a></p>
+          <p class="login-foot">New to Vins Code? <a href="/#contact">Talk to us about enrolling</a></p>
         </form>
       </div>
       <div class="reset-modal" id="reset-modal" hidden>
@@ -171,7 +171,7 @@ export default () => (
           {" "}
           <span class="reset-kicker">Account recovery</span>
           <h2 id="reset-title">Reset your password</h2>
-          <p class="reset-description" id="reset-description">Enter your email address. A reset link will be sent only if that email is registered with Code Init.</p>
+          <p class="reset-description" id="reset-description">Enter your email address. A reset link will be sent only if that email is registered with Vins Code.</p>
           <label class="reset-label" for="reset-email">Email address</label>
           {" "}
           <input class="reset-input" type="email" id="reset-email" name="reset-email" placeholder="you@example.com" autocomplete="email" inputmode="email" required />

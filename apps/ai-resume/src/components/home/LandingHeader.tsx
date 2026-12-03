@@ -29,7 +29,7 @@ export default function LandingHeader() {
           aria-label={t("nav.home")}
         >
           <Logo size={40} className="landing-brand-logo" />
-          <span>Code Init</span>
+          <span>Vins Code</span>
         </Link>
         <div className="landing-header-actions">
           <Link

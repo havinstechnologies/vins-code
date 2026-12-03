@@ -1,19 +1,19 @@
-// Code Init integration for the standalone /jupyterlite/lab/ page.
+// Vins Code integration for the standalone /jupyterlite/lab/ page.
 // The dashboard wrapper has its own helper, so this module intentionally runs only at top level.
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { LOCAL_IMPORTS_PY, watchDocumentKernels } from "../../dashboard/jupyter/kernel-bridge.js";
 
 const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
-  authDomain: "codeinit-bf520.firebaseapp.com",
-  projectId: "codeinit-bf520",
-  storageBucket: "codeinit-bf520.firebasestorage.app",
-  messagingSenderId: "85108962011",
-  appId: "1:85108962011:web:f780a2207ee5db2d8812fe",
-  measurementId: "G-MQR44G1QYQ",
+  apiKey: "AIzaSyAIJgNt0nogwrrZMXCikLxmxH-w5NA-eA4",
+  authDomain: "vins-code.firebaseapp.com",
+  projectId: "vins-code",
+  storageBucket: "vins-code.firebasestorage.app",
+  messagingSenderId: "581062302779",
+  appId: "1:581062302779:web:c3ab1f51c0e3d04d95d01e",
+  measurementId: "G-0DBVT391NB",
 };
-const SHIM_URL = new URL("../../dashboard/jupyter/codeinit_ai.py", import.meta.url);
+const SHIM_URL = new URL("../../dashboard/jupyter/vinscode_ai.py", import.meta.url);
 const APP_WAIT_MS = 60_000;
 const APP_POLL_MS = 100;
 const TOKEN_REFRESH_MS = 30 * 60 * 1000;
@@ -31,7 +31,7 @@ const pendingKernels = new Map();
 
 function publishState(state, detail = "") {
   // Deliberately exposes diagnostics only—never an auth token or provider key.
-  window.__codeInitDirect = { state, detail, updatedAt: Date.now() };
+  window.__vinsCodeDirect = { state, detail, updatedAt: Date.now() };
 }
 
 export function isStandalonePage(target = window) {
@@ -49,15 +49,15 @@ export function connectionTagFromUrl(locationLike = window.location) {
 }
 
 export function buildKernelBootstrap(source, token, connectionTag = DEFAULT_CONNECTION_TAG) {
-  if (!CONNECTION_TAGS.includes(connectionTag)) throw new Error("Invalid Code Init connection tag.");
+  if (!CONNECTION_TAGS.includes(connectionTag)) throw new Error("Invalid Vins Code connection tag.");
   const encoded = btoa(unescape(encodeURIComponent(source)));
   return [
     "import base64 as _b64, sys as _sys, types as _types",
     `_src = _b64.b64decode("${encoded}").decode("utf-8")`,
-    '_mod = _sys.modules.get("codeinit_ai") or _types.ModuleType("codeinit_ai")',
-    '_mod.__file__ = "codeinit_ai.py"',
-    'exec(compile(_src, "codeinit_ai.py", "exec"), _mod.__dict__)',
-    '_sys.modules["codeinit_ai"] = _mod',
+    '_mod = _sys.modules.get("vinscode_ai") or _types.ModuleType("vinscode_ai")',
+    '_mod.__file__ = "vinscode_ai.py"',
+    'exec(compile(_src, "vinscode_ai.py", "exec"), _mod.__dict__)',
+    '_sys.modules["vinscode_ai"] = _mod',
     `_mod.set_default_connection_tag(${JSON.stringify(connectionTag)})`,
     `_mod.connect(${JSON.stringify(token)})`,
     "del _b64, _sys, _types, _src, _mod",
@@ -76,7 +76,7 @@ export async function waitForJupyterApp({ timeout = APP_WAIT_MS, poll = APP_POLL
 async function shimSource() {
   if (!shimPromise) {
     shimPromise = fetch(SHIM_URL).then(async (response) => {
-      if (!response.ok) throw new Error(`Could not load Code Init integration (${response.status}).`);
+      if (!response.ok) throw new Error(`Could not load Vins Code integration (${response.status}).`);
       return response.text();
     }).catch((error) => {
       shimPromise = null;
@@ -132,7 +132,7 @@ export async function connectRunningKernels({ forceTokenRefresh = false, forceIn
 }
 
 // Every open notebook's kernel (including after a restart): local-file imports always,
-// plus the Code Init AI shim when signed in.
+// plus the Vins Code AI shim when signed in.
 let docWatcher = null;
 async function prepareDocumentKernel(kernel) {
   let code = LOCAL_IMPORTS_PY;
@@ -150,7 +150,7 @@ function watchKernelChanges(app) {
   });
 }
 
-export async function startDirectCodeInit() {
+export async function startDirectVinsCode() {
   if (startPromise) return startPromise;
   startPromise = (async () => {
     selectedConnectionTag = connectionTagFromUrl();
@@ -168,7 +168,7 @@ export async function startDirectCodeInit() {
       injectedKernels.clear();
       docWatcher?.refresh();
       if (!currentUser) {
-        publishState("signed-out", "Sign in to Code Init, then reload this page.");
+        publishState("signed-out", "Sign in to Vins Code, then reload this page.");
         return;
       }
       connectRunningKernels().catch((error) => publishState("error", error.message));
@@ -191,5 +191,5 @@ export async function startDirectCodeInit() {
 }
 
 if (isStandalonePage()) {
-  startDirectCodeInit().catch(() => {});
+  startDirectVinsCode().catch(() => {});
 }

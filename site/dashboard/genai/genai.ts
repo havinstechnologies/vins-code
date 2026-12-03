@@ -1,5 +1,5 @@
-// Gen AI Playground front end. Talks to the codeinit-genai Cloudflare Worker with the user's Firebase ID token.
-// Models are Code Init's own (names in Firestore content/ai); the AI service behind them holds every key.
+// Gen AI Playground front end. Talks to the vins-code-genai Cloudflare Worker with the user's Firebase ID token.
+// Models are Vins Code's own (names in Firestore content/ai); the AI service behind them holds every key.
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { prefs as accountPrefs, setPrefs } from "../../shared/account-store.js";
@@ -8,21 +8,21 @@ import {
   getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, getDoc, getDocs, query, orderBy, limit, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
-const API = "https://codeinit-genai.cloudgcp08.workers.dev";
+const API = "https://vins-code-genai.havinstechnologies.workers.dev";
 const firebaseConfig = {
-  apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
-  authDomain: "codeinit-bf520.firebaseapp.com",
-  projectId: "codeinit-bf520",
-  storageBucket: "codeinit-bf520.firebasestorage.app",
-  messagingSenderId: "85108962011",
-  appId: "1:85108962011:web:f780a2207ee5db2d8812fe",
-  measurementId: "G-MQR44G1QYQ",
+  apiKey: "AIzaSyAIJgNt0nogwrrZMXCikLxmxH-w5NA-eA4",
+  authDomain: "vins-code.firebaseapp.com",
+  projectId: "vins-code",
+  storageBucket: "vins-code.firebasestorage.app",
+  messagingSenderId: "581062302779",
+  appId: "1:581062302779:web:c3ab1f51c0e3d04d95d01e",
+  measurementId: "G-0DBVT391NB",
 };
 const OLD_KEY_STORE = "ci-grok-key";   // old Grok key storage (Grok removed); cleared on load
-// Code Init's models (names from the database, ids the AI service has working), filled by loadModels.
+// Vins Code's models (names from the database, ids the AI service has working), filled by loadModels.
 let models: AIModel[] = [];
 let defaultModel: string | null = null;
-const label = (id) => models.find((m) => m.id === id)?.name || "Code Init AI";
+const label = (id) => models.find((m) => m.id === id)?.name || "Vins Code AI";
 
 const PERSONAS = [
   ["", "Default", ""],
@@ -86,8 +86,8 @@ const fillSelect = (sel, value) => {
   // Keep what the user (or a reopened chat) picked if it still works, else the default.
   if (has(keep)) sel.value = keep; else if (has(value)) sel.value = value;
 };
-// Every answer comes from Code Init's AI; "provider" only tags the bubbles for styling.
-const parse = (v) => ({ provider: "codeinit", model: v });
+// Every answer comes from Vins Code's AI; "provider" only tags the bubbles for styling.
+const parse = (v) => ({ provider: "vinscode", model: v });
 
 function bubble(log, role, text, meta: Record<string, any> = {}) {
   const row = h("div", `gx-msg gx-${role}`);
@@ -129,7 +129,7 @@ function bubble(log, role, text, meta: Record<string, any> = {}) {
   log.scrollTop = log.scrollHeight;
   return row;
 }
-// Read an answer aloud with the browser's built-in speech (nothing is sent to Code Init).
+// Read an answer aloud with the browser's built-in speech (nothing is sent to Vins Code).
 let speaking = null;
 function speak(text, btn) {
   const synth = window.speechSynthesis;
@@ -363,7 +363,7 @@ function exportChat() {
   const rows = [...panel.querySelectorAll(".gx-msg, .gx-topic")].filter((r) => !r.classList.contains("gx-thinking"));
   if (!rows.length) { $("gx-export").textContent = "Nothing to export"; setTimeout(() => { $("gx-export").textContent = "⬇️ Export"; }, 1400); return; }
   const title = { chat: "Chat", compare: "Compare", dialogue: "AI dialogue", tasks: "Tasks" }[mode];
-  const lines = [`# Gen AI Playground: ${title}`, `_Exported ${new Date().toLocaleString()} from Code Init_`, ""];
+  const lines = [`# Gen AI Playground: ${title}`, `_Exported ${new Date().toLocaleString()} from Vins Code_`, ""];
   let column = null;
   for (const r of rows) {
     const col = r.closest(".gx-col");
@@ -571,7 +571,7 @@ function setMode(m) {
   showEmpty();
 }
 function showEmpty() {
-  emptyState($("gx-chat-log"), "Chat with Code Init AI", ["Explain RAG in simple words", "Write a Python function to reverse a string", "What is an AI agent?"]);
+  emptyState($("gx-chat-log"), "Chat with Vins Code AI", ["Explain RAG in simple words", "Write a Python function to reverse a string", "What is an AI agent?"]);
   emptyState($("gx-cmp-log-a"), "Same question, two AIs", ["Explain embeddings in 3 sentences", "Best way to learn Python fast?"]);
   emptyState($("gx-cmp-log-b"), "Answers appear side by side", []);
   emptyState($("gx-dlg-log"), "Two AIs discuss a topic in turns", ["Will AI agents replace software engineers?", "Python vs JavaScript for beginners", "Is RAG better than fine-tuning?"]);
@@ -659,7 +659,7 @@ setMode("chat");
 let app;
 try { app = getApps().length ? getApp() : initializeApp(firebaseConfig); } catch { app = getApp(); }
 onAuthStateChanged(getAuth(app), async (u) => {
-  if (u && !user) { user = u; db = getFirestore(app, "default"); openFromUrl(); await loadModels(); }
+  if (u && !user) { user = u; db = getFirestore(app, "(default)"); openFromUrl(); await loadModels(); }
 });
 
 // Local preview hook (not used in production).

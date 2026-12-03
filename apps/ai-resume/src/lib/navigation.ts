@@ -32,7 +32,7 @@ export function usePathname() {
 
 export function redirect(to: string): never {
   if (typeof window !== "undefined") {
-    // Code Init: hash routing (static hosting under /ai-resume/)
+    // Vins Code: hash routing (static hosting under /ai-resume/)
     window.location.hash = to;
   }
   throw new Error(`Redirected to ${to}`);

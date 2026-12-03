@@ -10,7 +10,7 @@ const set = (id, attr, value) => {
 };
 set("#home-link", "href", base);
 set("#dashboard-link", "href", `${base}dashboard/`);
-set("#logo", "src", `${base}assets/code-init-logo.png`);
+set("#logo", "src", `${base}assets/vins-code-logo.png`);
 set("#favicon", "href", `${base}assets/favicon.png`);
 
 // Shows the address that was not found, so the visitor can see the mistake.

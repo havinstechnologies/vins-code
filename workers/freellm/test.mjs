@@ -1,14 +1,14 @@
-// Tests for freellm-codeinti. Run: node workers/freellm/test.mjs
+// Tests for vins-code-freellm. Run: node workers/freellm/test.mjs
 import assert from "node:assert/strict";
 import { handle, _resetJwks } from "./src/index.js";
 
-const ORIGIN = "https://codeinit.site";
+const ORIGIN = "https://vins-code.havinstechnologies.workers.dev";
 const kp = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
 const jwk = { ...(await crypto.subtle.exportKey("jwk", kp.publicKey)), kid: "k1", alg: "RS256" };
 const b64u = (b) => Buffer.from(b).toString("base64url");
 const now = Math.floor(Date.now() / 1000);
 async function token(sub = "alice") {
-  const h = b64u(JSON.stringify({ alg: "RS256", kid: "k1" })), p = b64u(JSON.stringify({ iss: "https://securetoken.google.com/codeinit-bf520", aud: "codeinit-bf520", sub, iat: now, exp: now + 3600 }));
+  const h = b64u(JSON.stringify({ alg: "RS256", kid: "k1" })), p = b64u(JSON.stringify({ iss: "https://securetoken.google.com/vins-code", aud: "vins-code", sub, iat: now, exp: now + 3600 }));
   return `${h}.${p}.${b64u(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", kp.privateKey, new TextEncoder().encode(`${h}.${p}`)))}`;
 }
 const fetcher = async (url) => {

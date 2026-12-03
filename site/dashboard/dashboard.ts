@@ -18,13 +18,13 @@ import { createMessaging } from "../shared/messaging.js";
 import { createContent, DEFAULT_SETTINGS } from "../shared/content.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
-  authDomain: "codeinit-bf520.firebaseapp.com",
-  projectId: "codeinit-bf520",
-  storageBucket: "codeinit-bf520.firebasestorage.app",
-  messagingSenderId: "85108962011",
-  appId: "1:85108962011:web:f780a2207ee5db2d8812fe",
-  measurementId: "G-MQR44G1QYQ",
+  apiKey: "AIzaSyAIJgNt0nogwrrZMXCikLxmxH-w5NA-eA4",
+  authDomain: "vins-code.firebaseapp.com",
+  projectId: "vins-code",
+  storageBucket: "vins-code.firebasestorage.app",
+  messagingSenderId: "581062302779",
+  appId: "1:581062302779:web:c3ab1f51c0e3d04d95d01e",
+  measurementId: "G-0DBVT391NB",
 };
 
 // Every dashboard page lives in its own folder (dashboard/tasks/, dashboard/learn/, …).
@@ -84,12 +84,12 @@ const renderHeader = () => {
   const brand = document.createElement("a");
   brand.className = "brand";
   brand.href = SITE_URL.href;
-  brand.setAttribute("aria-label", "Code Init home");
+  brand.setAttribute("aria-label", "Vins Code home");
   const logo = document.createElement("img");
-  logo.src = new URL("assets/code-init-logo.png", SITE_URL).href;
+  logo.src = new URL("assets/vins-code-logo.png", SITE_URL).href;
   logo.alt = "";
   const name = document.createElement("span");
-  name.innerHTML = "Code<span>Init</span>";
+  name.innerHTML = "Vins <span>Code</span>";
   brand.append(logo, name);
 
   const nav = document.createElement("nav");
@@ -820,7 +820,7 @@ const renderCoursePage = () => {
     lessonList.replaceChildren(empty);
     return;
   }
-  document.title = `${course.title} — Code Init`;
+  document.title = `${course.title} — Vins Code`;
   setText("#course-path", course.path || "Course");
   setText("#course-title", course.title);
   setText("#course-summary", course.summary);

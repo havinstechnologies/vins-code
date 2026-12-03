@@ -220,10 +220,10 @@ print("Is shape:", isinstance(sq, Shape))
         "A child overrides a method by defining one with the same name. Code that calls the method doesn't need to know which class it has; each object runs its own version.",
         ["Write <code>Notification(to)</code> with <code>send(text)</code> returning <code>Notify app: text</code> and <code>cost()</code> returning 0",
          "<code>SMS</code> overrides <code>send</code> to return <code>SMS to 98765: </code> plus the first 20 characters, and <code>cost()</code> to return 0.25",
-         "<code>Email</code> overrides only <code>send</code>: <code>Email to riya@codeinit.site: text</code>",
+         "<code>Email</code> overrides only <code>send</code>: <code>Email to riya@vinscode.site: text</code>",
          "Send <code>\"Your class starts at 10 AM today\"</code> through all three and print each result",
          "Print <code>Total cost: 0.25</code>"],
-        ["Notify app: Your class starts at 10 AM today", "SMS to 98765: Your class starts at", "Email to riya@codeinit.site: Your class starts at 10 AM today", "Total cost: 0.25"],
+        ["Notify app: Your class starts at 10 AM today", "SMS to 98765: Your class starts at", "Email to riya@vinscode.site: Your class starts at 10 AM today", "Total cost: 0.25"],
         r'''class Notification:
     def __init__(self, to):
         self.to = to
@@ -248,7 +248,7 @@ class Email(Notification):
         return f"Email to {self.to}: {text}"
 
 
-messages = [Notification("app"), SMS("98765"), Email("riya@codeinit.site")]
+messages = [Notification("app"), SMS("98765"), Email("riya@vinscode.site")]
 for m in messages:
     print(m.send("Your class starts at 10 AM today"))
 print("Total cost:", sum(m.cost() for m in messages))
@@ -418,9 +418,9 @@ print("Pay:", d.final_price())
         ["Write <code>Device(brand)</code> with <code>power_on()</code> returning <code>Nova device on</code>",
          "Write <code>Phone(Device)</code> adding <code>call(number)</code> returning <code>Calling 100</code>",
          "Write <code>SmartPhone(Phone)</code> taking <code>brand</code> and an <code>apps</code> list, with <code>open(app)</code> returning <code>Opening app</code> or <code>app not installed</code>",
-         "For Nova with Maps and Code Init, print power_on, call(\"100\"), open(\"Code Init\") and open(\"Game\")",
+         "For Nova with Maps and Vins Code, print power_on, call(\"100\"), open(\"Vins Code\") and open(\"Game\")",
          "Print <code>Chain: SmartPhone -> Phone -> Device</code> from <code>SmartPhone.__mro__</code> (leave out object)"],
-        ["Nova device on", "Calling 100", "Opening Code Init", "Game not installed", "Chain: SmartPhone -> Phone -> Device"],
+        ["Nova device on", "Calling 100", "Opening Vins Code", "Game not installed", "Chain: SmartPhone -> Phone -> Device"],
         r'''class Device:
     def __init__(self, brand):
         self.brand = brand
@@ -443,10 +443,10 @@ class SmartPhone(Phone):
         return f"Opening {app}" if app in self.apps else f"{app} not installed"
 
 
-s = SmartPhone("Nova", ["Maps", "Code Init"])
+s = SmartPhone("Nova", ["Maps", "Vins Code"])
 print(s.power_on())
 print(s.call("100"))
-print(s.open("Code Init"))
+print(s.open("Vins Code"))
 print(s.open("Game"))
 print("Chain:", " -> ".join(c.__name__ for c in SmartPhone.__mro__[:-1]))
 ''',
@@ -479,12 +479,12 @@ class Child(Grandparent):
         return f"{self.family()} from {self.city}, studying at {school}"
 
 
-kid = Child("Rao", "Hyderabad", "Code Init")
+kid = Child("Rao", "Hyderabad", "Vins Code")
 print(kid.intro())
 print("Is Grandparent:", isinstance(kid, Grandparent))
 print(Child.__mro__[1].__name__)
 ''',
-        "The Rao family from Hyderabad, studying at Code Init\nIs Grandparent: True\nParent",
+        "The Rao family from Hyderabad, studying at Vins Code\nIs Grandparent: True\nParent",
         r'''class Grandparent:
     def __init__(self, surname):
         self.surname = surname
@@ -508,7 +508,7 @@ class Child(Parent):
         return f"{self.family()} from {self.city}, studying at {self.school}"
 
 
-kid = Child("Rao", "Hyderabad", "Code Init")
+kid = Child("Rao", "Hyderabad", "Vins Code")
 print(kid.intro())
 print("Is Grandparent:", isinstance(kid, Grandparent))
 print(Child.__mro__[1].__name__)

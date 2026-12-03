@@ -465,7 +465,7 @@ except ValueError as e:
         self.first, self.last = value.split(" ")
 
     def email(self):
-        return f"{self.first}.{self.last}@codeinit.site".lower()
+        return f"{self.first}.{self.last}@vinscode.site".lower()
 
 
 u = User("Riya", "Sharma")
@@ -474,7 +474,7 @@ u.full_name = "Asha Rao"
 print(u.first)
 print(u.email)
 ''',
-        "Riya Sharma\nAsha\nasha.rao@codeinit.site",
+        "Riya Sharma\nAsha\nasha.rao@vinscode.site",
         r'''class User:
     def __init__(self, first, last):
         self.first = first
@@ -490,7 +490,7 @@ print(u.email)
 
     @property
     def email(self):
-        return f"{self.first}.{self.last}@codeinit.site".lower()
+        return f"{self.first}.{self.last}@vinscode.site".lower()
 
 
 u = User("Riya", "Sharma")

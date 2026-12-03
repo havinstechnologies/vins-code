@@ -1,41 +1,41 @@
-// Code Init — Gen AI backend (Cloudflare Worker).
+// Vins Code — Gen AI backend (Cloudflare Worker).
 //
-// The answers come from Code Init's own AI backend, the Worker "codeinit-ai" (a pool of Groq keys, see
+// The answers come from Vins Code's own AI backend, the Worker "vins-code-ai" (a pool of Groq keys, see
 // workers/ai and ai.js), through the AI_BACKEND Service Binding.
 //
 //   POST /chat          { model?, system?, messages:[{role,content}], temperature?, maxTokens? }
 //                       -> { model, text, truncated, usage, left, unlimited }
 //   POST /voice/vision  same, plus image: { mimeType, data } (a screen snapshot) -> same
 //   GET  /models        -> { ai: { models, default, available, vision, dailyLimit, left, unlimited } }
-// model is a Code Init model id ("pro", "fast", "code"); the pages read their names from Firestore content/ai.
-// Which Groq model answers stays inside codeinit-ai.
+// model is a Vins Code model id ("pro", "fast", "code"); the pages read their names from Firestore content/ai.
+// Which Groq model answers stays inside vins-code-ai.
 //   /notebook/*         -> Jupyter notebooks, Gemini-compatible (see handleNotebook)
 //   /resume/*           -> AI Resume Builder, Gemini-compatible (see handleResume)
-//   /cli/*              -> Code Init CLI (see cli.js)
+//   /cli/*              -> Vins Code CLI (see cli.js)
 // Older pages and CLI installs send provider "gemini" or "groq" and other model names: they get "pro".
 //
 // Security
-// - Every request needs a Firebase ID token (Authorization: Bearer <token>) for project codeinit-bf520.
+// - Every request needs a Firebase ID token (Authorization: Bearer <token>) for project vins-code.
 //   Tokens are verified here (RS256 signature against Google's public keys, issuer, audience, expiry).
-// - CORS only allows the Code Init site origins.
-// - No API key lives here: the Groq keys stay in codeinit-ai. Each account gets DAILY_LIMIT chat messages,
+// - CORS only allows the Vins Code site origins.
+// - No API key lives here: the Groq keys stay in vins-code-ai. Each account gets DAILY_LIMIT chat messages,
 //   NOTEBOOK_DAILY_LIMIT notebook requests and RESUME_DAILY_LIMIT resume requests per day (KV); "unlimited" turns a cap off.
 
 import { handleCli } from "./cli.js";
 import { chat, models, openStream, withImages } from "./ai.js";
 import { notebookRequest, resumeRequest, toGemini, geminiStream } from "./gemini.js";
 
-const FIREBASE_PROJECT = "codeinit-bf520";
+const FIREBASE_PROJECT = "vins-code";
 const JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 const ALLOWED_ORIGINS = new Set([
-  "https://codeinit.site",
-  // Code Init Job Applier Chrome extension (ID pinned by the "key" in its manifest.json)
+  "https://vins-code.havinstechnologies.workers.dev",
+  // Vins Code Job Applier Chrome extension (ID pinned by the "key" in its manifest.json)
   "chrome-extension://lfbhifanemiohahpkeebdffjbiimgflo",
-  "https://codeinit.cloudgcp08.workers.dev",
-  "https://codeinit-bf520.web.app",
-  "https://codeinit-bf520.firebaseapp.com",
+  "https://vins-code.havinstechnologies.workers.dev",
+  "https://vins-code.web.app",
+  "https://vins-code.firebaseapp.com",
 ]);
-const PROVIDERS = new Set(["codeinit", "groq", "gemini"]);   // optional; the last two from older pages and CLI installs
+const PROVIDERS = new Set(["vinscode", "groq", "gemini"]);   // optional; the last two from older pages and CLI installs
 const MODEL_RE = /^[\w.\/:-]{1,120}$/;
 const MAX_MESSAGES = 40;
 const MAX_CHARS = 8000;          // per message
@@ -50,7 +50,7 @@ const json = (body, status = 200, headers = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...headers } });
 
 // Origins allowed to approve a terminal login (the website only, never an extension).
-const CLI_SITE_ORIGINS = new Set(["https://codeinit.site", "https://codeinit.cloudgcp08.workers.dev", "https://codeinit-bf520.web.app", "https://codeinit-bf520.firebaseapp.com"]);
+const CLI_SITE_ORIGINS = new Set(["https://vins-code.havinstechnologies.workers.dev", "https://vins-code.havinstechnologies.workers.dev", "https://vins-code.web.app", "https://vins-code.firebaseapp.com"]);
 
 const cors = (origin, env) => {
   const extra = (env.EXTRA_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -109,9 +109,9 @@ export const _resetJwks = () => { jwksCache = { keys: null, exp: 0 }; };
 export function validateChat(body) {
   if (!body || typeof body !== "object") return "Invalid request.";
   if (body.provider !== undefined && !PROVIDERS.has(body.provider)) return "Unknown provider.";
-  if (body.codeInitTag !== undefined
-      && (typeof body.codeInitTag !== "string" || !CONNECTION_TAGS.has(body.codeInitTag))) {
-    return "Unknown Code Init connection tag. Use one of: vardan, veera, abi.";
+  if (body.vinsCodeTag !== undefined
+      && (typeof body.vinsCodeTag !== "string" || !CONNECTION_TAGS.has(body.vinsCodeTag))) {
+    return "Unknown Vins Code connection tag. Use one of: vardan, veera, abi.";
   }
   if (body.model !== undefined && (typeof body.model !== "string" || !MODEL_RE.test(body.model))) return "Unknown model.";
   if (body.system !== undefined && (typeof body.system !== "string" || body.system.length > 4000)) return "System prompt is too long.";
@@ -141,7 +141,7 @@ export function validateVoiceVision(body) {
 }
 
 // The chat request for a validated /chat body. A model id the backend doesn't know (an old page's
-// Gemini name) gets Code Init's default model.
+// Gemini name) gets Vins Code's default model.
 const chatRequest = (body, defaults = {}) => ({
   ...(body.model ? { model: body.model } : {}),
   ...(body.system ? { system: body.system } : {}),
@@ -193,8 +193,8 @@ async function handleGemini(request, env, url, user, reply, kind) {
   let input;
   try { input = JSON.parse(await request.text()); } catch { input = null; }
   if (kind === "notebook") {
-    const tag = typeof input?.codeInitTag === "string" ? input.codeInitTag.trim().toLowerCase() : "";
-    if (!CONNECTION_TAGS.has(tag)) return reply({ error: { message: "Unknown Code Init connection tag. Use one of: vardan, veera, abi." } }, 400);
+    const tag = typeof input?.vinsCodeTag === "string" ? input.vinsCodeTag.trim().toLowerCase() : "";
+    if (!CONNECTION_TAGS.has(tag)) return reply({ error: { message: "Unknown Vins Code connection tag. Use one of: vardan, veera, abi." } }, 400);
   }
   const req = kind === "notebook" ? notebookRequest(input) : resumeRequest(input);
   if (!req) return reply({ error: { message: "Invalid request." } }, 400);
@@ -228,7 +228,7 @@ function cliEventStream(events, headers) {
   const send = (o) => writer.write(enc.encode(`data: ${JSON.stringify(o)}\n\n`));
   (async () => {
     try {
-      for await (const e of events) await send(e.done ? { done: true, provider: "codeinit", model: e.model, truncated: e.truncated } : e);
+      for await (const e of events) await send(e.done ? { done: true, provider: "vinscode", model: e.model, truncated: e.truncated } : e);
     } catch {
       await send({ error: "The answer was cut off. Please try again.", status: 502 }).catch(() => {});
     } finally {
@@ -245,9 +245,9 @@ export async function handle(request, env, fetcher = fetch) {
   const ch = cors(origin, env);
 
   if (request.method === "OPTIONS") return ch ? new Response(null, { status: 204, headers: ch }) : new Response(null, { status: 403 });
-  if (url.pathname === "/" && request.method === "GET") return json({ ok: true, service: "codeinit-genai" });
+  if (url.pathname === "/" && request.method === "GET") return json({ ok: true, service: "vins-code-genai" });
 
-  // Code Init CLI: terminals send no Origin and use their own token; /cli/approve needs the site login.
+  // Vins Code CLI: terminals send no Origin and use their own token; /cli/approve needs the site login.
   if (url.pathname.startsWith("/cli/")) {
     const headers = ch || {};
     const cliRequest = (body) => chatRequest(body, { temperature: 0.7 });
@@ -260,12 +260,12 @@ export async function handle(request, env, fetcher = fetch) {
       },
       providers: async () => {
         const m = await models(env);
-        return { codeinit: { available: m.models.length > 0, default: m.default, models: m.models } };
+        return { vinscode: { available: m.models.length > 0, default: m.default, models: m.models } };
       },
       validate: validateChat,
       chat: async (_env, body) => {
         const out = await chat(env, cliRequest(body));
-        return out.error ? out : { provider: "codeinit", model: out.model, text: out.text, truncated: out.truncated };
+        return out.error ? out : { provider: "vinscode", model: out.model, text: out.text, truncated: out.truncated };
       },
       // Same as chat, but the answer arrives piece by piece. Returns a Response or { error, status }.
       chatStream: async (_env, body) => {

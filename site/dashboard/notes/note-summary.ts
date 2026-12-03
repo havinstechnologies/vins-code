@@ -1,5 +1,5 @@
-// AI summary for the open note, in one of 7 languages. The jobfinder-codeinti Worker (/notes/summary) reads
-// the note itself from the GitHub repo at the note's commit and asks Code Init AI for an overview, key points and key
+// AI summary for the open note, in one of 7 languages. The vins-code-jobfinder Worker (/notes/summary) reads
+// the note itself from the GitHub repo at the note's commit and asks Vins Code AI for an overview, key points and key
 // terms. Summaries are kept on the Worker and shared, so a note + language that anyone summarised opens at once.
 // To keep it fast:
 //   - preloadSaved() fetches every saved summary of every note when the Notes page opens (free, no AI);
@@ -9,7 +9,7 @@
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { firebaseApp, h } from "./notes-shared.js";
 
-const API = "https://jobfinder-codeinti.cloudgcp08.workers.dev/notes/summary";
+const API = "https://vins-code-jobfinder.havinstechnologies.workers.dev/notes/summary";
 export const LANGS = [
   { id: "en", label: "English", name: "English" },
   { id: "te", label: "తెలుగు", name: "Telugu" },

@@ -1,18 +1,18 @@
 {
-  "name": "codeinit-genai",
+  "name": "vins-code-genai",
   "main": "src/index.js",
   "compatibility_date": "2026-09-01",
   "workers_dev": true,
   "kv_namespaces": [
     {
       "binding": "QUOTA",
-      "id": "5dc0ed6a41c848eaba083facc76ef9bd"
+      "id": "2b0b6859ba7647e2952331f5ddd3f5a6"
     }
   ],
   "services": [
     {
       "binding": "AI_BACKEND",
-      "service": "codeinit-ai"
+      "service": "vins-code-ai"
     }
   ],
   "vars": {

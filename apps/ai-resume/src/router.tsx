@@ -2,7 +2,7 @@ import { createHashHistory, createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 import { installLocalApi } from "./lib/local-api";
 
-// Code Init: the app is served as static files from /ai-resume/ on the main site,
+// Vins Code: the app is served as static files from /ai-resume/ on the main site,
 // so routing uses the URL hash (/ai-resume/#/app/dashboard) and needs no server fallback.
 export function getRouter() {
   const isBrowser = typeof window !== "undefined";

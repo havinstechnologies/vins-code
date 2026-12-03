@@ -4,7 +4,7 @@ import { defaultLocale, locales, type Locale } from "@/i18n/config";
 import zhMessages from "@/i18n/locales/zh.json";
 import enMessages from "@/i18n/locales/en.json";
 
-const SEO_BASE_URL = "https://codeinit.site/ai-resume";
+const SEO_BASE_URL = "https://vins-code.havinstechnologies.workers.dev/ai-resume";
 
 function resolveLocale(rawLocale: string): Locale {
   if (locales.includes(rawLocale as Locale)) {
@@ -41,7 +41,7 @@ export const Route = createFileRoute("/$locale")({
         { name: "description", content: seo.description },
         { name: "robots", content: "index,follow" },
         { property: "og:type", content: "website" },
-        { property: "og:site_name", content: "Code Init" },
+        { property: "og:site_name", content: "Vins Code" },
         { property: "og:title", content: seo.title },
         { property: "og:description", content: seo.description },
         { property: "og:locale", content: seo.localeTag },

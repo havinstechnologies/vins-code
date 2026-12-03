@@ -92,7 +92,7 @@ QUIZ = [
     ("Which method does <code>print(obj)</code> use?", ["__str__", "__init__", "__print__", "__call__"], 0,
      "It falls back to __repr__."),
     ("Where should data shared by every object live?", ["In a class attribute", "In a local variable", "In a new global list", "In the method's parameters"], 0,
-     "e.g. school = \"Code Init\" in the class body."),
+     "e.g. school = \"Vins Code\" in the class body."),
 ]
 
 SUBS = [
@@ -234,14 +234,14 @@ print("Wallet 2:", w2.balance)
     S("Class attributes",
       W("Share data between objects",
         "A class attribute is defined in the class body, not on self. Every object shares it, so it's good for constants and counters. Change it through the class name.",
-        ["Write <code>class Student</code> with class attributes <code>school = \"Code Init\"</code> and <code>count = 0</code>",
+        ["Write <code>class Student</code> with class attributes <code>school = \"Vins Code\"</code> and <code>count = 0</code>",
          "In <code>__init__(self, name)</code>, store the name and add 1 to <code>Student.count</code>",
          "Create Asha, Ravi and John, then print <code>Students: 3</code>",
-         "Print <code>Asha studies at Code Init</code>, reading <code>school</code> through the object",
-         "Set <code>Student.school = \"Code Init Academy\"</code> and print <code>Ravi studies at Code Init Academy</code>"],
-        ["Students: 3", "Asha studies at Code Init", "Ravi studies at Code Init Academy"],
+         "Print <code>Asha studies at Vins Code</code>, reading <code>school</code> through the object",
+         "Set <code>Student.school = \"Vins Code Academy\"</code> and print <code>Ravi studies at Vins Code Academy</code>"],
+        ["Students: 3", "Asha studies at Vins Code", "Ravi studies at Vins Code Academy"],
         r'''class Student:
-    school = "Code Init"
+    school = "Vins Code"
     count = 0
 
     def __init__(self, name):
@@ -254,7 +254,7 @@ ravi = Student("Ravi")
 john = Student("John")
 print("Students:", Student.count)
 print(f"{asha.name} studies at {asha.school}")
-Student.school = "Code Init Academy"
+Student.school = "Vins Code Academy"
 print(f"{ravi.name} studies at {ravi.school}")
 ''',
         "self.count += 1 would create a new attribute on that one object instead of changing the shared count."),
@@ -290,13 +290,13 @@ print("Sold:", Ticket.sold)
 print("Takings:", Ticket.sold * Ticket.price)
 ''',
         "Reading self.sold finds the class attribute, but assigning to self.sold makes a new one on the object."),
-      [("Where is a class attribute defined?", ["In the class body, outside methods", "In __init__ on self", "In a global variable", "In a method's local variable"], 0, "e.g. school = \"Code Init\"."),
+      [("Where is a class attribute defined?", ["In the class body, outside methods", "In __init__ on self", "In a global variable", "In a method's local variable"], 0, "e.g. school = \"Vins Code\"."),
        ("Who shares a class attribute?", ["Every object of the class", "Only the first object", "No one", "Only subclasses"], 0, "One shared value."),
        ("How should you change a shared counter?", ["ClassName.count += 1", "self.count += 1", "count += 1", "global count"], 0, "self.count += 1 makes an instance attribute."),
        ("With <code>class A: x = 1</code> and <code>a = A()</code>, what is <code>a.x</code>?", ["1", "AttributeError", "None", "0"], 0, "Lookup falls back to the class."),
        ("After <code>a.x = 5</code>, what is <code>A.x</code>?", ["1", "5", "AttributeError", "None"], 0, "The object got its own x."),
        ("What's a good use for a class attribute?", ["A constant shared by all objects, like a tax rate", "Each student's name", "A loop counter", "A return value"], 0, "Same for every object."),
-       ("Which line creates an instance attribute?", ["self.name = name", "school = \"Code Init\" in the class body", "count = 0 in the class body", "import name"], 0, "Set on self."),
+       ("Which line creates an instance attribute?", ["self.name = name", "school = \"Vins Code\" in the class body", "count = 0 in the class body", "import name"], 0, "Set on self."),
        ("Can you read a class attribute without creating an object?", ["Yes, with ClassName.attr", "No", "Only in __init__", "Only with self"], 0, "e.g. Student.count."),
        ("Why is a list as a class attribute risky?", ["All objects share and change the same list", "Lists aren't allowed", "It slows the class", "It can't be printed"], 0, "Create per-object lists in __init__."),
        ("What does <code>vars(Student)</code> include?", ["The class attributes and methods", "Only instance attributes", "Nothing", "Every object created"], 0, "Like __dict__ for the class.")]),

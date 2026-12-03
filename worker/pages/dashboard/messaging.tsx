@@ -3,8 +3,8 @@ import { DashboardPage } from "../../layouts/dashboard";
 
 export default () => (
   <DashboardPage
-      description="Code Init authenticated AI engineering learning dashboard."
-      title="Messaging — Code Init"
+      description="Vins Code authenticated AI engineering learning dashboard."
+      title="Messaging — Vins Code"
       page="messaging"
       scripts={<>
         <script type="module" src="/dashboard/dashboard.js"></script>
@@ -16,12 +16,12 @@ export default () => (
         <div class="page-head">
           <span class="eyebrow">Messaging</span>
           <h1 class="page-title">Messages</h1>
-          <p>Turn on notifications to get CodeInit updates, and read the messages sent to this account.</p>
+          <p>Turn on notifications to get Vins Code updates, and read the messages sent to this account.</p>
         </div>
         <section class="page-body messaging-grid">
           <article class="workspace-card">
             <h3>Notifications</h3>
-            <p>Choose whether this browser shows CodeInit notifications.</p>
+            <p>Choose whether this browser shows Vins Code notifications.</p>
             <div class="profile-notify">
               <div>
                 <strong>This browser</strong>
@@ -37,7 +37,7 @@ export default () => (
           </article>
           <article class="workspace-card">
             <h3>Message history</h3>
-            <p>Messages received while CodeInit was open in this browser.</p>
+            <p>Messages received while Vins Code was open in this browser.</p>
             <ol class="message-list" id="message-list" aria-label="Messages received">
               <li class="list-empty">Loading…</li>
             </ol>

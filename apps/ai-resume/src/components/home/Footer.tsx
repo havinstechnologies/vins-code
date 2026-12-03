@@ -9,7 +9,7 @@ export default function Footer() {
     <footer className="landing-footer">
       <div className="landing-nav-shell">
         <a href={`#/${locale}`} className="landing-brand">
-          <span>Code Init</span>
+          <span>Vins Code</span>
         </a>
         <p>{t("footer.note")}</p>
       </div>

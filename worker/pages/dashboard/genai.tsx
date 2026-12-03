@@ -3,8 +3,8 @@ import { DashboardPage } from "../../layouts/dashboard";
 
 export default () => (
   <DashboardPage
-      description="Code Init authenticated AI engineering learning dashboard."
-      title="Gen AI Playground — Code Init"
+      description="Vins Code authenticated AI engineering learning dashboard."
+      title="Gen AI Playground — Vins Code"
       page="practice"
       bodyClass="lab-page gx-page"
       footer={false}
@@ -129,7 +129,7 @@ export default () => (
           <form class="gx-input" id="gx-form">
             <label class="visually-hidden" for="gx-text">Message</label>
             {" "}
-            <textarea id="gx-text" rows="1" maxlength="8000" placeholder="Message Code Init AI…" autocomplete="off"></textarea>
+            <textarea id="gx-text" rows="1" maxlength="8000" placeholder="Message Vins Code AI…" autocomplete="off"></textarea>
             {" "}
             <button type="button" class="gx-mic" id="gx-mic" aria-label="Speak your message" aria-pressed="false" title="Speak (uses your browser's speech recognition)" hidden>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -144,7 +144,7 @@ export default () => (
               </svg>
             </button>
           </form>
-          <p class="gx-foot">AI answers can be wrong. Don't share passwords or private data. Answers come from Code Init AI.</p>
+          <p class="gx-foot">AI answers can be wrong. Don't share passwords or private data. Answers come from Vins Code AI.</p>
         </div>
       </div>
       <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>

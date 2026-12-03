@@ -23,14 +23,14 @@ export const CUSTOM = "custom";
 export const mascotThumbURL = (id) => `${BASE}thumbs/${id}.webp`;
 export const librarySheets = (id) => ({ directions: `${BASE}${id}-directions.webp`, reactions: `${BASE}${id}-reactions.webp` });
 
-const STORAGE_URL = /^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/codeinit-bf520\.firebasestorage\.app\/o\/mascots%2F[A-Za-z0-9]+%2F(directions|reactions)\.webp\?alt=media&token=[A-Za-z0-9-]+$/;
+const STORAGE_URL = /^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/vins-code\.firebasestorage\.app\/o\/mascots%2F[A-Za-z0-9]+%2F(directions|reactions)\.webp\?alt=media&token=[A-Za-z0-9-]+$/;
 export const isMascotSheetURL = (v) => typeof v === "string" && v.length <= 400 && STORAGE_URL.test(v);
 
 // Every learner gets a random character by default, picked from their uid, so the same
 // learner always gets the same one on every page and device until they choose another.
 const DEFAULT_POOL = [...GROUPS.Animals, ...GROUPS.People, ...GROUPS["Robots & things"]];
 const hash = (s) => { let x = 2166136261; for (const c of String(s)) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619); } return x >>> 0; };
-export const randomMascotId = (seed) => DEFAULT_POOL[hash(seed || "codeinit") % DEFAULT_POOL.length];
+export const randomMascotId = (seed) => DEFAULT_POOL[hash(seed || "vinscode") % DEFAULT_POOL.length];
 
 // The character a saved config chose: a bundled id, "custom" (with valid sheets), or null.
 export function savedMascot(cfg) {

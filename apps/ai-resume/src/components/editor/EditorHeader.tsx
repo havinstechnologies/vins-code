@@ -47,10 +47,10 @@ export function EditorHeader({ isMobile }: EditorHeaderProps) {
   const [backupPath, setBackupPath] = useState<string>("");
 
   useEffect(() => {
-    // Code Init: saving is handled by the Code Init account (see dashboard/resume/resume-sync.js)
+    // Vins Code: saving is handled by the Vins Code account (see dashboard/resume/resume-sync.js)
     const checkBackup = async () => {
       setBackupConfigured(true);
-      setBackupPath("Your Code Init account");
+      setBackupPath("Your Vins Code account");
     };
     checkBackup();
   }, []);

@@ -1,4 +1,4 @@
-"""Code Init notebook AI access using a named connection tag.
+"""Vins Code notebook AI access using a named connection tag.
 
     from google import genai
 
@@ -11,10 +11,10 @@
     )
     print(answer.text)
 
-The api_key value is a public Code Init connection tag, not a real API key. The browser sends the
-selected tag and the learner's short-lived Firebase login token to Code Init's Worker. The Worker
-validates both, applies notebook quota, and answers with Code Init's AI, whose keys stay server-side
-where notebook code cannot read them. Models are Code Init's: "pro", "fast" and "code"; other names
+The api_key value is a public Vins Code connection tag, not a real API key. The browser sends the
+selected tag and the learner's short-lived Firebase login token to Vins Code's Worker. The Worker
+validates both, applies notebook quota, and answers with Vins Code's AI, whose keys stay server-side
+where notebook code cannot read them. Models are Vins Code's: "pro", "fast" and "code"; other names
 (such as Gemini model names from tutorials) use "pro", or "fast" for lite/mini/instant ones.
 The Jupyter page loads and signs in this shim automatically. On the direct
 JupyterLite page, ?api=vardan, ?api=veera, or ?api=abi selects the default connection tag.
@@ -22,7 +22,7 @@ JupyterLite page, ?api=vardan, ?api=veera, or ?api=abi selects the default conne
 
 import json
 
-API = "https://codeinit-genai.cloudgcp08.workers.dev/notebook"
+API = "https://vins-code-genai.havinstechnologies.workers.dev/notebook"
 DEFAULT_MODEL = "pro"
 CONNECTION_TAGS = ("vardan", "veera", "abi")
 DEFAULT_CONNECTION_TAG = "veera"
@@ -43,20 +43,20 @@ def _resolve_model(model):
     target = "fast" if any(hint in name.lower() for hint in FAST_HINTS) else DEFAULT_MODEL
     if name and name not in _notified:
         _notified.add(name)
-        print("[Code Init] '%s' is not available here - using '%s'." % (name, target))
+        print("[Vins Code] '%s' is not available here - using '%s'." % (name, target))
     return target
 
 
-class CodeInitAIError(RuntimeError):
-    """Code Init's AI service refused the request or could not answer."""
+class VinsCodeAIError(RuntimeError):
+    """Vins Code's AI service refused the request or could not answer."""
 
 
 def _connection_tag(value):
     """Validate a public chatbot selector supplied in the familiar api_key field."""
     tag = str(value or "").strip().lower()
     if tag not in CONNECTION_TAGS:
-        raise CodeInitAIError(
-            "Unknown Code Init connection tag. Use one of: %s."
+        raise VinsCodeAIError(
+            "Unknown Vins Code connection tag. Use one of: %s."
             % ", ".join(CONNECTION_TAGS)
         )
     return tag
@@ -87,14 +87,14 @@ def connected():
 def _request(path, payload):
     """POST to the Worker. Synchronous on purpose so notebook code needs no await."""
     if not _token:
-        raise CodeInitAIError(
-            "Code Init AI is not connected. Press 'Connect AI' in the AI helper panel on the "
+        raise VinsCodeAIError(
+            "Vins Code AI is not connected. Press 'Connect AI' in the AI helper panel on the "
             "Jupyter page, run that cell, then try again."
         )
     try:
         from js import XMLHttpRequest
     except ImportError as exc:  # pragma: no cover - only outside Pyodide
-        raise CodeInitAIError("This helper only runs inside a Code Init Jupyter notebook.") from exc
+        raise VinsCodeAIError("This helper only runs inside a Vins Code Jupyter notebook.") from exc
 
     # A blocking request is allowed here because the kernel has its own worker thread.
     xhr = XMLHttpRequest.new()
@@ -106,12 +106,12 @@ def _request(path, payload):
     try:
         data = json.loads(xhr.responseText)
     except ValueError:
-        raise CodeInitAIError("Unexpected answer from the AI service (HTTP %s)." % xhr.status)
+        raise VinsCodeAIError("Unexpected answer from the AI service (HTTP %s)." % xhr.status)
     if xhr.status < 200 or xhr.status >= 300:
         message = (data.get("error") or {}).get("message") or ("HTTP %s" % xhr.status)
         if xhr.status == 401:
-            message = "Your Code Init session expired. Press 'Connect AI' again on the Jupyter page."
-        raise CodeInitAIError(message)
+            message = "Your Vins Code session expired. Press 'Connect AI' again on the Jupyter page."
+        raise VinsCodeAIError(message)
     return data
 
 
@@ -133,7 +133,7 @@ def _generate(contents, model=DEFAULT_MODEL, system=None, max_output_tokens=2048
     if isinstance(contents, (list, tuple)):
         contents = "\n\n".join(str(part) for part in contents)
     payload = {
-        "codeInitTag": connection_tag,
+        "vinsCodeTag": connection_tag,
         "contents": [{"role": "user", "parts": [{"text": str(contents)}]}],
         "generationConfig": {"maxOutputTokens": int(max_output_tokens)},
     }
@@ -143,19 +143,19 @@ def _generate(contents, model=DEFAULT_MODEL, system=None, max_output_tokens=2048
         payload["systemInstruction"] = {"parts": [{"text": str(system)}]}
     text = _answer_text(_request("/v1beta/models/%s:generateContent" % model, payload))
     if not text:
-        raise CodeInitAIError("The AI returned an empty answer.")
+        raise VinsCodeAIError("The AI returned an empty answer.")
     return text
 
 
 def ask(prompt, model=DEFAULT_MODEL, connection_tag=None, **kwargs):
-    """Ask a question with a Code Init connection tag; get the answer as a string."""
+    """Ask a question with a Vins Code connection tag; get the answer as a string."""
     return _generate(prompt, model=model, connection_tag=connection_tag, **kwargs)
 
 
 def quota():
     """How many notebook AI requests you have left today ({"unlimited": true} when there is no cap)."""
     if not _token:
-        raise CodeInitAIError("Code Init AI is not connected.")
+        raise VinsCodeAIError("Vins Code AI is not connected.")
     from js import XMLHttpRequest
 
     xhr = XMLHttpRequest.new()
@@ -228,7 +228,7 @@ class _Interactions:
 
 
 class Client:
-    """Stand-in for google.genai.Client; api_key is a validated Code Init bot tag."""
+    """Stand-in for google.genai.Client; api_key is a validated Vins Code bot tag."""
 
     def __init__(self, api_key=None, **kwargs):
         # This is a public routing tag, never a provider credential.
@@ -255,7 +255,7 @@ def _install_google_genai():
     genai.CONNECTION_TAGS = CONNECTION_TAGS
     genai.set_default_connection_tag = set_default_connection_tag
     genai.default_connection_tag = default_connection_tag
-    genai.__doc__ = "Code Init managed AI access using api_key as a connection tag."
+    genai.__doc__ = "Vins Code managed AI access using api_key as a connection tag."
 
     google = sys.modules.get("google")
     if google is None or not hasattr(google, "__path__"):
@@ -272,5 +272,5 @@ __all__ = [
     "ask", "quota", "connect", "connected", "set_default_connection_tag",
     "default_connection_tag", "Client", "Response", "genai",
     "MODELS", "DEFAULT_MODEL", "CONNECTION_TAGS",
-    "DEFAULT_CONNECTION_TAG", "CodeInitAIError",
+    "DEFAULT_CONNECTION_TAG", "VinsCodeAIError",
 ]

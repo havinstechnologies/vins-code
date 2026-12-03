@@ -3,8 +3,8 @@ import { DashboardPage } from "../../layouts/dashboard";
 
 export default () => (
   <DashboardPage
-      description="Code Init authenticated AI engineering learning dashboard."
-      title="Jupyter — Code Init"
+      description="Vins Code authenticated AI engineering learning dashboard."
+      title="Jupyter — Vins Code"
       page="practice"
       bodyClass="lab-page"
       footer={false}

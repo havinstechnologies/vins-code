@@ -1,5 +1,5 @@
 // Dynamic tasks page: AI-made Python tasks on demand.
-// The jobfinder-codeinti Worker (/tasks/generate) asks the AI for a task:
+// The vins-code-jobfinder Worker (/tasks/generate) asks the AI for a task:
 // a brief, starter code, a reference solution and hints. The solution runs here in Pyodide first and its
 // real output becomes the expected output, so the check never depends on the model doing arithmetic right.
 // The current task, its code, the generator choices and solved tasks are saved on the learner's account
@@ -9,7 +9,7 @@ import { TOPICS } from "../static/tasks-data.js";
 import { checkOutput } from "../static/check.js";
 import { runPython } from "../py-run.js";
 
-const API = "https://jobfinder-codeinti.cloudgcp08.workers.dev/tasks/generate";
+const API = "https://vins-code-jobfinder.havinstechnologies.workers.dev/tasks/generate";
 const KIND = { write: "Write the code", fix: "Fix the code" };
 const LEVEL = { easy: "Easy", medium: "Medium", hard: "Hard" };
 

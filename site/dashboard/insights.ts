@@ -8,13 +8,13 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
-  authDomain: "codeinit-bf520.firebaseapp.com",
-  projectId: "codeinit-bf520",
-  storageBucket: "codeinit-bf520.firebasestorage.app",
-  messagingSenderId: "85108962011",
-  appId: "1:85108962011:web:f780a2207ee5db2d8812fe",
-  measurementId: "G-MQR44G1QYQ",
+  apiKey: "AIzaSyAIJgNt0nogwrrZMXCikLxmxH-w5NA-eA4",
+  authDomain: "vins-code.firebaseapp.com",
+  projectId: "vins-code",
+  storageBucket: "vins-code.firebasestorage.app",
+  messagingSenderId: "581062302779",
+  appId: "1:581062302779:web:c3ab1f51c0e3d04d95d01e",
+  measurementId: "G-0DBVT391NB",
 };
 
 const DAY = 86400000;
@@ -407,7 +407,7 @@ if (window.__insightsMock) {
 } else {
   let app;
   try { app = getApps().length ? getApp() : initializeApp(firebaseConfig); } catch { app = getApp(); }
-  const db = getFirestore(app, "default");
+  const db = getFirestore(app, "(default)");
   let loadedFor = null;
   onAuthStateChanged(getAuth(app), async (user) => {
     if (!user || user.uid === loadedFor) return;

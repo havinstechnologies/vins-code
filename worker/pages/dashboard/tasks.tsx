@@ -37,7 +37,7 @@ const How = ({ icon, kind, title, text, points }: { icon: string[]; kind: string
 export default () => (
   <DashboardPage
       description="Practice Python with step-by-step static tasks and fresh AI-made dynamic tasks."
-      title="Tasks — Code Init"
+      title="Tasks — Vins Code"
       page="tasks"
       scripts={<>
         <script type="module" src="/dashboard/dashboard.js"></script>

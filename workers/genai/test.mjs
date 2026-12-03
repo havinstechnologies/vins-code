@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { handle, verifyFirebaseToken, _resetJwks } from "./src/index.js";
 import * as backend from "../ai/src/groq.ts";
 
-const ORIGIN = "https://codeinit.cloudgcp08.workers.dev";
+const ORIGIN = "https://vins-code.havinstechnologies.workers.dev";
 const kp = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
 const other = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
 const jwk = { ...(await crypto.subtle.exportKey("jwk", kp.publicKey)), kid: "k1", alg: "RS256", use: "sig" };
@@ -14,7 +14,7 @@ const b64u = (buf) => Buffer.from(buf).toString("base64url");
 const now = Math.floor(Date.now() / 1000);
 async function token(over = {}, { key = kp.privateKey, kid = "k1" } = {}) {
   const header = b64u(JSON.stringify({ alg: "RS256", kid, typ: "JWT" }));
-  const payload = b64u(JSON.stringify({ iss: "https://securetoken.google.com/codeinit-bf520", aud: "codeinit-bf520", sub: "alice", iat: now, exp: now + 3600, auth_time: now, email: "a@example.com", ...over }));
+  const payload = b64u(JSON.stringify({ iss: "https://securetoken.google.com/vins-code", aud: "vins-code", sub: "alice", iat: now, exp: now + 3600, auth_time: now, email: "a@example.com", ...over }));
   const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(`${header}.${payload}`));
   return `${header}.${payload}.${b64u(sig)}`;
 }
@@ -64,15 +64,15 @@ await t("unknown key id rejected", async () => assert.rejects(verifyFirebaseToke
 await t("garbage token rejected", async () => assert.rejects(verifyFirebaseToken("abc", { fetcher })));
 
 await t("preflight from site allowed", async () => { const r = await run(req("/chat", { method: "OPTIONS", headers: { "Access-Control-Request-Method": "POST" } })); assert.equal(r.status, 204); assert.equal(r.res.headers.get("Access-Control-Allow-Origin"), ORIGIN); });
-await t("preflight from codeinit.site allowed", async () => { const r = await run(req("/resume/quota", { method: "OPTIONS", origin: "https://codeinit.site", headers: { "Access-Control-Request-Method": "GET" } })); assert.equal(r.status, 204); assert.equal(r.res.headers.get("Access-Control-Allow-Origin"), "https://codeinit.site"); });
-await t("lookalike domain denied", async () => assert.equal((await run(req("/resume/quota", { method: "OPTIONS", origin: "https://codeinit.site.evil.example" }))).status, 403));
+await t("preflight from vins-code.havinstechnologies.workers.dev allowed", async () => { const r = await run(req("/resume/quota", { method: "OPTIONS", origin: "https://vins-code.havinstechnologies.workers.dev", headers: { "Access-Control-Request-Method": "GET" } })); assert.equal(r.status, 204); assert.equal(r.res.headers.get("Access-Control-Allow-Origin"), "https://vins-code.havinstechnologies.workers.dev"); });
+await t("lookalike domain denied", async () => assert.equal((await run(req("/resume/quota", { method: "OPTIONS", origin: "https://vins-code.havinstechnologies.workers.dev.evil.example" }))).status, 403));
 await t("preflight from other origin denied", async () => { const r = await run(req("/chat", { method: "OPTIONS", origin: "https://evil.example" })); assert.equal(r.status, 403); });
 await t("request from other origin denied", async () => { const r = await run(req("/chat", { body: msg(), tok: await token(), origin: "https://evil.example" })); assert.equal(r.status, 403); });
 await t("no token -> 401", async () => assert.equal((await run(req("/chat", { body: msg() }))).status, 401));
 await t("forged token -> 401", async () => assert.equal((await run(req("/chat", { body: msg(), tok: await token({}, { key: other.privateKey }) }))).status, 401));
 
 const image = { mimeType: "image/jpeg", data: "AAAA" };
-const nbBody = { codeInitTag: "abi", contents: [{ role: "user", parts: [{ text: "hi" }] }] };
+const nbBody = { vinsCodeTag: "abi", contents: [{ role: "user", parts: [{ text: "hi" }] }] };
 await t("AI routes without the backend binding: 503, nothing stored", async () => {
   const tok = await token();
   for (const [path, body] of [["/chat", msg()], ["/voice/vision", { ...msg(), image }]]) {
@@ -91,7 +91,7 @@ await t("models without the backend: none available", async () => {
 });
 
 // ---------- with the AI backend ----------
-await t("models: Code Init's models (no Groq ids), with today's quota", async () => {
+await t("models: Vins Code's models (no Groq ids), with today's quota", async () => {
   const r = await runLive(req("/models", { method: "GET", tok: await token() }));
   assert.deepEqual(r.data, { ai: { models: ["pro", "fast", "code"], default: "pro", available: true, vision: true, dailyLimit: 3, left: 3, unlimited: false } });
   assert.ok(!/groq|gpt-oss|qwen|llama/i.test(r.text));
@@ -151,8 +151,8 @@ await t("notebook: Gemini in, Gemini out; connection tag required", async () => 
   assert.equal(sent[0].max_completion_tokens, 300);
   assert.equal(sent[0].messages[0].content, "teach");
   assert.ok(!JSON.stringify(sent[0]).includes("abi"), "the tag is never sent on");
-  assert.equal((await runLive(req("/notebook/v1beta/models/x:generateContent", { body: { ...nbBody, codeInitTag: "nobody" }, tok }))).status, 400);
-  assert.equal((await runLive(req("/notebook/v1beta/models/x:generateContent", { body: { codeInitTag: "abi", contents: [] }, tok }))).status, 400);
+  assert.equal((await runLive(req("/notebook/v1beta/models/x:generateContent", { body: { ...nbBody, vinsCodeTag: "nobody" }, tok }))).status, 400);
+  assert.equal((await runLive(req("/notebook/v1beta/models/x:generateContent", { body: { vinsCodeTag: "abi", contents: [] }, tok }))).status, 400);
 });
 await t("notebook: streaming in Gemini's SSE shape", async () => {
   const r = await runLive(req("/notebook/v1beta/models/fast:streamGenerateContent", { body: nbBody, tok: await token() }));
@@ -184,7 +184,7 @@ await t("old routes are gone", async () => {
   for (const path of ["/agent/run", "/agent/info", "/grok-key"]) assert.equal((await run(req(path, { body: {}, tok }))).status, 404, path);
 });
 
-// ---------- Code Init CLI device login ----------
+// ---------- Vins Code CLI device login ----------
 const cliReq = (path, { method = "POST", body, auth, origin } = {}) => new Request(`https://w.example${path}`, {
   method, body: body === undefined ? undefined : JSON.stringify(body),
   headers: { "Content-Type": "application/json", ...(origin ? { Origin: origin } : {}), ...(auth ? { Authorization: `Bearer ${auth}` } : {}) },
@@ -205,9 +205,9 @@ await t("cli: poll is pending before approval", async () => {
 await t("cli: approve needs the website origin and a site login", async () => {
   assert.equal((await run(cliReq("/cli/approve", { body: { user_code: cli.user_code }, auth: await token() }))).status, 403, "no origin");
   assert.equal((await run(cliReq("/cli/approve", { body: { user_code: cli.user_code }, auth: await token(), origin: "chrome-extension://lfbhifanemiohahpkeebdffjbiimgflo" }))).status, 403, "extension origin");
-  assert.equal((await run(cliReq("/cli/approve", { body: { user_code: cli.user_code }, origin: "https://codeinit.site" }))).status, 401, "no login");
-  assert.equal((await run(cliReq("/cli/approve", { body: { user_code: "ZZZZ-ZZZZ" }, auth: await token(), origin: "https://codeinit.site" }))).status, 404, "unknown code");
-  const ok = await run(cliReq("/cli/approve", { body: { user_code: cli.user_code.toLowerCase().replace("-", " ") }, auth: await token(), origin: "https://codeinit.site" }));
+  assert.equal((await run(cliReq("/cli/approve", { body: { user_code: cli.user_code }, origin: "https://vins-code.havinstechnologies.workers.dev" }))).status, 401, "no login");
+  assert.equal((await run(cliReq("/cli/approve", { body: { user_code: "ZZZZ-ZZZZ" }, auth: await token(), origin: "https://vins-code.havinstechnologies.workers.dev" }))).status, 404, "unknown code");
+  const ok = await run(cliReq("/cli/approve", { body: { user_code: cli.user_code.toLowerCase().replace("-", " ") }, auth: await token(), origin: "https://vins-code.havinstechnologies.workers.dev" }));
   assert.equal(ok.status, 200, "lenient code formatting");
 });
 await t("cli: poll hands the token over exactly once", async () => {
@@ -221,13 +221,13 @@ await t("cli: poll hands the token over exactly once", async () => {
 await t("cli: token reads its account; chat answers and streams; bad tokens are refused", async () => {
   const me = await runLive(cliReq("/cli/me", { method: "GET", auth: cli.token }));
   assert.equal(me.status, 200);
-  assert.deepEqual(me.data, { email: "a@example.com", providers: { codeinit: { available: true, default: "pro", models: ["pro", "fast", "code"] } } });
+  assert.deepEqual(me.data, { email: "a@example.com", providers: { vinscode: { available: true, default: "pro", models: ["pro", "fast", "code"] } } });
   const once = await runLive(cliReq("/cli/chat", { body: { messages: [{ role: "user", content: "hi" }] }, auth: cli.token }));
-  assert.deepEqual(once.data, { provider: "codeinit", model: "pro", text: "answer from openai/gpt-oss-120b", truncated: false });
+  assert.deepEqual(once.data, { provider: "vinscode", model: "pro", text: "answer from openai/gpt-oss-120b", truncated: false });
   const old = await runLive(cliReq("/cli/chat", { body: { provider: "gemini", stream: true, messages: [{ role: "user", content: "hi" }] }, auth: cli.token }));
   const events = sse(old.text);
   assert.equal(events.filter((e) => e.t).map((e) => e.t).join(""), "answer from openai/gpt-oss-120b");
-  assert.deepEqual(events.at(-1), { done: true, provider: "codeinit", model: "pro", truncated: false });
+  assert.deepEqual(events.at(-1), { done: true, provider: "vinscode", model: "pro", truncated: false });
   const off = await run(cliReq("/cli/chat", { body: { stream: true, messages: [{ role: "user", content: "hi" }] }, auth: cli.token }));
   assert.equal(off.status, 503); assert.equal(off.data.error, "AI isn't connected yet.");
   assert.equal((await run(cliReq("/cli/chat", { body: { messages: [{ role: "user", content: "hi" }] }, auth: "cit_" + "0".repeat(64) }))).status, 401);

@@ -41,10 +41,10 @@ export function DashboardPage(p: Props) {
       <body class={p.bodyClass} data-auth="checking" data-page={p.page}>
         <div class="auth-gate" role="status" aria-live="polite">
           <div class="gate-content">
-            <img class="gate-logo" src="/assets/code-init-logo.png" alt="Code Init" />
+            <img class="gate-logo" src="/assets/vins-code-logo.png" alt="Vins Code" />
             <span class="gate-spinner" aria-hidden="true"></span>
             <strong>Securing your workspace</strong>
-            <p id="auth-gate-message">{p.gate ?? "Checking your CodeInit session before opening the dashboard."}</p>
+            <p id="auth-gate-message">{p.gate ?? "Checking your Vins Code session before opening the dashboard."}</p>
             <a class="gate-login" href="/login/">Return to login</a>
           </div>
         </div>
@@ -59,7 +59,8 @@ export function DashboardPage(p: Props) {
           {p.footer !== false && (
             <footer>
               <div class="container footer-inner">
-                <span>Code Init — Learn. Build. Deploy. Innovate.</span>
+                <span>Vins Code — Learn. Build. Deploy. Innovate.</span>
+                <span>Developed by <a href="https://havins.in" target="_blank" rel="noopener">Havins Technologies</a></span>
                 <a href="/">Return to main site</a>
               </div>
             </footer>

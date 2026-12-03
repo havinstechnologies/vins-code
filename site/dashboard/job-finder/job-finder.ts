@@ -1,19 +1,19 @@
-// Job Finder page — AI job tools with no extension needed. Signed-in Code Init users only.
-// Resume comes from the account; the job is pasted. Calls the jobfinder-codeinti Worker with the
+// Job Finder page — AI job tools with no extension needed. Signed-in Vins Code users only.
+// Resume comes from the account; the job is pasted. Calls the vins-code-jobfinder Worker with the
 // Firebase login token; the Worker runs the AI.
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
-const API = "https://jobfinder-codeinti.cloudgcp08.workers.dev";
+const API = "https://vins-code-jobfinder.havinstechnologies.workers.dev";
 const firebaseConfig = {
-  apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
-  authDomain: "codeinit-bf520.firebaseapp.com",
-  projectId: "codeinit-bf520",
-  storageBucket: "codeinit-bf520.firebasestorage.app",
-  messagingSenderId: "85108962011",
-  appId: "1:85108962011:web:f780a2207ee5db2d8812fe",
-  measurementId: "G-MQR44G1QYQ",
+  apiKey: "AIzaSyAIJgNt0nogwrrZMXCikLxmxH-w5NA-eA4",
+  authDomain: "vins-code.firebaseapp.com",
+  projectId: "vins-code",
+  storageBucket: "vins-code.firebasestorage.app",
+  messagingSenderId: "581062302779",
+  appId: "1:581062302779:web:c3ab1f51c0e3d04d95d01e",
+  measurementId: "G-0DBVT391NB",
 };
 
 const $ = (id) => document.getElementById(id);
@@ -36,7 +36,7 @@ function resumeToText(r) {
 }
 async function loadResumes() {
   try {
-    const snap = await getDocs(collection(getFirestore(getApp(), "default"), "users", user.uid, "resumes"));
+    const snap = await getDocs(collection(getFirestore(getApp(), "(default)"), "users", user.uid, "resumes"));
     resumes = snap.docs.map((d) => { let data = {}; try { data = JSON.parse(d.data().data); } catch {} return { id: d.id, title: d.data().title || "Resume", data }; });
   } catch { resumes = []; }
   const sel = $("jf-resume"); sel.replaceChildren();

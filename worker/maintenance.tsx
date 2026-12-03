@@ -52,21 +52,21 @@ export const maintenancePage = renderDocument(
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <meta name="theme-color" content="#000000" />
-      <title>CodeInit is under construction</title>
+      <title>Vins Code is under construction</title>
       <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png" />
       <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
       <style>{css}</style>
     </head>
     <body>
       <main>
-        <img src="/code-init-logo.png" alt="CodeInit" />
+        <img src="/vins-code-logo.png" alt="Vins Code" />
         <div class="pill">
           <span class="dot"></span>Under construction
         </div>
-        <h1>CodeInit is under construction</h1>
+        <h1>Vins Code is under construction</h1>
         <p>The site is down for now while we rebuild it. Please check back soon.</p>
         <div class="activity" aria-hidden="true"></div>
-        <footer>© CodeInit</footer>
+        <footer>© Vins Code · Developed by Havins Technologies</footer>
       </main>
     </body>
   </html>,

@@ -8,7 +8,7 @@ export default () => (
       <meta name="robots" content="noindex" />
       <meta name="theme-color" content="#000000" />
       <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png" id="favicon" />
-      <title>Page not found — Code Init</title>
+      <title>Page not found — Vins Code</title>
       {/* Everything is in this one file, so the page still works if other files are missing. */}
       <link rel="stylesheet" href="/not-found.css" />
       <link rel="stylesheet" href="/assets/ui.css" />
@@ -16,7 +16,7 @@ export default () => (
     </head>
     <body>
       <main>
-        <img id="logo" src="/assets/code-init-logo.png" alt="Code Init" onerror="this.remove()" />
+        <img id="logo" src="/assets/vins-code-logo.png" alt="Vins Code" onerror="this.remove()" />
         {" "}
         <span class="code">Error 404 · Page not found</span>
         <h1>You have been <span>lost.</span></h1>

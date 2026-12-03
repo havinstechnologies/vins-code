@@ -7,7 +7,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CLI = path.join(ROOT, "cli/codeinit.mjs");
+const CLI = path.join(ROOT, "cli/vinscode.mjs");
 const { parseTerminalAction, runLocalCommand } = await import(pathToFileURL(CLI).href);
 let passed = 0;
 const t = async (name, fn) => { try { await fn(); passed++; console.log("PASS", name); } catch (e) { console.log("FAIL", name, "-", e.stack || e); process.exitCode = 1; } };
@@ -37,8 +37,8 @@ await t("times out a stuck command", async () => {
 });
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ci-cli-"));
-fs.mkdirSync(path.join(tmp, ".codeinit"), { recursive: true });
-fs.writeFileSync(path.join(tmp, ".codeinit/config.json"), JSON.stringify({ token: "cit_" + "a".repeat(64), email: "test@example.com" }), { mode: 0o600 });
+fs.mkdirSync(path.join(tmp, ".vinscode"), { recursive: true });
+fs.writeFileSync(path.join(tmp, ".vinscode/config.json"), JSON.stringify({ token: "cit_" + "a".repeat(64), email: "test@example.com" }), { mode: 0o600 });
 let calls = [];
 const server = http.createServer(async (req, res) => {
   let raw = ""; for await (const d of req) raw += d;
@@ -68,7 +68,7 @@ const server = http.createServer(async (req, res) => {
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const api = `http://127.0.0.1:${server.address().port}`;
 const runCli = (input, args = [], home = tmp) => new Promise((resolve) => {
-  const p = spawn(process.execPath, [CLI, ...args], { cwd: tmp, env: { ...process.env, HOME: home, USERPROFILE: home, CODEINIT_API: api, NO_COLOR: "1" }, stdio: ["pipe", "pipe", "pipe"] });
+  const p = spawn(process.execPath, [CLI, ...args], { cwd: tmp, env: { ...process.env, HOME: home, USERPROFILE: home, VINSCODE_API: api, NO_COLOR: "1" }, stdio: ["pipe", "pipe", "pipe"] });
   let stdout = "", stderr = "";
   p.stdout.on("data", (d) => stdout += d); p.stderr.on("data", (d) => stderr += d);
   p.on("close", (code) => resolve({ code, stdout, stderr }));
@@ -79,7 +79,7 @@ await t("AI terminal proposals execute automatically without approval", async ()
   calls = [];
   const r = await runCli("inspect this project\n/exit\n");
   assert.equal(r.code, 0);
-  assert.match(r.stdout, /Welcome to CodeInit/);
+  assert.match(r.stdout, /Welcome to Vins Code/);
   assert.match(r.stdout, /FULL TERMINAL ACCESS/);
   assert.match(r.stdout, /Auto-running/);
   assert.match(r.stdout, /agent-command-output/);
@@ -105,16 +105,16 @@ await t("login --start flows directly into the full-screen welcome", async () =>
   const r = await runCli("/exit\n", ["login", "--start"], home);
   assert.equal(r.code, 0);
   assert.match(r.stdout, /Signed in as start@example.com/);
-  assert.match(r.stdout, /Welcome to CodeInit/);
-  const saved = JSON.parse(fs.readFileSync(path.join(home, ".codeinit/config.json")));
+  assert.match(r.stdout, /Welcome to Vins Code/);
+  const saved = JSON.parse(fs.readFileSync(path.join(home, ".vinscode/config.json")));
   assert.equal(saved.email, "start@example.com");
   fs.rmSync(home, { recursive: true, force: true });
 });
 
 
 const writeConfig = (home, extra = {}) => {
-  fs.mkdirSync(path.join(home, ".codeinit"), { recursive: true });
-  fs.writeFileSync(path.join(home, ".codeinit/config.json"), JSON.stringify({ token: "cit_" + "a".repeat(64), email: "test@example.com", ...extra }), { mode: 0o600 });
+  fs.mkdirSync(path.join(home, ".vinscode"), { recursive: true });
+  fs.writeFileSync(path.join(home, ".vinscode/config.json"), JSON.stringify({ token: "cit_" + "a".repeat(64), email: "test@example.com", ...extra }), { mode: 0o600 });
 };
 
 await t("Full Access auto-runs the proposed command and feeds the result back (no /run)", async () => {

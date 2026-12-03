@@ -3,8 +3,8 @@ import { DashboardPage } from "../../layouts/dashboard";
 
 export default () => (
   <DashboardPage
-      description="Code Init authenticated AI engineering learning dashboard."
-      title="Practice — Code Init"
+      description="Vins Code authenticated AI engineering learning dashboard."
+      title="Practice — Vins Code"
       page="practice"
       scripts={<>
         <script type="module" src="/dashboard/dashboard.js"></script>
@@ -65,7 +65,7 @@ export default () => (
           <article class="track fde" data-genai-card>
             <span class="track-number">04</span>
             <h3>Gen AI</h3>
-            <p>Gen AI Playground: chat with Code Init AI, compare two models side by side, or watch two AIs debate a topic.</p>
+            <p>Gen AI Playground: chat with Vins Code AI, compare two models side by side, or watch two AIs debate a topic.</p>
             <div class="track-tags">
               <span>Chat</span>
               <span>Compare</span>

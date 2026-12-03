@@ -1,5 +1,5 @@
 /* =====================================================================
-   Code Init — shared UI layer (loaded last on every page)
+   Vins Code — shared UI layer (loaded last on every page)
    ---------------------------------------------------------------------
    Link hover effects ported from Skiper UI "skiper40 / CssLink"
    (https://skiper-ui.com/v1/skiper40, inspired by cursor.com) to plain CSS.
@@ -482,7 +482,7 @@ html[data-theme="light"] body :is(.welcome, .workspace-card, .insight-card, .ins
 /* =====================================================================
    Liquid Glass: capsule buttons, loaders and entrances
    ---------------------------------------------------------------------
-   Neutral glass everywhere; CodeInit orange only on actions, links and
+   Neutral glass everywhere; Vins Code orange only on actions, links and
    highlights. Buttons press down instantly and spring back on release;
    surfaces materialize (blur + scale + fade) instead of just fading.
    ===================================================================== */

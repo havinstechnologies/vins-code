@@ -1,4 +1,4 @@
-// Jupyter notebook AI helper. Uses Code Init's authenticated AI service (models named in Firestore content/ai);
+// Jupyter notebook AI helper. Uses Vins Code's authenticated AI service (models named in Firestore content/ai);
 // the provider keys stay server-side and the browser only sends the user's Firebase ID token.
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
@@ -6,8 +6,8 @@ import { LOCAL_IMPORTS_PY, watchDocumentKernels } from "./kernel-bridge.js";
 import { prefs, setPrefs } from "../../shared/account-store.js";
 import { aiModels } from "../../shared/ai-models.js";
 
-const AI_API = "https://codeinit-genai.cloudgcp08.workers.dev";
-const SYSTEM_BASE = "You are Code Init's Jupyter notebook helper. Help with Python, data science, notebook errors, outputs, and clear learning explanations. Be concise and practical. Never claim you ran code or saw notebook content that the user did not provide.";
+const AI_API = "https://vins-code-genai.havinstechnologies.workers.dev";
+const SYSTEM_BASE = "You are Vins Code's Jupyter notebook helper. Help with Python, data science, notebook errors, outputs, and clear learning explanations. Be concise and practical. Never claim you ran code or saw notebook content that the user did not provide.";
 // The chosen model and API tag are saved on the account (users/{uid}/prefs/jupyter).
 let saved: Record<string, any> = {};
 const savedReady = prefs("jupyter", { "ci-jupyter-helper-model": "model", "ci-jupyter-helper-connection": "connection" })
@@ -350,7 +350,7 @@ async function authedJson(url, options: Record<string, any> = {}) {
       headers: { Authorization: `Bearer ${token}`, ...(options.body ? { "Content-Type": "application/json" } : {}), ...options.headers },
     });
   } catch {
-    throw new Error("Could not reach the Code Init AI service.");
+    throw new Error("Could not reach the Vins Code AI service.");
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error?.message || data.error || `AI service error ${response.status}.`);
@@ -378,7 +378,7 @@ async function askAI(model, messages) {
   const data = await authedJson(`${AI_API}/chat`, {
     method: "POST",
     body: JSON.stringify({
-      codeInitTag: els.connection.value, model, system: SYSTEM,
+      vinsCodeTag: els.connection.value, model, system: SYSTEM,
       messages, maxTokens: 1024, temperature: 0.2,
     }),
   });
@@ -476,10 +476,10 @@ export function buildKernelBootstrap(source, token) {
   return [
     "import base64 as _b64, sys as _sys, types as _types",
     `_src = _b64.b64decode("${encoded}").decode("utf-8")`,
-    '_mod = _types.ModuleType("codeinit_ai")',
-    '_mod.__file__ = "codeinit_ai.py"',
-    'exec(compile(_src, "codeinit_ai.py", "exec"), _mod.__dict__)',
-    '_sys.modules["codeinit_ai"] = _mod',
+    '_mod = _types.ModuleType("vinscode_ai")',
+    '_mod.__file__ = "vinscode_ai.py"',
+    'exec(compile(_src, "vinscode_ai.py", "exec"), _mod.__dict__)',
+    '_sys.modules["vinscode_ai"] = _mod',
     `_mod.connect(${JSON.stringify(token)})`,
     "del _b64, _sys, _types, _src, _mod",
   ].join("\n");
@@ -507,7 +507,7 @@ async function connectNotebookAI() {
   if (!user) return false;
   try {
     if (!shimSource) {
-      const res = await fetch(new URL("./codeinit_ai.py", import.meta.url));
+      const res = await fetch(new URL("./vinscode_ai.py", import.meta.url));
       if (!res.ok) throw new Error("shim");
       shimSource = await res.text();
     }
@@ -527,7 +527,7 @@ async function connectNotebookAI() {
 const preparedKernels = new WeakSet();
 async function prepareDocumentKernel(kernel) {
   if (!shimSource) {
-    const res = await fetch(new URL("./codeinit_ai.py", import.meta.url));
+    const res = await fetch(new URL("./vinscode_ai.py", import.meta.url));
     if (!res.ok) throw new Error("shim");
     shimSource = await res.text();
   }
@@ -609,13 +609,13 @@ authInit();
 if (!watchNotebook()) els.frame.addEventListener("load", () => watchNotebook());
 function authInit() {
   const firebaseConfig = {
-    apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
-    authDomain: "codeinit-bf520.firebaseapp.com",
-    projectId: "codeinit-bf520",
-    storageBucket: "codeinit-bf520.firebasestorage.app",
-    messagingSenderId: "85108962011",
-    appId: "1:85108962011:web:f780a2207ee5db2d8812fe",
-    measurementId: "G-MQR44G1QYQ",
+    apiKey: "AIzaSyAIJgNt0nogwrrZMXCikLxmxH-w5NA-eA4",
+    authDomain: "vins-code.firebaseapp.com",
+    projectId: "vins-code",
+    storageBucket: "vins-code.firebasestorage.app",
+    messagingSenderId: "581062302779",
+    appId: "1:581062302779:web:c3ab1f51c0e3d04d95d01e",
+    measurementId: "G-0DBVT391NB",
   };
   let app;
   try { app = getApps().length ? getApp() : initializeApp(firebaseConfig); } catch { app = getApp(); }

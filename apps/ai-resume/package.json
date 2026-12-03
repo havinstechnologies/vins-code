@@ -18,7 +18,7 @@
     "release": "bumpp",
     "generate:template-snapshots": "tsx scripts/generate-template-snapshots.ts",
     "install:playwright": "playwright install chromium",
-    "build:codeinit": "node scripts/build-codeinit.mjs"
+    "build:vinscode": "node scripts/build-vinscode.mjs"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

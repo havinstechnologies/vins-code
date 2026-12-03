@@ -114,9 +114,9 @@ LIST_TABLES = "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT 
 print("Tables:", [t[0] for t in cur.execute(LIST_TABLES).fetchall()])
 print("Student columns:", [c[1] for c in cur.execute("PRAGMA table_info(students)").fetchall()])
 
-cur.execute("INSERT INTO students (email, name) VALUES ('riya@codeinit.site', 'Riya')")
-for sql in ["INSERT INTO students (email, name) VALUES ('riya@codeinit.site', 'Copy')",
-            "INSERT INTO students (email) VALUES ('x@codeinit.site')",
+cur.execute("INSERT INTO students (email, name) VALUES ('riya@vinscode.site', 'Riya')")
+for sql in ["INSERT INTO students (email, name) VALUES ('riya@vinscode.site', 'Copy')",
+            "INSERT INTO students (email) VALUES ('x@vinscode.site')",
             "INSERT INTO courses VALUES ('PY', 'Python', -10)"]:
     try:
         cur.execute(sql)

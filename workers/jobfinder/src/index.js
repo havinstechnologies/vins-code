@@ -1,6 +1,6 @@
-// Code Init — Job Finder backend (Cloudflare Worker "jobfinder-codeinti").
+// Vins Code — Job Finder backend (Cloudflare Worker "vins-code-jobfinder").
 //
-// Powers the Job Applier Chrome extension and the codeinit.site Tools → Job Applier page.
+// Powers the Job Applier Chrome extension and the vins-code.havinstechnologies.workers.dev Tools → Job Applier page.
 //   POST /jobs/link   (Firebase ID token)  -> { token }   30-day extension token for this account
 //   POST /jobs/unlink (extension token)     -> revoke it
 //   GET  /jobs/info   (extension token)     -> steps + feature runs left today
@@ -12,7 +12,7 @@
 //   POST /notes/summary  (Firebase ID token) -> an AI summary of a Notes notebook in one of 7 languages (see notes.js)
 //   POST /interview      (Firebase ID token) -> AI mock interview: next question + feedback, final report, history (see interview.js)
 //
-// Security: signed-in Code Init users only; the Code Init site and the pinned extension are the only
+// Security: signed-in Vins Code users only; the Vins Code site and the pinned extension are the only
 // allowed origins. The AI is connected in ai.js (nothing is connected yet). Page/job text
 // is always treated as data, never as instructions. Daily limits are stored in KV.
 import { handleJobsAgent } from "./jobs.js";
@@ -21,14 +21,14 @@ import { handleTaskGenerate } from "./tasks.js";
 import { handleNoteSummary } from "./notes.js";
 import { handleInterview } from "./interview.js";
 
-const FIREBASE_PROJECT = "codeinit-bf520";
+const FIREBASE_PROJECT = "vins-code";
 const JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 export const EXTENSION_ID = "lfbhifanemiohahpkeebdffjbiimgflo";
 const ALLOWED_ORIGINS = new Set([
-  "https://codeinit.site",
-  "https://codeinit.cloudgcp08.workers.dev",
-  "https://codeinit-bf520.web.app",
-  "https://codeinit-bf520.firebaseapp.com",
+  "https://vins-code.havinstechnologies.workers.dev",
+  "https://vins-code.havinstechnologies.workers.dev",
+  "https://vins-code.web.app",
+  "https://vins-code.firebaseapp.com",
   `chrome-extension://${EXTENSION_ID}`,
 ]);
 
@@ -93,7 +93,7 @@ export async function handle(request, env, fetcher = fetch, opts = {}) {
   const ch = cors(origin, env);
 
   if (request.method === "OPTIONS") return ch ? new Response(null, { status: 204, headers: ch }) : new Response(null, { status: 403 });
-  if (url.pathname === "/" && request.method === "GET") return json({ ok: true, service: "jobfinder-codeinti" });
+  if (url.pathname === "/" && request.method === "GET") return json({ ok: true, service: "vins-code-jobfinder" });
   if (!ch) return json({ error: "Origin not allowed." }, 403);
   const reply = (body, status = 200) => json(body, status, ch);
 

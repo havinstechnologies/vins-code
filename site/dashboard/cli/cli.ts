@@ -1,11 +1,11 @@
-// Code Init CLI page: install instructions, a live demo terminal, and approving `codeinit login`.
+// Vins Code CLI page: install instructions, a live demo terminal, and approving `vinscode login`.
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 
-const API = "https://codeinit-genai.cloudgcp08.workers.dev";
+const API = "https://vins-code-genai.havinstechnologies.workers.dev";
 const firebaseConfig = {
-  apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw", authDomain: "codeinit-bf520.firebaseapp.com", projectId: "codeinit-bf520",
-  storageBucket: "codeinit-bf520.firebasestorage.app", messagingSenderId: "85108962011", appId: "1:85108962011:web:f780a2207ee5db2d8812fe", measurementId: "G-MQR44G1QYQ",
+  apiKey: "AIzaSyAIJgNt0nogwrrZMXCikLxmxH-w5NA-eA4", authDomain: "vins-code.firebaseapp.com", projectId: "vins-code",
+  storageBucket: "vins-code.firebasestorage.app", messagingSenderId: "581062302779", appId: "1:581062302779:web:c3ab1f51c0e3d04d95d01e", measurementId: "G-0DBVT391NB",
 };
 const $ = (id) => document.getElementById(id);
 const span = (cls, text) => { const s = document.createElement("span"); if (cls) s.className = cls; s.textContent = text; return s; };
@@ -26,19 +26,19 @@ document.querySelectorAll(".cli-copy").forEach((b) => b.addEventListener("click"
 
 // ---------- demo terminal (typed once, respects reduced motion) ----------
 const DEMO = [
-  ["cmd", "$ codeinit login"],
-  ["dim", "  Open https://codeinit.site/dashboard/cli/?code=KQTB-MXRL"],
+  ["cmd", "$ vinscode login"],
+  ["dim", "  Open https://vins-code.havinstechnologies.workers.dev/dashboard/cli/?code=KQTB-MXRL"],
   ["ok", "  ✔ Signed in as you@example.com"],
-  ["cmd", "$ codeinit"],
-  ["dim", "  Welcome to CodeInit · FULL TERMINAL ACCESS"],
+  ["cmd", "$ vinscode"],
+  ["dim", "  Welcome to Vins Code · FULL TERMINAL ACCESS"],
   ["you", "› explain docker volumes in one line"],
   ["ai", "  Volumes keep a container's data outside its writable layer, so it"],
   ["ai", "  survives restarts and can be shared between containers."],
-  ["dim", "  CodeInit database"],
-  ["cmd", '$ cat app.py | codeinit ask "find the bug"'],
+  ["dim", "  Vins Code database"],
+  ["cmd", '$ cat app.py | vinscode ask "find the bug"'],
   ["ai", "  I'll create the project and run the tests."],
   ["cmd", "  $ npm init -y && npm test"],
-  ["ok", "  completed · CodeInit database"],
+  ["ok", "  completed · Vins Code database"],
 ];
 function demo() {
   const box = $("cli-demo");
@@ -75,7 +75,7 @@ $("cli-approve-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const code = normal($("cli-code").value);
   if (!code) { status("Enter the 8-letter code from your terminal.", "error"); return; }
-  if (!user) { status("Sign in to Code Init first.", "error"); return; }
+  if (!user) { status("Sign in to Vins Code first.", "error"); return; }
   $("cli-approve-btn").disabled = true;
   status("Approving…");
   try {

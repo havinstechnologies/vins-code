@@ -2257,7 +2257,7 @@ html body .profile-trigger .user-avatar { transform: none !important; }
 .gx-text { padding: 12px 14px; border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 14px; color: #e0e0e2; background: #101013; font-size: .86rem; line-height: 1.65; overflow-wrap: anywhere; }
 .gx-user { justify-items: end; margin-left: auto; }
 .gx-user .gx-text { border-color: rgba(83,230,157,.25); background: rgba(83,230,157,.08); color: #e9e9eb; white-space: pre-wrap; }
-.gx-assistant[data-provider="codeinit"] .gx-text { border-color: rgba(255, 255, 255, 0.14); }
+.gx-assistant[data-provider="vinscode"] .gx-text { border-color: rgba(255, 255, 255, 0.14); }
 .gx-side-b { margin-left: auto; }
 .gx-side-b .gx-who { text-align: right; }
 .gx-text code { padding: 1px 5px; border-radius: 5px; background: rgba(255, 255, 255, 0.08); font: .8em ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; }
@@ -3004,7 +3004,7 @@ h1 #user-name { overflow-wrap: anywhere; }
   .apx-hist code, .apx-hist .apx-dim { display: none; }
 }
 
-/* =================== Code Init CLI page (dashboard/cli/) =================== */
+/* =================== Vins Code CLI page (dashboard/cli/) =================== */
 .cli { display: grid; gap: 22px; padding-top: 24px; padding-bottom: 40px; }
 .cli .lab-back { justify-self: start; }
 .cli-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: center; gap: 30px; padding: 32px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.108); border-radius: 26px; background: radial-gradient(70% 120% at 100% 0%, rgba(83,230,157,.09), transparent 60%), radial-gradient(60% 100% at 0% 100%, rgba(255,92,0,.13), transparent 60%), linear-gradient(160deg, #131316, #000000); }

@@ -1,14 +1,14 @@
-// Code Init: Magic Resume normally runs /api/* routes on a server. Here the app is
+// Vins Code: Magic Resume normally runs /api/* routes on a server. Here the app is
 // served as static files, so those same handlers run in the browser instead.
 // The user's own AI key goes straight from their browser to the AI provider.
 import { handleTextRequest } from "./server/ai-text";
 import { handleModelsRequest } from "./server/ai-models";
 import { handleResumeImport } from "./server/resume-import";
-import { CODEINIT_AI_BASE_URL } from "@/config/ai-models";
+import { VINSCODE_AI_BASE_URL } from "@/config/ai-models";
 
-// Code Init AI: the host page (dashboard/resume/, signed in with Firebase) lends the
+// Vins Code AI: the host page (dashboard/resume/, signed in with Firebase) lends the
 // user's current login token. The Worker checks it; the Gemini API key stays on the Worker.
-type HostWindow = Window & { codeinitGetIdToken?: (forceRefresh?: boolean) => Promise<string> };
+type HostWindow = Window & { vinscodeGetIdToken?: (forceRefresh?: boolean) => Promise<string> };
 
 async function getLoginToken(forceRefresh = false): Promise<string> {
   let host: HostWindow | null = null;
@@ -19,19 +19,19 @@ async function getLoginToken(forceRefresh = false): Promise<string> {
     host = null;
   }
   // The host page sets this once the user's login is ready; wait briefly for it.
-  for (let i = 0; i < 50 && host && typeof host.codeinitGetIdToken !== "function"; i++) {
+  for (let i = 0; i < 50 && host && typeof host.vinscodeGetIdToken !== "function"; i++) {
     await new Promise((r) => setTimeout(r, 100));
   }
-  if (!host || typeof host.codeinitGetIdToken !== "function") {
-    throw new Error("Open the resume builder from Tools → AI Resume Builder on your Code Init dashboard.");
+  if (!host || typeof host.vinscodeGetIdToken !== "function") {
+    throw new Error("Open the resume builder from Tools → AI Resume Builder on your Vins Code dashboard.");
   }
-  return host.codeinitGetIdToken(forceRefresh);
+  return host.vinscodeGetIdToken(forceRefresh);
 }
 
-function withCodeInitAuth(nativeFetch: typeof fetch): typeof fetch {
+function withVinsCodeAuth(nativeFetch: typeof fetch): typeof fetch {
   return async (input, init) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-    if (!url.startsWith(CODEINIT_AI_BASE_URL + "/")) return nativeFetch(input, init);
+    if (!url.startsWith(VINSCODE_AI_BASE_URL + "/")) return nativeFetch(input, init);
     const send = async (fresh: boolean) => {
       const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
       headers.delete("x-goog-api-key");   // placeholder from the editor, never sent
@@ -71,7 +71,7 @@ export function installLocalApi() {
   installed = true;
 
   const nativeFetch = window.fetch.bind(window);
-  const aiFetch = withCodeInitAuth(nativeFetch);
+  const aiFetch = withVinsCodeAuth(nativeFetch);
 
   window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
     const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;

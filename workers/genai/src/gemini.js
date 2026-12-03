@@ -1,7 +1,7 @@
 // The notebook helper and the AI Resume Builder speak the Gemini API (generateContent and
 // streamGenerateContent). These turn their requests into the AI backend's chat request, and its answers
 // back into Gemini's response shape, so neither client needs to change. Any model name in the URL is
-// accepted: a Code Init model id ("pro", "fast", "code") is used, anything else gets the default.
+// accepted: a Vins Code model id ("pro", "fast", "code") is used, anything else gets the default.
 import { withImages } from "./ai.js";
 
 const NOTEBOOK_MAX_TEXT = 60000;

@@ -11,13 +11,13 @@ import { cachedAvatar, loadAvatar } from "../shared/avatar-store.js";
 import { prefs, setPrefs } from "../shared/account-store.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
-  authDomain: "codeinit-bf520.firebaseapp.com",
-  projectId: "codeinit-bf520",
-  storageBucket: "codeinit-bf520.firebasestorage.app",
-  messagingSenderId: "85108962011",
-  appId: "1:85108962011:web:f780a2207ee5db2d8812fe",
-  measurementId: "G-MQR44G1QYQ",
+  apiKey: "AIzaSyAIJgNt0nogwrrZMXCikLxmxH-w5NA-eA4",
+  authDomain: "vins-code.firebaseapp.com",
+  projectId: "vins-code",
+  storageBucket: "vins-code.firebasestorage.app",
+  messagingSenderId: "581062302779",
+  appId: "1:581062302779:web:c3ab1f51c0e3d04d95d01e",
+  measurementId: "G-0DBVT391NB",
 };
 const profileUrl = new URL("./profile/", import.meta.url).href;
 
@@ -95,7 +95,7 @@ onAuthStateChanged(getAuth(app), async (user) => {
   if (!user) return;
   whenHeader(() => paint(user, cachedAvatar(user.uid)));        // instant if this page already loaded it
   whenHeader(() => setTimeout(showProfileHint, 700));            // after the page settles
-  const saved = await loadAvatar(getFirestore(app, "default"), user.uid);
+  const saved = await loadAvatar(getFirestore(app, "(default)"), user.uid);
   whenHeader(() => paint(user, saved));
   window.addEventListener("avatar:changed", (e) => { if (e.detail.uid === user.uid) paint(user, e.detail.config); });
 });

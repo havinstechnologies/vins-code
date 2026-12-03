@@ -9,10 +9,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { CODEINIT_AI_BASE_URL, CODEINIT_AI_PROFILE } from "@/config/ai-models";
+import { VINSCODE_AI_BASE_URL, VINSCODE_AI_PROFILE } from "@/config/ai-models";
 
-// Code Init: AI is built in. No providers to pick and no API keys in the browser;
-// requests go through the Code Init backend with the user's login.
+// Vins Code: AI is built in. No providers to pick and no API keys in the browser;
+// requests go through the Vins Code backend with the user's login.
 type Quota = { dailyLimit: number; left: number };
 
 export default function AISettingsPage() {
@@ -21,7 +21,7 @@ export default function AISettingsPage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`${CODEINIT_AI_BASE_URL}/quota`)
+    fetch(`${VINSCODE_AI_BASE_URL}/quota`)
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
@@ -32,7 +32,7 @@ export default function AISettingsPage() {
       })
       .catch((err: unknown) => {
         const reason = err instanceof Error && err.message ? err.message : "Network error.";
-        console.error("Code Init AI usage check failed:", reason);
+        console.error("Vins Code AI usage check failed:", reason);
         if (!cancelled) setError(`Couldn't check today's AI usage: ${reason}`);
       });
     return () => {
@@ -58,10 +58,10 @@ export default function AISettingsPage() {
               </div>
               <div className="space-y-1">
                 <CardTitle className="text-base sm:text-lg font-semibold tracking-tight text-foreground">
-                  {CODEINIT_AI_PROFILE.name}
+                  {VINSCODE_AI_PROFILE.name}
                 </CardTitle>
                 <CardDescription className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                  Powered by cloudinit by abinash through Code Init. Available to signed-in Code Init members.
+                  Powered by Vins Code, developed by Havins Technologies. Available to signed-in Vins Code members.
                 </CardDescription>
               </div>
             </div>
@@ -69,7 +69,7 @@ export default function AISettingsPage() {
           <CardContent className="px-6 pb-6 space-y-3 text-sm">
             <p className="flex items-center gap-2 text-muted-foreground">
               <ShieldCheck className="size-4 text-emerald-600" aria-hidden="true" />
-              No API key needed. Your requests are signed with your Code Init login.
+              No API key needed. Your requests are signed with your Vins Code login.
             </p>
             <p role="status" aria-live="polite" className="font-medium text-foreground">
               {quota

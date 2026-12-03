@@ -3,8 +3,8 @@ import { DashboardPage } from "../../layouts/dashboard";
 
 export default () => (
   <DashboardPage
-      description="Code Init authenticated AI engineering learning dashboard."
-      title="Tools — Code Init"
+      description="Vins Code authenticated AI engineering learning dashboard."
+      title="Tools — Vins Code"
       page="tools"
       scripts={<>
         <script type="module" src="/dashboard/dashboard.js"></script>
@@ -46,7 +46,7 @@ export default () => (
           <a class="tool-mini tool-career tool-live" href="/dashboard/cli/">
             <span class="tool-icon tool-emoji" aria-hidden="true">⌨️</span>
             <div>
-              <strong>Code Init CLI</strong>
+              <strong>Vins Code CLI</strong>
               <small>Chat with the AI in your terminal — log in once, then ask anything.</small>
             </div>
             <span class="path-status">Available</span>
@@ -65,7 +65,7 @@ export default () => (
             <span class="tool-icon tool-emoji" aria-hidden="true">🎙️</span>
             <div>
               <strong>AI Voice Assistant</strong>
-              <small>Talk through code, cloud, DevOps, and solution ideas with Code Init AI.</small>
+              <small>Talk through code, cloud, DevOps, and solution ideas with Vins Code AI.</small>
             </div>
             <span class="path-status">Available</span>
           </a>

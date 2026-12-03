@@ -1,4 +1,4 @@
-// Saves Games and Dynamic tasks progress on the learner's CodeInit account (nothing is kept only in the browser):
+// Saves Games and Dynamic tasks progress on the learner's Vins Code account (nothing is kept only in the browser):
 //   users/{uid}/gameScores/{gameId}     { best, plays }                       one per game
 //   users/{uid}/dynamicResults/{taskId}  { title, topic, kind, level, points, code }   one per solved Dynamic task, final
 //   users/{uid}/dynamic/current          the Dynamic task in progress (task, code, expected output, solved)

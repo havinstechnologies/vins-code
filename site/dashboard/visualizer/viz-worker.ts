@@ -1,4 +1,4 @@
-// Python runtime for the Code Init Code Visualizer.
+// Python runtime for the Vins Code Code Visualizer.
 // Runs Pyodide (CPython compiled to WebAssembly) in a Web Worker and records every step of the learner's program
 // with sys.settrace: the line about to run, the call stack with each frame's variables, return values and the
 // output so far. The page then plays those steps back.

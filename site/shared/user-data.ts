@@ -1,5 +1,5 @@
-// Per-account data for CodeInit.
-// Everything is stored in Firestore and in the gs://codeinit-bf520.firebasestorage.app
+// Per-account data for Vins Code.
+// Everything is stored in Firestore and in the gs://vins-code.firebasestorage.app
 // bucket under the signed-in user's own folder: users/{uid}/...
 // The security rules (firestore.rules, storage.rules) only let an account reach its own folder.
 // Nothing is kept in the browser: the Firestore SDK uses its default in-memory cache.
@@ -24,9 +24,9 @@ import {
   uploadString,
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-storage.js";
 
-export const STORAGE_BUCKET = "gs://codeinit-bf520.firebasestorage.app";
-// The project's Firestore database is named "default" (not the usual "(default)").
-export const FIRESTORE_DATABASE = "default";
+export const STORAGE_BUCKET = "gs://vins-code.firebasestorage.app";
+// The project uses the standard "(default)" Firestore database.
+export const FIRESTORE_DATABASE = "(default)";
 export const NOTE_MAX_LENGTH = 400;
 export const LEARNING_PATH_KEYS = ["generative-ai", "agentic-ai", "fde"];
 export const TASK_TITLE_MAX_LENGTH = 120;
@@ -361,7 +361,7 @@ export const createUserData = (app, user) => {
     // Saves a received message so it shows in the message history.
     async saveMessage({ title, body, link }) {
       const entry = {
-        title: String(title || "CodeInit").slice(0, 120),
+        title: String(title || "Vins Code").slice(0, 120),
         body: String(body || "").slice(0, 500),
         link: String(link || "").slice(0, 500),
         at: serverTimestamp(),
@@ -451,9 +451,9 @@ export const createUserData = (app, user) => {
 // Old versions of the site kept a few values in this browser's localStorage.
 // Read them once so they can be moved into the account, then delete them.
 const LEGACY_KEYS = {
-  focus: "codeInitActiveLearningPath",
-  note: "codeInitQuickNote",
-  remember: "codeInitRememberSession",
+  focus: "vinsCodeActiveLearningPath",
+  note: "vinsCodeQuickNote",
+  remember: "vinsCodeRememberSession",
 };
 
 export const takeLegacyLocalData = () => {

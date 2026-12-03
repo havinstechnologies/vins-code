@@ -221,7 +221,7 @@ with open("todo.json") as f:
         r'''import json
 
 company = {
-    "name": "CodeInit",
+    "name": "Vins Code",
     "teams": [
         {"team": "Backend", "members": [{"name": "Riya", "lang": "Python"}, {"name": "Rahul", "lang": "Go"}]},
         {"team": "Frontend", "members": [{"name": "Asha", "lang": "TypeScript"}]},

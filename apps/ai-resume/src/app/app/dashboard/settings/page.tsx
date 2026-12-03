@@ -101,7 +101,7 @@ const SettingsPage = () => {
         <div className="space-y-6">
           <ThemeSettings />
 
-          {/* Code Init: no local backup folder; everything is saved to the signed-in account */}
+          {/* Vins Code: no local backup folder; everything is saved to the signed-in account */}
           <Card className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-xs">
             <CardHeader className="p-6">
               <div className="flex items-start gap-4">
@@ -110,7 +110,7 @@ const SettingsPage = () => {
                 </div>
                 <div className="space-y-1">
                   <CardTitle className="text-base sm:text-lg font-semibold tracking-tight text-foreground">
-                    Saved to your Code Init account
+                    Saved to your Vins Code account
                   </CardTitle>
                   <CardDescription className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                     Your resumes and AI settings are saved to your account automatically as you edit. Sign in on any device to continue.

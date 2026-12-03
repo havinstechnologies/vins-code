@@ -3,7 +3,7 @@ import { MetadataRoute } from "next";
 export const runtime = "edge";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://codeinit.site/ai-resume/";
+  const baseUrl = "https://vins-code.havinstechnologies.workers.dev/ai-resume/";
 
   const routes = ["zh", "en"];
 

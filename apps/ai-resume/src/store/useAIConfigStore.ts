@@ -1,11 +1,11 @@
 import { create } from "zustand";
 import {
-  CODEINIT_AI_PROFILE,
+  VINSCODE_AI_PROFILE,
   type AIModelProfile,
   type AISettingsData,
 } from "@/config/ai-models";
 
-// Code Init: AI is built in (Code Init AI, Gemini through the Code Init backend).
+// Vins Code: AI is built in (Vins Code AI, Gemini through the Vins Code backend).
 // There is nothing for users to configure and no API key in the browser.
 interface AIConfigState extends AISettingsData {
   saveModel: (profile: AIModelProfile) => void;
@@ -16,9 +16,9 @@ interface AIConfigState extends AISettingsData {
 
 export const createAIConfigStore = () =>
   create<AIConfigState>()(() => ({
-    models: [CODEINIT_AI_PROFILE],
-    textModelId: CODEINIT_AI_PROFILE.id,
-    pdfModelId: CODEINIT_AI_PROFILE.id,
+    models: [VINSCODE_AI_PROFILE],
+    textModelId: VINSCODE_AI_PROFILE.id,
+    pdfModelId: VINSCODE_AI_PROFILE.id,
     saveModel: () => {},
     deleteModel: () => {},
     assignModel: () => {},

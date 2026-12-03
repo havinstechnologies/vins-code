@@ -46,7 +46,7 @@ async function getProxyTransport(
   provider: AIConnection["provider"],
   fetcher: typeof fetch,
 ): Promise<ProxyTransport | undefined> {
-  // Code Init: running in the browser, there is no proxy / process.env.
+  // Vins Code: running in the browser, there is no proxy / process.env.
   if (typeof window !== "undefined") return undefined;
   if (
     fetcher !== fetch ||
@@ -179,7 +179,7 @@ export function buildAIRequest(
   if (protocol === "anthropic") {
     headers["x-api-key"] = apiKey;
     headers["anthropic-version"] = "2023-06-01";
-    // Code Init: requests are sent straight from the browser (no backend).
+    // Vins Code: requests are sent straight from the browser (no backend).
     headers["anthropic-dangerous-direct-browser-access"] = "true";
     return {
       url: `${base}/messages`,

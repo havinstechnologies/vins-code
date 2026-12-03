@@ -1,4 +1,4 @@
-// Keeps the learner's Jupyter notebooks and files on their Code Init account: users/{uid}/notebooks/{fileId}.
+// Keeps the learner's Jupyter notebooks and files on their Vins Code account: users/{uid}/notebooks/{fileId}.
 // JupyterLite is configured to keep files in memory only (jupyter-lite.json: contentsStorageDrivers), so nothing
 // stays in the browser. This module, loaded on every JupyterLite page:
 //   1. restores the account's files into JupyterLite when the page opens,
@@ -17,7 +17,7 @@ const signedIn = new Promise((resolve) => {
   const stop = onAuthStateChanged(getAuth(app), (user) => { if (user) { stop(); resolve(user); } });
 });
 
-function publish(state, detail = "") { window.__codeInitNotebooks = { state, detail, at: Date.now() }; }
+function publish(state, detail = "") { window.__vinsCodeNotebooks = { state, detail, at: Date.now() }; }
 
 async function waitForApp() {
   const start = Date.now();

@@ -6,7 +6,7 @@
   const launch = () => {
     if (win && !win.closed) { win.focus(); return; }
     const w = screen.availWidth, h = screen.availHeight;
-    win = window.open(URL_COLAB, "codeinit-colab", `popup=yes,width=${w},height=${h},left=0,top=0`);
+    win = window.open(URL_COLAB, "vinscode-colab", `popup=yes,width=${w},height=${h},left=0,top=0`);
     if (win) {
       try { win.opener = null; } catch {}
       status.textContent = "Colab is open in its own window.";

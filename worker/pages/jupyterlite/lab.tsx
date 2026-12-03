@@ -114,7 +114,7 @@ export default () => (
           JupyterLite requires JavaScript to be enabled in your browser.
       </div>
     `}</noscript>
-      <script type="module" src="/jupyterlite/lab/codeinit-direct.js"></script>
+      <script type="module" src="/jupyterlite/lab/vinscode-direct.js"></script>
       <script type="module" src="/shared/session-limit.js"></script>
       <script type="module" src="/jupyterlite/notebook-sync.js"></script>
     </body>

@@ -3,8 +3,8 @@ import { DashboardPage } from "../../layouts/dashboard";
 
 export default () => (
   <DashboardPage
-      description="Code Init authenticated AI engineering learning dashboard."
-      title="Certificate — Code Init"
+      description="Vins Code authenticated AI engineering learning dashboard."
+      title="Certificate — Vins Code"
       page="certificate"
       scripts={<>
         <script type="module" src="/dashboard/dashboard.js"></script>
@@ -21,14 +21,14 @@ export default () => (
         <section class="page-body">
           <div class="certificate" id="certificate" hidden>
             <div class="certificate-inner">
-              <img class="certificate-logo" src="/assets/code-init-logo.png" alt="" />
+              <img class="certificate-logo" src="/assets/vins-code-logo.png" alt="" />
               {" "}
               <span class="certificate-kicker">Certificate of completion</span>
               {" "}
               <strong class="certificate-name" id="certificate-name">—</strong>
               <p class="certificate-for">has completed the course</p>
               <strong class="certificate-course" id="certificate-course">—</strong>
-              <p class="certificate-meta"><span id="certificate-date">—</span> · Code Init · Learn. Build. Deploy. Innovate.</p>
+              <p class="certificate-meta"><span id="certificate-date">—</span> · Vins Code · Learn. Build. Deploy. Innovate.</p>
             </div>
           </div>
           <p class="card-status" id="certificate-status" role="status" aria-live="polite">Loading…</p>

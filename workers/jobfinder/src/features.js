@@ -1,4 +1,4 @@
-// Code Init — Job Finder AI features (part of the jobfinder-codeinti Worker).
+// Vins Code — Job Finder AI features (part of the vins-code-jobfinder Worker).
 //   /jobs/match -> score how well a job fits the resume    /jobs/cover -> cover letter / answer
 //   /jobs/find  -> a search plan (keywords + filters) built from the resume
 // AI answers come from ai.js (not connected yet), for a signed-in extension user, counted against a daily limit.
@@ -17,8 +17,8 @@ async function featureQuota(env, uid) {
   return { key, used, limit, left: Math.max(0, limit - used) };
 }
 
-// Shared: auth + quota + read body. Works for the extension token OR a Code Init website login
-// (Firebase ID token), so the same features power the extension and the codeinit.site Job Finder page.
+// Shared: auth + quota + read body. Works for the extension token OR a Vins Code website login
+// (Firebase ID token), so the same features power the extension and the vins-code.havinstechnologies.workers.dev Job Finder page.
 export async function resolveUser(request, env, fetcher) {
   const header = request.headers.get("Authorization") || "";
   const ext = await userFromExtToken(env, header);
@@ -28,7 +28,7 @@ export async function resolveUser(request, env, fetcher) {
 }
 async function guard(request, env, reply, fetcher, { needResume = true } = {}) {
   const user = await resolveUser(request, env, fetcher);
-  if (!user) return { error: reply({ error: "Please sign in on codeinit.site (or connect the extension).", needsLink: true }, 401) };
+  if (!user) return { error: reply({ error: "Please sign in on vins-code.havinstechnologies.workers.dev (or connect the extension).", needsLink: true }, 401) };
   if (request.method !== "POST") return { error: reply({ error: "Not found." }, 404) };
   if (Number(request.headers.get("Content-Length") || 0) > 200000) return { error: reply({ error: "Request too large." }, 413) };
   let body;

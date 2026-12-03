@@ -1,8 +1,8 @@
 {
   "common": {
-    "title": "Code Init",
+    "title": "Vins Code",
     "subtitle": "AI Driven Resume Editor",
-    "description": "Code Init is an open source resume editor, free, privacy-first. No registration required, all data stored locally, support data backup and export, ensuring your resume data is always available.",
+    "description": "Vins Code is an open source resume editor, free, privacy-first. No registration required, all data stored locally, support data backup and export, ensuring your resume data is always available.",
     "dashboard": "Dashboard",
     "edit": "Edit",
     "delete": "Delete",
@@ -17,7 +17,7 @@
   },
   "home": {
     "header": {
-      "title": "Code Init",
+      "title": "Vins Code",
       "startButton": "Get Started",
       "features": "Features",
       "pricing": "Pricing",
@@ -29,12 +29,12 @@
     "hero": {
       "badge": "Smart Resume Creation",
       "title": "Make Resume Creation Simple and Smart",
-      "subtitle": "Code Init uses AI technology to help you quickly create professional resumes. No registration required, free to use, with secure data storage.",
+      "subtitle": "Vins Code uses AI technology to help you quickly create professional resumes. No registration required, free to use, with secure data storage.",
       "cta": "Get Started",
       "secondary": "Browse Templates"
     },
     "features": {
-      "title": "Why Choose Code Init?",
+      "title": "Why Choose Vins Code?",
       "subtitle": "We provide an all-in-one resume solution to make your job search journey smoother",
       "ai": {
         "badge": "AI Smart Check",
@@ -67,24 +67,24 @@
       "content": "New AI Resume Enhancement Feature is Live"
     },
     "footer": {
-      "copyright": " 2025 Code Init. All rights reserved."
+      "copyright": " 2025 Havins Technologies. All rights reserved."
     },
     "changelog": "Changelog",
     "cta": {
       "title": "Start Your New Career Chapter",
-      "description": "Start using Code Init now to create an impressive resume",
+      "description": "Start using Vins Code now to create an impressive resume",
       "button": "Start Using for Free"
     },
     "faq": {
       "title": "Frequently Asked Questions",
       "items": [
         {
-          "question": "Is Code Init free to use?",
-          "answer": "Code Init is currently free, meeting basic resume creation needs. The open-source version's features will remain unchanged"
+          "question": "Is Vins Code free to use?",
+          "answer": "Vins Code is currently free, meeting basic resume creation needs. The open-source version's features will remain unchanged"
         },
         {
           "question": "Is my resume data secure?",
-          "answer": "Code Init uses local storage. Resume data is stored in your current browser, with an optional local backup folder. When you use AI features, relevant content is sent to your configured model provider."
+          "answer": "Vins Code uses local storage. Resume data is stored in your current browser, with an optional local backup folder. When you use AI features, relevant content is sent to your configured model provider."
         },
         {
           "question": "What export formats are supported?",
@@ -106,7 +106,7 @@
         "features": "Features",
         "templates": "Templates",
         "label": "Main navigation",
-        "home": "Code Init home",
+        "home": "Vins Code home",
         "language": "切换到中文",
         "theme": "Change theme",
         "menu": "Open menu",
@@ -114,7 +114,7 @@
         "skip": "Skip to content"
       },
       "hero": {
-        "editorAlt": "Code Init workspace with content editing and a live resume preview",
+        "editorAlt": "Vins Code workspace with content editing and a live resume preview",
         "free": "Free. No account needed.",
         "ai": "AI writing assistance",
         "local": "Stored on your device"
@@ -166,7 +166,7 @@
   },
   "dashboard": {
     "sidebar": {
-      "appName": "Code Init",
+      "appName": "Vins Code",
       "resumes": "Resumes",
       "settings": "Settings",
       "templates": "Templates",
@@ -265,7 +265,7 @@
     },
     "settings": {
       "title": "Settings",
-      "description": "Manage workspace appearance. Resumes are saved to your Code Init account.",
+      "description": "Manage workspace appearance. Resumes are saved to your Vins Code account.",
       "appearance": {
         "title": "Appearance",
         "description": "Choose a light or dark look for your workspace.",
@@ -530,7 +530,7 @@
       "printDesc": "Save via system print dialog. Use as a fallback or for custom margins.",
       "jsonDesc": "Export your resume data as JSON to backup or transfer between devices.",
       "markdownDesc": "Convert to plain Markdown text for easy sharing with AI models.",
-      "privacyNotice": "Your resumes are saved privately to your Code Init account. AI features send content only to the AI provider you configure."
+      "privacyNotice": "Your resumes are saved privately to your Vins Code account. AI features send content only to the AI provider you configure."
     },
     "button": {
       "export": "Export",
@@ -1074,7 +1074,7 @@
   },
   "faqDialog": {
     "title": "Frequently Asked Questions (FAQ)",
-    "description": "Common tips and solutions for the Code Init workbench.",
+    "description": "Common tips and solutions for the Vins Code workbench.",
     "items": {
       "browser-compatibility": {
         "question": "Which browser is recommended?",

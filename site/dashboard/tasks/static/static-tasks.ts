@@ -172,7 +172,7 @@ function topicMatches(topic, t, q) {
 
 function renderList() {
   head.hidden = false;
-  document.title = "Static tasks — Code Init";
+  document.title = "Static tasks — Vins Code";
   const wrap = h("div", "st-list");
   let done = 0, all = 0;
   TOPICS.forEach((_, i) => { const p = topicProgress(i + 1); done += p.done; all += p.all; });
@@ -270,7 +270,7 @@ function renderTopic(t) {
   if (!topic) { location.hash = ""; return; }
   lastWorked = t;
   head.hidden = true;
-  document.title = `${topic.title} — Code Init`;
+  document.title = `${topic.title} — Vins Code`;
   const view = h("div", "st-topic-view");
   const back = h("a", "tk-back", "← All topics");
   back.href = "#";
@@ -324,7 +324,7 @@ async function renderSubtopic(t, s) {
   lastWorked = t;
   head.hidden = true;
   const title = topic.subtopics[s - 1];
-  document.title = `${title} · ${topic.title} — Code Init`;
+  document.title = `${title} · ${topic.title} — Vins Code`;
   const view = h("div", "st-topic-view");
   const back = h("a", "tk-back", `← Topic ${t}`);
   back.href = `#topic-${t}`;
@@ -368,7 +368,7 @@ async function renderSubStep(t, s, kind) {
     renderQuiz({
       ...common,
       questions: sub.test, perAnswer: POINTS_PER_TEST_ANSWER,
-      title: `Test · ${sub.title} — Code Init`, heading: `Test: ${sub.title}`,
+      title: `Test · ${sub.title} — Vins Code`, heading: `Test: ${sub.title}`,
       saved: subStore().get(key),
       remote: () => subResults().then((m) => m.get(key)),
       markLocal: (r) => markSub(key, r),
@@ -393,7 +393,7 @@ function renderDayQuiz(t) {
   if (!topic) { location.hash = ""; return; }
   renderQuiz({
     questions: topic.quiz, perAnswer: POINTS_PER_ANSWER,
-    title: `Quiz · ${topic.title} — Code Init`, heading: `Quiz: ${topic.quiz.length} questions`,
+    title: `Quiz · ${topic.title} — Vins Code`, heading: `Quiz: ${topic.quiz.length} questions`,
     eyebrow: `Topic ${t} · ${topic.title}`, backHref: `#topic-${t}`, backLabel: `← Topic ${t}`,
     next: nextStep(t, "quiz"),
     saved: quizDone().get(t),
@@ -548,7 +548,7 @@ function renderDayTask(day) {
 function renderTask(spec) {
   const { kind, task } = spec;
   head.hidden = true;
-  document.title = `${spec.label} · ${task.title} — Code Init`;
+  document.title = `${spec.label} · ${task.title} — Vins Code`;
 
   const view = h("div", "st-task");
   const back = h("a", "tk-back", spec.backLabel);

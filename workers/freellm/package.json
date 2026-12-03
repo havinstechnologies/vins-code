@@ -1,1 +1,1 @@
-{ "name": "freellm-codeinti", "private": true, "type": "module", "scripts": { "test": "node test.mjs" } }
+{ "name": "vins-code-freellm", "private": true, "type": "module", "scripts": { "test": "node test.mjs" } }

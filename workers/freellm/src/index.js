@@ -1,4 +1,4 @@
-// Code Init — Free LLM APIs backend (Cloudflare Worker "freellm-codeinti").
+// Vins Code — Free LLM APIs backend (Cloudflare Worker "vins-code-freellm").
 //
 // Directory of the free LLM providers listed in https://github.com/open-free-llm-api/awesome-freellm-apis
 // (data in providers.json). No AI is connected: the playground's chat answers 503 until the new backend is
@@ -7,16 +7,16 @@
 //   GET  /providers  (login) -> providers + models, none enabled
 //   POST /chat       (login) -> 503 "AI isn't connected yet."
 //
-// Security: Code Init site origins only; Firebase login required.
+// Security: Vins Code site origins only; Firebase login required.
 import DATA from "./providers.json" with { type: "json" };
 
-const FIREBASE_PROJECT = "codeinit-bf520";
+const FIREBASE_PROJECT = "vins-code";
 const JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 const ALLOWED_ORIGINS = new Set([
-  "https://codeinit.site",
-  "https://codeinit.cloudgcp08.workers.dev",
-  "https://codeinit-bf520.web.app",
-  "https://codeinit-bf520.firebaseapp.com",
+  "https://vins-code.havinstechnologies.workers.dev",
+  "https://vins-code.havinstechnologies.workers.dev",
+  "https://vins-code.web.app",
+  "https://vins-code.firebaseapp.com",
 ]);
 export const NOT_CONNECTED = "AI isn't connected yet.";
 
@@ -69,7 +69,7 @@ export async function handle(request, env, fetcher = fetch) {
   const url = new URL(request.url);
   const ch = cors(request.headers.get("Origin"), env);
   if (request.method === "OPTIONS") return ch ? new Response(null, { status: 204, headers: ch }) : new Response(null, { status: 403 });
-  if (url.pathname === "/" && request.method === "GET") return json({ ok: true, service: "freellm-codeinti", providers: DATA.providers.length });
+  if (url.pathname === "/" && request.method === "GET") return json({ ok: true, service: "vins-code-freellm", providers: DATA.providers.length });
   if (!ch) return json({ error: "Origin not allowed." }, 403);
   const reply = (b, s = 200) => json(b, s, ch);
 

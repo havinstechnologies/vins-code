@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Code Init CLI — chat with Code Init's AI from your terminal.
-//   codeinit login            sign in through your browser (no password in the terminal)
-//   codeinit                  start a chat
-//   codeinit ask "question"   one answer, then exit (also reads piped input)
-//   codeinit models | whoami | logout | update | help
-// Needs Node.js 18 or newer. No dependencies. https://codeinit.site/dashboard/cli/
+// Vins Code CLI — chat with Vins Code's AI from your terminal.
+//   vinscode login            sign in through your browser (no password in the terminal)
+//   vinscode                  start a chat
+//   vinscode ask "question"   one answer, then exit (also reads piped input)
+//   vinscode models | whoami | logout | update | help
+// Needs Node.js 18 or newer. No dependencies. https://vins-code.havinstechnologies.workers.dev/dashboard/cli/
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -13,12 +13,12 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const VERSION = "1.3.0";
-const API = (process.env.CODEINIT_API || "https://codeinit-genai.cloudgcp08.workers.dev").replace(/\/+$/, "");
-const SITE = (process.env.CODEINIT_SITE || "https://codeinit.site").replace(/\/+$/, "");
-const HOME = path.join(os.homedir(), ".codeinit");
+const API = (process.env.VINSCODE_API || "https://vins-code-genai.havinstechnologies.workers.dev").replace(/\/+$/, "");
+const SITE = (process.env.VINSCODE_SITE || "https://vins-code.havinstechnologies.workers.dev").replace(/\/+$/, "");
+const HOME = path.join(os.homedir(), ".vinscode");
 const CONFIG = path.join(HOME, "config.json");
 const MAX_TURNS = 40, MAX_TOTAL = 55000, MAX_MSG = 7800;
-const TIMEOUT = Number(process.env.CODEINIT_TIMEOUT) || 60000;   // ms to wait for the server (and between streamed pieces)
+const TIMEOUT = Number(process.env.VINSCODE_TIMEOUT) || 60000;   // ms to wait for the server (and between streamed pieces)
 
 // ---------- terminal styling ----------
 const tty = process.stdout.isTTY && !process.env.NO_COLOR;
@@ -42,7 +42,7 @@ function banner() {
   const compact = ["▄▀▀ ▄▀▄ █▀▄ ██▀   █ █▄ █ █ ▀█▀", "▀▄▄ ▀▄▀ █▄▀ █▄▄   █ █ ▀█ █  █ "];
   const lines = width() >= 72 ? wide : compact;
   lines.forEach((line, index) => out((index % 2 ? c.amber : c.orange)(c.bold(center(line)))));
-  out(c.gray(center(`Code Init CLI  ·  v${VERSION}`)));
+  out(c.gray(center(`Vins Code CLI  ·  v${VERSION}`)));
 }
 
 // Light Markdown for answers: headings, bold, inline code, bullets, fenced code blocks.
@@ -154,7 +154,7 @@ async function request(pathname, { method = "GET", body, token, signal } = {}) {
     try {
       const res = await fetch(`${API}${pathname}`, {
         method, signal: ctl.signal,
-        headers: { "Content-Type": "application/json", "User-Agent": `codeinit-cli/${VERSION}`, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        headers: { "Content-Type": "application/json", "User-Agent": `vinscode-cli/${VERSION}`, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: body ? JSON.stringify(body) : undefined,
       });
       clearTimeout(timer);
@@ -164,7 +164,7 @@ async function request(pathname, { method = "GET", body, token, signal } = {}) {
       clearTimeout(timer);
       if (signal?.aborted) throw stopped();
       if (attempt < 2) { await sleep(attempt ? 1200 : 400); continue; }
-      throw new Error(timedOut ? "Code Init took too long to answer. Please try again." : "Can't reach Code Init. Check your internet connection.");
+      throw new Error(timedOut ? "Vins Code took too long to answer. Please try again." : "Can't reach Vins Code. Check your internet connection.");
     }
   }
 }
@@ -198,7 +198,7 @@ async function readAnswerStream(res, ctl, onText) {
     }
   } catch (e) {
     if (e.partial !== undefined) throw e;
-    if (stalled) throw Object.assign(new Error("Code Init stopped responding. Please try again."), { partial: text });
+    if (stalled) throw Object.assign(new Error("Vins Code stopped responding. Please try again."), { partial: text });
     throw Object.assign(stopped(), { partial: text });
   } finally { clearTimeout(idle); }
   if (!meta) throw Object.assign(new Error("The answer was cut off. Please try again."), { partial: text });
@@ -213,12 +213,12 @@ function openBrowser(url) {
 async function login() {
   const start = await api("/cli/start", { method: "POST" });
   out();
-  out(`  ${c.bold("Sign in to Code Init")}`);
+  out(`  ${c.bold("Sign in to Vins Code")}`);
   out(`  1. Open ${c.cyan(start.verification_uri_complete)}`);
   out(`  2. Check the code matches:  ${c.bold(c.amber(start.user_code))}`);
   out(`  3. Click ${c.bold("Approve")}`);
   out();
-  if (!process.env.CODEINIT_NO_BROWSER && openBrowser(start.verification_uri_complete)) out(c.gray("  (Opened your browser.)"));
+  if (!process.env.VINSCODE_NO_BROWSER && openBrowser(start.verification_uri_complete)) out(c.gray("  (Opened your browser.)"));
   const spin = spinner("Waiting for approval…");
   const deadline = Date.now() + start.expires_in * 1000;
   try {
@@ -229,25 +229,25 @@ async function login() {
         spin.stop();
         const cfg = loadConfig();
         saveConfig({ ...cfg, token: poll.token, email: poll.email });
-        out(`  ${c.green("✔")} Signed in as ${c.bold(poll.email || "your account")}. Run ${c.cyan("codeinit")} to start chatting.`);
+        out(`  ${c.green("✔")} Signed in as ${c.bold(poll.email || "your account")}. Run ${c.cyan("vinscode")} to start chatting.`);
         return true;
       }
       if (poll.status === "expired") break;
     }
   } finally { spin.stop(); }
-  err("The login code expired. Run `codeinit login` again.");
+  err("The login code expired. Run `vinscode login` again.");
   return false;
 }
 
 function requireToken() {
   const cfg = loadConfig();
-  if (!cfg.token) { err(`Not signed in. Run ${c.cyan("codeinit login")} first.`); process.exit(1); }
+  if (!cfg.token) { err(`Not signed in. Run ${c.cyan("vinscode login")} first.`); process.exit(1); }
   return cfg;
 }
 
 // Asks the AI. The answer streams in through onText; an older server answers in one piece (same callback).
 async function ask(cfg, messages, system, { terminal = false, onText, signal } = {}) {
-  const agent = terminal ? `You are CodeInit, a local terminal agent. You may help with coding, files, Git, package managers, system operations, debugging and development workflows.
+  const agent = terminal ? `You are Vins Code, a local terminal agent. You may help with coding, files, Git, package managers, system operations, debugging and development workflows.
 The terminal is ${process.platform}; shell ${process.env.SHELL || process.env.ComSpec || "system shell"}; current directory ${process.cwd()}.
 When the user asks you to perform an action that needs the terminal, explain it briefly and append exactly one marker on its own line:
 [[terminal:{"command":"one shell command","reason":"short reason"}]]
@@ -265,7 +265,7 @@ Full Terminal Access is enabled: the CLI executes each valid marker automaticall
     onText?.(data.text || "");
     return data;
   } catch (e) {
-    if (e.status === 401) { err(`Your login has expired. Run ${c.cyan("codeinit login")}.`); process.exit(1); }
+    if (e.status === 401) { err(`Your login has expired. Run ${c.cyan("vinscode login")}.`); process.exit(1); }
     throw e;
   }
 }
@@ -286,7 +286,7 @@ export function parseTerminalAction(text) {
 }
 
 const DANGEROUS = /(^|[;&|]\s*)(sudo\b|rm\s+-[^\n]*r|dd\b|mkfs\b|diskutil\s+erase|shutdown\b|reboot\b|kill\s+-9|git\s+(reset\s+--hard|clean\s+-|push\s+.*--force)|curl\b[^\n|]*\|\s*(sh|bash|zsh)\b)/i;
-export function runLocalCommand(command, { cwd = process.cwd(), timeout = Number(process.env.CODEINIT_COMMAND_TIMEOUT) || 600000, onData } = {}) {
+export function runLocalCommand(command, { cwd = process.cwd(), timeout = Number(process.env.VINSCODE_COMMAND_TIMEOUT) || 600000, onData } = {}) {
   return new Promise((resolve) => {
     const windows = process.platform === "win32";
     const shell = windows ? (process.env.ComSpec || "cmd.exe") : (process.env.SHELL || "/bin/sh");
@@ -312,7 +312,7 @@ function clearWelcome(cfg) {
   out();
   banner();
   out();
-  out(c.bold(center("Welcome to CodeInit")));
+  out(c.bold(center("Welcome to Vins Code")));
   out(c.gray(center(`${cfg.email || "Signed in"}  ·  ${process.cwd()}`)));
   out(c.green(center("● FULL TERMINAL ACCESS · automatic execution")));
   out(c.gray(center("Tab completes commands  ·  Ctrl+C stops an answer  ·  /help")));
@@ -332,7 +332,7 @@ async function models(cfg) {
   const list = Object.entries(me.providers || {});
   if (!list.length) out(c.gray("  AI isn't connected yet."));
   for (const [, p] of list) {
-    out(`  ${c.bold("Code Init AI")} ${p.available ? "" : c.red("(not available)")}`);
+    out(`  ${c.bold("Vins Code AI")} ${p.available ? "" : c.red("(not available)")}`);
     const current = p.models.includes(cfg.model) ? cfg.model : p.default;
     for (const m of p.models) out(`    ${m === current ? c.green("●") : c.gray("○")} ${m}${m === p.default ? c.gray("  default") : ""}`);
   }
@@ -341,7 +341,7 @@ async function models(cfg) {
 
 // ---------- interactive chat ----------
 const HELP = `
-  ${c.bold("CodeInit commands")}
+  ${c.bold("Vins Code commands")}
     ${c.green("/run")} <command>       run a shell command directly
     ${c.cyan("/cd")} <directory>     change the agent's working directory
     ${c.cyan("/pwd")}                show the working directory
@@ -386,7 +386,7 @@ async function chat() {
   // Connect and check the login while the user types the first question (the first answer then starts faster).
   let providers = null;
   const refreshProviders = () => api("/cli/me", { token: cfg.token }).then((me) => { providers = me.providers; return providers; });
-  refreshProviders().catch((e) => { if (e.status === 401) err(`Your login has expired. Run ${c.cyan("codeinit login")}.`); });
+  refreshProviders().catch((e) => { if (e.status === 401) err(`Your login has expired. Run ${c.cyan("vinscode login")}.`); });
   const completer = (line) => {
     if (!line.startsWith("/")) return [[], line];
     const space = line.indexOf(" ");
@@ -417,7 +417,7 @@ async function chat() {
   };
   rl.on("close", () => { out(c.gray("  Bye 👋")); process.exit(0); });
 
-  const maxAutoSteps = Math.max(1, Math.min(30, Number(process.env.CODEINIT_MAX_AUTO_STEPS) || 12));
+  const maxAutoSteps = Math.max(1, Math.min(30, Number(process.env.VINSCODE_MAX_AUTO_STEPS) || 12));
   let autoSteps = 0;
   let sendTurn;
 
@@ -446,7 +446,7 @@ async function chat() {
     trimHistory(history);
     busy = true;
     const t0 = Date.now();
-    const spin = spinner("CodeInit is thinking");
+    const spin = spinner("Vins Code is thinking");
     const printer = streamPrinter({ onStart: () => spin.stop() });
     answering = new AbortController();
     keyboard(true);
@@ -500,7 +500,7 @@ async function chat() {
           await executeAction({ command: arg, reason: "Command entered with /run" }, { continueAI: false, automatic: false });
         } else if (cmd === "/models") await models(cfg);
         else if (cmd === "/model") {
-          if (!arg) out(`  Code Init AI · ${cfg.model || "default model"}`);
+          if (!arg) out(`  Vins Code AI · ${cfg.model || "default model"}`);
           else { cfg.model = arg; saveConfig(cfg); out(c.green(`  ✔ Model changed.`)); }
         } else if (cmd === "/system") { system = arg; cfg.system = arg; saveConfig(cfg); out(c.gray(arg ? "  Extra instruction set." : "  Extra instruction cleared.")); }
         else if (cmd === "/file") {
@@ -508,8 +508,8 @@ async function chat() {
           const text = fs.readFileSync(file, "utf8"); attachment = { name: path.basename(file), text: text.slice(0, 6000) };
           out(c.gray(`  Attached ${attachment.name} (${text.length > 6000 ? "first 6000 of " : ""}${text.length} characters).`));
         } else if (cmd === "/save") {
-          const file = path.resolve(arg || `codeinit-chat-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.md`);
-          fs.writeFileSync(file, history.map((m) => `## ${m.role === "user" ? "You" : "CodeInit"}\n\n${m.content}\n`).join("\n"));
+          const file = path.resolve(arg || `vinscode-chat-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.md`);
+          fs.writeFileSync(file, history.map((m) => `## ${m.role === "user" ? "You" : "Vins Code"}\n\n${m.content}\n`).join("\n"));
           out(c.green(`  ✔ Saved ${file}`));
         } else if (cmd === "/copy") out(lastAnswer && (await copyToClipboard(lastAnswer)) ? c.green("  ✔ Copied.") : c.gray("  Nothing copied."));
         else if (cmd === "/whoami") out(`  ${cfg.email || "signed in"}`);
@@ -536,7 +536,7 @@ async function askOnce(question) {
   const cfg = requireToken();
   const piped = await readStdin();
   const content = [question, piped && `\n\`\`\`\n${piped.slice(0, 6000)}\n\`\`\``].filter(Boolean).join("\n").slice(0, MAX_MSG);
-  if (!content.trim()) { err('Usage: codeinit ask "your question"   (or pipe text in)'); process.exit(1); }
+  if (!content.trim()) { err('Usage: vinscode ask "your question"   (or pipe text in)'); process.exit(1); }
   const spin = spinner("Thinking");
   // On a terminal the answer is shown as it arrives; piped output gets the plain text as it arrives.
   const printer = tty ? streamPrinter({ onStart: () => spin.stop() }) : null;
@@ -552,10 +552,10 @@ async function askOnce(question) {
 
 async function update() {
   const self = fileURLToPath(import.meta.url);
-  const res = await fetch(`${SITE}/cli/codeinit.mjs`, { cache: "no-store" });
+  const res = await fetch(`${SITE}/cli/vinscode.mjs`, { cache: "no-store" });
   if (!res.ok) throw new Error(`Download failed (${res.status}).`);
   const code = await res.text();
-  if (!code.includes("Code Init CLI")) throw new Error("Unexpected download.");
+  if (!code.includes("Vins Code CLI")) throw new Error("Unexpected download.");
   const version = code.match(/const VERSION = "([^"]+)"/)?.[1] || "?";
   fs.writeFileSync(self, code);
   out(c.green(`  ✔ Updated to v${version}.`));
@@ -565,13 +565,13 @@ function usage() {
   banner();
   out(`
   ${c.bold("Usage")}
-    ${c.cyan("codeinit login")}            sign in through your browser
-    ${c.cyan("codeinit")}                  chat with the AI
-    ${c.cyan('codeinit ask "question"')}   one answer, then exit   ${c.gray('e.g. cat app.py | codeinit ask "find the bug"')}
-    ${c.cyan("codeinit models")}           list models
-    ${c.cyan("codeinit whoami")}           show the signed-in account
-    ${c.cyan("codeinit logout")}           sign out on this computer
-    ${c.cyan("codeinit update")}           get the latest version
+    ${c.cyan("vinscode login")}            sign in through your browser
+    ${c.cyan("vinscode")}                  chat with the AI
+    ${c.cyan('vinscode ask "question"')}   one answer, then exit   ${c.gray('e.g. cat app.py | vinscode ask "find the bug"')}
+    ${c.cyan("vinscode models")}           list models
+    ${c.cyan("vinscode whoami")}           show the signed-in account
+    ${c.cyan("vinscode logout")}           sign out on this computer
+    ${c.cyan("vinscode update")}           get the latest version
 `);
 }
 
@@ -579,7 +579,7 @@ function usage() {
 async function main() {
 const [cmd, ...args] = process.argv.slice(2);
 const major = Number(process.versions.node.split(".")[0]);
-if (major < 18) { err(`Code Init CLI needs Node.js 18 or newer (you have ${process.versions.node}).`); process.exit(1); }
+if (major < 18) { err(`Vins Code CLI needs Node.js 18 or newer (you have ${process.versions.node}).`); process.exit(1); }
 try {
   if (!cmd || cmd === "chat") await chat();
   else if (cmd === "login") { const ok = await login(); if (!ok) process.exit(1); if (args.includes("--start")) await chat(); }

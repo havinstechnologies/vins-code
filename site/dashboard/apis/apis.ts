@@ -1,13 +1,13 @@
-// API's page: free LLM API directory + live request console. Talks to the freellm-codeinti Worker with the
+// API's page: free LLM API directory + live request console. Talks to the vins-code-freellm Worker with the
 // user's Firebase login. Provider keys are Cloudflare secrets; access is 4 hours per user per day.
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { prefs, setPrefs } from "../../shared/account-store.js";
 
-const API = "https://freellm-codeinti.cloudgcp08.workers.dev";
+const API = "https://vins-code-freellm.havinstechnologies.workers.dev";
 const firebaseConfig = {
-  apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw", authDomain: "codeinit-bf520.firebaseapp.com", projectId: "codeinit-bf520",
-  storageBucket: "codeinit-bf520.firebasestorage.app", messagingSenderId: "85108962011", appId: "1:85108962011:web:f780a2207ee5db2d8812fe", measurementId: "G-MQR44G1QYQ",
+  apiKey: "AIzaSyAIJgNt0nogwrrZMXCikLxmxH-w5NA-eA4", authDomain: "vins-code.firebaseapp.com", projectId: "vins-code",
+  storageBucket: "vins-code.firebasestorage.app", messagingSenderId: "581062302779", appId: "1:581062302779:web:c3ab1f51c0e3d04d95d01e", measurementId: "G-0DBVT391NB",
 };
 const PRESETS = [
   { label: "Explain an API", prompt: "Explain what an API is in two sentences." },
@@ -30,7 +30,7 @@ async function call(path, body?) {
   try {
     res = await fetch(`${API}${path}`, { method: body ? "POST" : "GET",
       headers: { Authorization: `Bearer ${await user.getIdToken()}`, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
-  } catch { throw new Error("Couldn't reach the Code Init API service."); }
+  } catch { throw new Error("Couldn't reach the Vins Code API service."); }
   const data = await res.json().catch(() => ({}));
   if (data.window) setWindow(data.window);
   if (!res.ok) throw Object.assign(new Error(data.error || `Error ${res.status}`), { data });

@@ -3,10 +3,10 @@ import { DashboardPage } from "../../layouts/dashboard";
 
 export default () => (
   <DashboardPage
-      description="Talk with the Code Init AI Voice Assistant powered by Code Init's AI."
-      title="AI Voice Assistant — Code Init"
+      description="Talk with the Vins Code AI Voice Assistant powered by Vins Code's AI."
+      title="AI Voice Assistant — Vins Code"
       skip="Skip to voice assistant"
-      gate="Checking your CodeInit session before opening the assistant."
+      gate="Checking your Vins Code session before opening the assistant."
       page="tools"
       bodyClass="lab-page voice-page"
       footer={false}
@@ -78,7 +78,7 @@ export default () => (
             <video id="va-screen" autoplay muted playsinline hidden></video>
             <div class="visually-hidden" id="va-live" role="log" aria-live="polite" aria-label="Voice assistant activity"></div>
           </section>
-          <p class="va-privacy">Start requests microphone and screen permission up front. The assistant sends a compressed screenshot only after you say “see my screen.” Screenshots go through Code Init's signed-in AI service and are not stored. Say things like “open tasks”, “click Start”, “type hello in search” or “select Hard in level”: CodeInit pages open in a workspace window that the assistant can click, type and choose in while you keep talking (allow pop-ups for this site). Steps that delete, sign out, reset or pay wait for your “yes”. Other websites can be opened and searched, but browsers don’t let any site click inside them.</p>
+          <p class="va-privacy">Start requests microphone and screen permission up front. The assistant sends a compressed screenshot only after you say “see my screen.” Screenshots go through Vins Code's signed-in AI service and are not stored. Say things like “open tasks”, “click Start”, “type hello in search” or “select Hard in level”: Vins Code pages open in a workspace window that the assistant can click, type and choose in while you keep talking (allow pop-ups for this site). Steps that delete, sign out, reset or pay wait for your “yes”. Other websites can be opened and searched, but browsers don’t let any site click inside them.</p>
         </div>
       </div>
       <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>

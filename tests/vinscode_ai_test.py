@@ -1,4 +1,4 @@
-"""Tests for dashboard/jupyter/codeinit_ai.py — run: python3 tests/codeinit_ai_test.py
+"""Tests for dashboard/jupyter/vinscode_ai.py — run: python3 tests/vinscode_ai_test.py
 
 Loads the shim the way the Jupyter page does (exec into a module), stubs the network layer,
 and then runs the code a learner would actually write.
@@ -10,7 +10,7 @@ import sys
 import types
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SHIM = ROOT / "dashboard" / "jupyter" / "codeinit_ai.py"
+SHIM = ROOT / "dashboard" / "jupyter" / "vinscode_ai.py"
 
 passed = 0
 failed = 0
@@ -32,10 +32,10 @@ def check(name, fn):
 
 def load_shim():
     """Exactly how the page loads it: exec the source into a fresh module."""
-    module = types.ModuleType("codeinit_ai")
+    module = types.ModuleType("vinscode_ai")
     module.__file__ = str(SHIM)
-    exec(compile(SHIM.read_text(), "codeinit_ai.py", "exec"), module.__dict__)  # noqa: S102
-    sys.modules["codeinit_ai"] = module
+    exec(compile(SHIM.read_text(), "vinscode_ai.py", "exec"), module.__dict__)  # noqa: S102
+    sys.modules["vinscode_ai"] = module
     return module
 
 
@@ -72,7 +72,7 @@ def test_learner_code_runs():
     assert answer.output_text == answer.text, "OpenAI-style field also works"
     assert len(sent) == 1, sent
     assert sent[0]["payload"]["contents"][0]["parts"][0]["text"] == "what is multicloud devops"
-    assert sent[0]["payload"]["codeInitTag"] == "abi"
+    assert sent[0]["payload"]["vinsCodeTag"] == "abi"
 
 
 def test_all_three_connection_tags_route():
@@ -81,7 +81,7 @@ def test_all_three_connection_tags_route():
         sent.clear()
         client = ci.genai.Client(api_key=tag.upper())
         client.interactions.create(model="gemini-3.5-flash", input="hello")
-        assert sent[0]["payload"]["codeInitTag"] == tag
+        assert sent[0]["payload"]["vinsCodeTag"] == tag
         assert client._connection_tag == tag
         assert not hasattr(client, "api_key"), "the selector must not masquerade as a provider key"
         assert tag in repr(client)
@@ -92,7 +92,7 @@ def test_invalid_connection_tag_is_rejected():
         try:
             ci.genai.Client(api_key=tag)
             raise AssertionError("expected invalid tag to fail: %r" % (tag,))
-        except ci.CodeInitAIError as exc:
+        except ci.VinsCodeAIError as exc:
             message = str(exc)
             assert "vardan" in message and "veera" in message and "abi" in message
 
@@ -103,7 +103,7 @@ def test_url_selected_default_tag_is_used_when_key_is_omitted():
     assert ci.default_connection_tag() == "abi"
     client = ci.genai.Client()
     client.interactions.create(model="gemini-3.5-flash", input="hello")
-    assert sent[0]["payload"]["codeInitTag"] == "abi"
+    assert sent[0]["payload"]["vinsCodeTag"] == "abi"
     ci.set_default_connection_tag("veera")
 
 
@@ -144,7 +144,7 @@ def test_without_connect_it_explains_itself():
     try:
         fresh.ask("hi")
         raise AssertionError("expected an error before connect()")
-    except fresh.CodeInitAIError as exc:
+    except fresh.VinsCodeAIError as exc:
         assert "not connected" in str(exc).lower(), str(exc)
 
 
@@ -164,7 +164,7 @@ def test_empty_answer_is_reported():
     try:
         ci.ask("hi")
         raise AssertionError("expected an error for an empty answer")
-    except ci.CodeInitAIError as exc:
+    except ci.VinsCodeAIError as exc:
         assert "empty" in str(exc).lower()
     stub_network(ci)
 

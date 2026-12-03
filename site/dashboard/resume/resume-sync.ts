@@ -1,4 +1,4 @@
-// AI Resume Builder: keeps every resume in the signed-in Code Init account (Firestore).
+// AI Resume Builder: keeps every resume in the signed-in Vins Code account (Firestore).
 //
 // The editor (/ai-resume/, same origin) works on localStorage. This script:
 //   1. loads the account's resumes + settings into localStorage before the editor opens,
@@ -12,13 +12,13 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
-  authDomain: "codeinit-bf520.firebaseapp.com",
-  projectId: "codeinit-bf520",
-  storageBucket: "codeinit-bf520.firebasestorage.app",
-  messagingSenderId: "85108962011",
-  appId: "1:85108962011:web:f780a2207ee5db2d8812fe",
-  measurementId: "G-MQR44G1QYQ",
+  apiKey: "AIzaSyAIJgNt0nogwrrZMXCikLxmxH-w5NA-eA4",
+  authDomain: "vins-code.firebaseapp.com",
+  projectId: "vins-code",
+  storageBucket: "vins-code.firebasestorage.app",
+  messagingSenderId: "581062302779",
+  appId: "1:581062302779:web:c3ab1f51c0e3d04d95d01e",
+  measurementId: "G-0DBVT391NB",
 };
 
 const RESUME_KEY = "resume-storage";     // editor's resumes (zustand persist)
@@ -39,7 +39,7 @@ const setStatus = (state, text) => {
 let app;
 try { app = getApps().length ? getApp() : initializeApp(firebaseConfig); } catch { app = getApp(); }
 const auth = getAuth(app);
-const db = getFirestore(app, "default");
+const db = getFirestore(app, "(default)");
 // Local testing only: `firebase emulators:start` (see firebase.json).
 if (["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).has("emulator")) {
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
@@ -71,7 +71,7 @@ async function loadAccount() {
   const [resumeSnap, stateSnap, aiSnap] = await Promise.all([
     getDocs(resumesRef()), getDoc(appDoc("state")), getDoc(appDoc("aiConfig")),
   ]);
-  // AI is built in now (Code Init AI): remove any AI keys saved by older versions.
+  // AI is built in now (Vins Code AI): remove any AI keys saved by older versions.
   localStorage.removeItem(AI_KEY);
   if (aiSnap.exists()) deleteDoc(appDoc("aiConfig")).catch(() => {});
   const accountHasData = !resumeSnap.empty || stateSnap.exists();
@@ -177,9 +177,9 @@ window.addEventListener("pagehide", () => {
 onAuthStateChanged(auth, async (user) => {
   if (!user || started) return; // signed-out users are sent to login by dashboard.js
   uid = user.uid;
-  // Code Init AI: the editor asks for the current login token to sign its AI requests
-  // (checked by the codeinit-genai Worker; the AI keys stay on the server).
-  window.codeinitGetIdToken = (forceRefresh = false) => {
+  // Vins Code AI: the editor asks for the current login token to sign its AI requests
+  // (checked by the vins-code-genai Worker; the AI keys stay on the server).
+  window.vinscodeGetIdToken = (forceRefresh = false) => {
     if (!auth.currentUser) return Promise.reject(new Error("Please sign in again."));
     return auth.currentUser.getIdToken(forceRefresh);
   };

@@ -1,5 +1,5 @@
-// Code Init: build Magic Resume as static files and publish them into ../ (codeinti/ai-resume/).
-// Usage (from codeinti/ai-resume/source):  pnpm install && pnpm run build:codeinit
+// Vins Code: build Magic Resume as static files and publish them into ../ (vins-code/ai-resume/).
+// Usage (from vins-code/ai-resume/source):  pnpm install && pnpm run build:vinscode
 // Keeps ../fonts (large font files live there only once) and ../source (this folder).
 import { execSync } from "node:child_process";
 import { cpSync, existsSync, readdirSync, renameSync, rmSync } from "node:fs";

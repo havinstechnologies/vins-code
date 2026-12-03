@@ -1,4 +1,4 @@
-// Saves finished practice tasks to the student's CodeInit account and keeps their task points on the leaderboard:
+// Saves finished practice tasks to the student's Vins Code account and keeps their task points on the leaderboard:
 //   users/{uid}/taskResults/static-day-N   one record per finished task (30 points, saved once, final)
 //   users/{uid}/taskResults/static-quiz-N  one record per answered topic quiz (6 points per correct answer, final)
 //   users/{uid}/taskResults/static-D-S-K   one record per subtopic step (Day D, subtopic S, K = write | fix | test):

@@ -298,10 +298,10 @@ export const ResumeWorkbench = () => {
                     animate={{ y: 0, opacity: 1 }}
                     transition={{ duration: 0.3, delay: 0.1 }}
                 >
-                    {/* Code Init: resumes are saved to the signed-in account (no local backup folder) */}
+                    {/* Vins Code: resumes are saved to the signed-in account (no local backup folder) */}
                     <Alert className="mb-6 bg-green-50/50 dark:bg-green-950/30 border-green-200 dark:border-green-900">
                         <AlertDescription className="text-green-700 dark:text-green-400">
-                            Your resumes are saved to your Code Init account automatically. Sign in on any device to continue editing.
+                            Your resumes are saved to your Vins Code account automatically. Sign in on any device to continue editing.
                         </AlertDescription>
                     </Alert>
                 </motion.div>

@@ -4,8 +4,8 @@ export const runtime = "edge";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Code Init AI Resume",
-    short_name: "Code Init",
+    name: "Vins Code AI Resume",
+    short_name: "Vins Code",
     description: "A Progressive Web App built with Next.js",
     start_url: "/",
     display: "standalone",

@@ -11,13 +11,13 @@ import {
 import { createUserData, takeLegacyLocalData, withTimeout } from "../shared/user-data.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyC3SjzehfKmIbcI7H5ur9Ry5l6bLMw3WGw",
-  authDomain: "codeinit-bf520.firebaseapp.com",
-  projectId: "codeinit-bf520",
-  storageBucket: "codeinit-bf520.firebasestorage.app",
-  messagingSenderId: "85108962011",
-  appId: "1:85108962011:web:f780a2207ee5db2d8812fe",
-  measurementId: "G-MQR44G1QYQ",
+  apiKey: "AIzaSyAIJgNt0nogwrrZMXCikLxmxH-w5NA-eA4",
+  authDomain: "vins-code.firebaseapp.com",
+  projectId: "vins-code",
+  storageBucket: "vins-code.firebasestorage.app",
+  messagingSenderId: "581062302779",
+  appId: "1:581062302779:web:c3ab1f51c0e3d04d95d01e",
+  measurementId: "G-0DBVT391NB",
 };
 
 const app = initializeApp(firebaseConfig);
@@ -48,7 +48,7 @@ const resetCancelButton = document.querySelector(".reset-cancel");
 const resetSubmitButton = document.querySelector(".reset-submit");
 const defaultSubmitLabel = submitInput?.value || "Login";
 const defaultResetLabel = resetSubmitButton?.textContent || "Send reset link";
-const resetConfirmationMessage = "If this email is registered with Code Init, you will receive a reset link. Check your inbox and spam folder.";
+const resetConfirmationMessage = "If this email is registered with Vins Code, you will receive a reset link. Check your inbox and spam folder.";
 let redirectScheduled = false;
 let signInInProgress = false;
 let lastFocusedElement = null;

@@ -1,8 +1,8 @@
-// Code Init CLI: sign in from a terminal and chat with Code Init's AI.
+// Vins Code CLI: sign in from a terminal and chat with Vins Code's AI.
 //
 // Device login (like `gh auth login`), no password ever typed in the terminal:
 //   POST /cli/start                       -> { device_code, user_code, verification_uri, interval, expires_in }
-//   POST /cli/approve  (site login, codeinit.site)  { user_code }  -> the browser approves the terminal
+//   POST /cli/approve  (site login, vins-code.havinstechnologies.workers.dev)  { user_code }  -> the browser approves the terminal
 //   POST /cli/poll     { device_code }    -> { status: "pending" | "approved" (+ token, email) | "expired" }
 // Then, with the CLI token (Authorization: Bearer cit_...):
 //   GET  /cli/me                          -> { email, providers }
@@ -74,7 +74,7 @@ export async function handleCli(request, env, url, deps) {
     const deviceKey = `cd:${await sha256(device)}`;
     await env.QUOTA.put(deviceKey, JSON.stringify({ code, status: "pending", at: Date.now() }), { expirationTtl: DEVICE_TTL });
     await env.QUOTA.put(`cu:${code}`, deviceKey, { expirationTtl: DEVICE_TTL });
-    const site = env.CLI_SITE || "https://codeinit.site";
+    const site = env.CLI_SITE || "https://vins-code.havinstechnologies.workers.dev";
     return out({
       device_code: device, user_code: code, interval: POLL_INTERVAL, expires_in: DEVICE_TTL,
       verification_uri: `${site}/dashboard/cli/`,
@@ -83,7 +83,7 @@ export async function handleCli(request, env, url, deps) {
   }
 
   if (path === "/cli/approve" && request.method === "POST") {
-    if (!deps.siteOrigin) return deps.reply({ error: "Approve from codeinit.site." }, 403);
+    if (!deps.siteOrigin) return deps.reply({ error: "Approve from vins-code.havinstechnologies.workers.dev." }, 403);
     const user = await deps.verifyFirebase(request.headers.get("Authorization"));
     if (!user) return deps.reply({ error: "Please sign in again." }, 401);
     const { body, error } = await readJson(request);
@@ -92,7 +92,7 @@ export async function handleCli(request, env, url, deps) {
     if (!code) return deps.reply({ error: "Enter the 8-letter code shown in your terminal." }, 400);
     const deviceKey = await env.QUOTA.get(`cu:${code}`);
     const rec = deviceKey && JSON.parse((await env.QUOTA.get(deviceKey)) || "null");
-    if (!rec || rec.status !== "pending") return deps.reply({ error: "That code is not valid or has expired. Run `codeinit login` again." }, 404);
+    if (!rec || rec.status !== "pending") return deps.reply({ error: "That code is not valid or has expired. Run `vinscode login` again." }, 404);
     const token = `cit_${randomHex(32)}`;
     const email = typeof user.email === "string" ? user.email : null;
     await env.QUOTA.put(`ct:${await sha256(token)}`, JSON.stringify({ uid: user.uid, email, at: Date.now() }), { expirationTtl: TOKEN_DAYS * 86400 });
@@ -116,7 +116,7 @@ export async function handleCli(request, env, url, deps) {
 
   // ----- token routes -----
   const account = await userFromCliToken(env, request.headers.get("Authorization"));
-  if (!account) return out({ error: "Not signed in. Run `codeinit login`.", needsLogin: true }, 401);
+  if (!account) return out({ error: "Not signed in. Run `vinscode login`.", needsLogin: true }, 401);
 
   if (path === "/cli/me" && request.method === "GET") return out({ email: account.email, providers: await deps.providers(env) });
 

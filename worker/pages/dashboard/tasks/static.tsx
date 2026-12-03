@@ -3,8 +3,8 @@ import { DashboardPage } from "../../../layouts/dashboard";
 
 export default () => (
   <DashboardPage
-      description="Code Init authenticated AI engineering learning dashboard."
-      title="Static tasks — Code Init"
+      description="Vins Code authenticated AI engineering learning dashboard."
+      title="Static tasks — Vins Code"
       page="tasks"
       scripts={<>
         <script type="module" src="/dashboard/dashboard.js"></script>

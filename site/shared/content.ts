@@ -182,7 +182,7 @@ export const createContent = (app) => {
           const data = entry.data();
           return {
             id: entry.id,
-            title: asText(data.title, 120) || "CodeInit",
+            title: asText(data.title, 120) || "Vins Code",
             body: asText(data.body, 500),
             link: asText(data.link, 500),
             at: data.at?.toDate?.() || null,

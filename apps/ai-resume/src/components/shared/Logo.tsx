@@ -14,8 +14,8 @@ const Logo: React.FC<LogoProps> = ({
 }) => {
   return (
     <Image
-      src="/ai-resume/code-init-logo.png"
-      alt="Code Init"
+      src="/ai-resume/vins-code-logo.png"
+      alt="Vins Code"
       width={size}
       height={size}
       className={className}

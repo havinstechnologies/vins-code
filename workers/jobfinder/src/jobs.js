@@ -1,4 +1,4 @@
-// Code Init — Job Applier backend (part of the codeinit-genai Worker).
+// Vins Code — Job Applier backend (part of the vins-code-genai Worker).
 //
 //   POST /jobs/link   (Firebase ID token)  -> { token }  long-lived extension token for this account
 //   POST /jobs/unlink (extension token)    -> revoke it
@@ -11,7 +11,7 @@
 // - Any click on a final action (submit / apply / send / post / confirm / pay) is marked needsConfirm,
 //   so the user has to approve it in the extension. The model cannot turn this off.
 // - Page text is untrusted: it is passed as data, never as instructions.
-// - JOBS_DAILY_LIMIT steps per account per day. The model is Code Init's AI backend (ai.js).
+// - JOBS_DAILY_LIMIT steps per account per day. The model is Vins Code's AI backend (ai.js).
 
 const ALLOWED_HOSTS = /^(?:[a-z0-9-]+\.)*(?:linkedin\.com|naukri\.com)$/i;
 const CONFIRM_RE = /\b(submit|apply|send|post|confirm|finish|pay|purchase|buy|delete|withdraw)\b/i;
@@ -129,7 +129,7 @@ export function sanitizeAction(raw, b) {
 }
 
 // ---------- routes ----------
-// `firebaseUser` is set only when the request carried a valid Firebase ID token (from codeinit.site).
+// `firebaseUser` is set only when the request carried a valid Firebase ID token (from vins-code.havinstechnologies.workers.dev).
 export async function handleJobsAgent(request, env, url, { firebaseUser, reply, fetcher = fetch, opts = {} }) {
   const path = url.pathname;
   if (path === "/jobs/link" && request.method === "POST") {
@@ -138,7 +138,7 @@ export async function handleJobsAgent(request, env, url, { firebaseUser, reply, 
   }
 
   const ext = await userFromExtToken(env, request.headers.get("Authorization"));
-  if (!ext) return reply({ error: "Connect the extension from Tools → Job Applier on codeinit.site.", needsLink: true }, 401);
+  if (!ext) return reply({ error: "Connect the extension from Tools → Job Applier on vins-code.havinstechnologies.workers.dev.", needsLink: true }, 401);
 
   if (path === "/jobs/unlink" && request.method === "POST") { await env.QUOTA.delete(ext.tokenKey); return reply({ ok: true }); }
   if (path === "/jobs/info" && request.method === "GET") {

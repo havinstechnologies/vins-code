@@ -3,8 +3,8 @@ import { DashboardPage } from "../../layouts/dashboard";
 
 export default () => (
   <DashboardPage
-      description="Code Init authenticated AI engineering learning dashboard."
-      title="Job Finder — Code Init"
+      description="Vins Code authenticated AI engineering learning dashboard."
+      title="Job Finder — Vins Code"
       page="tools"
       scripts={<>
         <script type="module" src="/dashboard/dashboard.js"></script>
@@ -18,7 +18,7 @@ export default () => (
         <div class="page-head">
           <span class="eyebrow">Career &amp; AI</span>
           <h1 class="page-title">Job Finder <span class="jf-quota" id="jf-quota"></span></h1>
-          <p>Nothing to install. Pick your resume, paste a job, and get an instant match score, a cover letter, or a job-search plan. Prefer the terminal? Try the <a href="/dashboard/cli/">Code Init CLI</a>.</p>
+          <p>Nothing to install. Pick your resume, paste a job, and get an instant match score, a cover letter, or a job-search plan. Prefer the terminal? Try the <a href="/dashboard/cli/">Vins Code CLI</a>.</p>
         </div>
         <div class="jf-grid">
           <section class="jf-card" aria-labelledby="jf-in-title">

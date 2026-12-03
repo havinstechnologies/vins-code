@@ -111,7 +111,7 @@ globalThis.speechSynthesis = {
   cancel() { activeUtterance = null; },
 };
 
-const API = "https://codeinit-genai.cloudgcp08.workers.dev";
+const API = "https://vins-code-genai.havinstechnologies.workers.dev";
 const calls = [];
 let nextAnswer = null;
 globalThis.fetch = async (url, init = {}) => {
@@ -189,7 +189,7 @@ await t("one Start click requests microphone and screen, then greets the user", 
   assert.equal(displayRequests, 1);
   assert.equal(elements.get("va-session-state").hidden, false);
   assert.equal(elements.get("va-screen-state").dataset.active, "true");
-  assert.match(spoken[spokenBefore].text, /Hi, I am your Code Init assistant/);
+  assert.match(spoken[spokenBefore].text, /Hi, I am your Vins Code assistant/);
   assert.equal(calls.filter((call) => call.url === `${API}/voice/vision`).length, 0, "permission alone sends no screenshot");
   await finishSpeech();
   await waitUntil(() => recognitions.length === 1 && recognitions[0].started, "continuous listening");
@@ -202,7 +202,7 @@ await t("continues hands-free from speech to Gemini answer and back to listening
   await waitUntil(() => calls.some((call) => call.url === `${API}/chat`), "chat call");
   const call = calls.filter((item) => item.url === `${API}/chat`).at(-1);
   assert.equal(call.init.headers.Authorization, "Bearer firebase-id-token");
-  assert.equal(call.body.codeInitTag, "veera");
+  assert.equal(call.body.vinsCodeTag, "veera");
   assert.match(call.body.messages.at(-1).content, /deployment solution/);
   await waitUntil(() => Boolean(activeUtterance), "spoken answer");
   await finishSpeech();
@@ -347,12 +347,12 @@ await t("risky steps wait for a spoken yes", async () => {
   await finishSpeech(); safeControls = [];
 });
 
-await t("opens CodeInit pages in a workspace window and acts inside it", async () => {
+await t("opens Vins Code pages in a workspace window and acts inside it", async () => {
   const startButton = new El("button"); startButton.textContent = "Start";
-  const workspaceDoc = { title: "Tasks — Code Init", readyState: "complete", documentElement: {}, body: { dataset: {}, innerText: "Static tasks Dynamic tasks" }, querySelectorAll: () => [startButton] };
+  const workspaceDoc = { title: "Tasks — Vins Code", readyState: "complete", documentElement: {}, body: { dataset: {}, innerText: "Static tasks Dynamic tasks" }, querySelectorAll: () => [startButton] };
   const workspaceWin = {
     closed: false, document: workspaceDoc, history: {}, scrollBy() {}, close() { this.closed = true; },
-    location: { pathname: "/dashboard/tasks/", href: "https://codeinit.invalid/dashboard/tasks/", assign(url) { this.pathname = new URL(url).pathname; } },
+    location: { pathname: "/dashboard/tasks/", href: "https://vinscode.invalid/dashboard/tasks/", assign(url) { this.pathname = new URL(url).pathname; } },
   };
   const opened = [];
   globalThis.open = (url, name) => { opened.push([url, name]); return workspaceWin; };
@@ -367,7 +367,7 @@ await t("opens CodeInit pages in a workspace window and acts inside it", async (
   nextAnswer = "This page lists static and dynamic tasks.";
   voiceApi.handleSpoken("what is on this page");
   await waitUntil(() => calls.at(-1)?.body?.messages?.at(-1)?.content.startsWith("what is on this page"), "workspace page map");
-  assert.match(calls.at(-1).body.messages.at(-1).content, /Tasks — Code Init[\s\S]*e1: button — Start/);
+  assert.match(calls.at(-1).body.messages.at(-1).content, /Tasks — Vins Code[\s\S]*e1: button — Start/);
   await finishSpeech();
   voiceApi.handleSpoken("close workspace");
   await settle();

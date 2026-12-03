@@ -182,9 +182,9 @@ SUBS = [
         ["Write <code>Student(student_id, name, email)</code> raising <code>ValueError(f\"invalid email {email}\")</code> when there's no <code>@</code>",
          "Store the name stripped and in title case, and the email in lower case",
          "<code>__repr__</code> returns <code>Student(1, 'Riya Sharma')</code>; <code>__eq__</code> compares ids",
-         "Create <code>Student(1, \" riya sharma \", \"Riya@CodeInit.site\")</code> and Rahul (2); print it and <code>Email: riya@codeinit.site</code>",
+         "Create <code>Student(1, \" riya sharma \", \"Riya@VinsCode.site\")</code> and Rahul (2); print it and <code>Email: riya@vinscode.site</code>",
          "Print <code>Same id: True</code> against another student with id 1, <code>Error: invalid email asha-at-mail</code>, and the list <code>[Student(1, 'Riya Sharma'), Student(2, 'Rahul')]</code>"],
-        ["Student(1, 'Riya Sharma')", "Email: riya@codeinit.site", "Same id: True", "Error: invalid email asha-at-mail", "[Student(1, 'Riya Sharma'), Student(2, 'Rahul')]"],
+        ["Student(1, 'Riya Sharma')", "Email: riya@vinscode.site", "Same id: True", "Error: invalid email asha-at-mail", "[Student(1, 'Riya Sharma'), Student(2, 'Rahul')]"],
         r'''class Student:
     def __init__(self, student_id, name, email):
         if "@" not in email:
@@ -200,8 +200,8 @@ SUBS = [
         return self.student_id == other.student_id
 
 
-s1 = Student(1, " riya sharma ", "Riya@CodeInit.site")
-s2 = Student(2, "rahul", "rahul@codeinit.site")
+s1 = Student(1, " riya sharma ", "Riya@VinsCode.site")
+s2 = Student(2, "rahul", "rahul@vinscode.site")
 print(s1)
 print("Email:", s1.email)
 print("Same id:", s1 == Student(1, "Someone", "x@y.z"))

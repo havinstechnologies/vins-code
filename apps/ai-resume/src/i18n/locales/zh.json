@@ -1,8 +1,8 @@
 {
   "common": {
-    "title": "Code Init",
+    "title": "Vins Code",
     "subtitle": "AI 驱动简历编辑器",
-    "description": "Code Init是一款开源的简历编辑器，免费，隐私优先。无需注册登录，数据完全存储在本地，支持数据导出备份，确保您的简历数据随时可用。",
+    "description": "Vins Code是一款开源的简历编辑器，免费，隐私优先。无需注册登录，数据完全存储在本地，支持数据导出备份，确保您的简历数据随时可用。",
     "dashboard": "仪表盘",
     "edit": "编辑",
     "delete": "删除",
@@ -17,7 +17,7 @@
   },
   "home": {
     "header": {
-      "title": "Code Init",
+      "title": "Vins Code",
       "startButton": "开始使用",
       "features": "功能特点",
       "pricing": "定价",
@@ -29,12 +29,12 @@
     "hero": {
       "badge": "免费简历制作",
       "title": "让简历制作变得简单而智能",
-      "subtitle": "Code Init利用 AI 技术，帮助您快速创建专业的简历。无需注册，免费使用，数据安全存储。",
+      "subtitle": "Vins Code利用 AI 技术，帮助您快速创建专业的简历。无需注册，免费使用，数据安全存储。",
       "cta": "立即开始",
       "secondary": "浏览模板"
     },
     "features": {
-      "title": "为什么选择Code Init？",
+      "title": "为什么选择Vins Code？",
       "subtitle": "我们提供一站式简历解决方案，让您的求职之路更加顺畅",
       "ai": {
         "badge": "AI 驱动",
@@ -69,23 +69,23 @@
     },
     "cta": {
       "title": "开启你的新职业篇章",
-      "description": "立即使用Code Init，创建一份令人印象深刻的简历",
+      "description": "立即使用Vins Code，创建一份令人印象深刻的简历",
       "button": "免费开始使用"
     },
     "footer": {
-      "copyright": " 2025 Code Init. 保留所有权利."
+      "copyright": " 2025 Havins Technologies. 保留所有权利."
     },
     "changelog": "更新日志",
     "faq": {
       "title": "常见问题",
       "items": [
         {
-          "question": "使用Code Init需要付费吗？",
-          "answer": "Code Init目前是免费的，满足基础简历制作需求，开源版本的功能不会变更。"
+          "question": "使用Vins Code需要付费吗？",
+          "answer": "Vins Code目前是免费的，满足基础简历制作需求，开源版本的功能不会变更。"
         },
         {
           "question": "我的简历数据安全吗？",
-          "answer": "Code Init采用本地存储方式，简历数据保存在当前浏览器中，支持选择本地文件夹备份。使用 AI 功能时，相关内容会发送给您配置的模型服务商处理。"
+          "answer": "Vins Code采用本地存储方式，简历数据保存在当前浏览器中，支持选择本地文件夹备份。使用 AI 功能时，相关内容会发送给您配置的模型服务商处理。"
         },
         {
           "question": "支持哪些简历格式导出？",
@@ -107,7 +107,7 @@
         "features": "功能",
         "templates": "模板",
         "label": "官网导航",
-        "home": "Code Init首页",
+        "home": "Vins Code首页",
         "language": "Switch to English",
         "theme": "切换主题",
         "menu": "打开菜单",
@@ -115,7 +115,7 @@
         "skip": "跳转到主要内容"
       },
       "hero": {
-        "editorAlt": "Code Init真实工作台：内容编辑与实时简历预览",
+        "editorAlt": "Vins Code真实工作台：内容编辑与实时简历预览",
         "free": "免费，无需注册",
         "ai": "AI 辅助表达",
         "local": "简历本地保存"
@@ -167,7 +167,7 @@
   },
   "dashboard": {
     "sidebar": {
-      "appName": "Code Init",
+      "appName": "Vins Code",
       "resumes": "我的简历",
       "settings": "通用设置",
       "templates": "简历模板",
@@ -531,7 +531,7 @@
       "printDesc": "调用系统打印工具另存为 PDF，当主渲染拥堵或需手动干预边距时的备用方案。",
       "jsonDesc": "保存您的配置档案副本。日后更换设备或清理缓存后，可使用此文件一键无损导入恢复进度。",
       "markdownDesc": "转换为极简的文本标记语言文件，方便快速粘贴给各种 AI 模型或是其他文本编辑器。",
-      "privacyNotice": "您的简历私密保存在您的 Code Init 账户中。使用 AI 功能时，内容只会发送给您配置的 AI 服务商。"
+      "privacyNotice": "您的简历私密保存在您的 Vins Code 账户中。使用 AI 功能时，内容只会发送给您配置的 AI 服务商。"
     },
     "button": {
       "export": "导出",
@@ -1076,7 +1076,7 @@
   },
   "faqDialog": {
     "title": "常见问题 (FAQ)",
-    "description": "关于 Code Init 工作台的一些常用技巧和解答。",
+    "description": "关于 Vins Code 工作台的一些常用技巧和解答。",
     "items": {
       "browser-compatibility": {
         "question": "推荐使用什么浏览器？",

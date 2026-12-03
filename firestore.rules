@@ -379,7 +379,7 @@ service cloud.firestore {
     // Notes from the admin: notes/{noteId}. Signed-in learners read published notes;
     // only the notes admin account (/notes-admin/) can read drafts and write. Files live in Storage notes/{noteId}/.
     function isNotesAdmin() {
-      return request.auth != null && request.auth.token.email in ['notesadmin@admin.codeinit.site', 'veera@admin.codeinit.site'];
+      return request.auth != null && request.auth.token.email in ['notesadmin@admin.vinscode.site', 'veera@admin.vinscode.site'];
     }
     function validNote() {
       let d = request.resource.data;
@@ -439,7 +439,7 @@ service cloud.firestore {
 
     function validMascotSheet(url, uid, name) {
       return url is string && url.size() <= 400
-        && url.matches('^https://firebasestorage[.]googleapis[.]com/v0/b/codeinit-bf520[.]firebasestorage[.]app/o/mascots%2F' + uid + '%2F' + name + '[.]webp[?]alt=media&token=[A-Za-z0-9-]+$');
+        && url.matches('^https://firebasestorage[.]googleapis[.]com/v0/b/vins-code[.]firebasestorage[.]app/o/mascots%2F' + uid + '%2F' + name + '[.]webp[?]alt=media&token=[A-Za-z0-9-]+$');
     }
 
     match /avatars/{uid} {

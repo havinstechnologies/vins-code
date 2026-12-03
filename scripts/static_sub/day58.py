@@ -561,10 +561,10 @@ print(client.delete("/users/1").status_code)
         ["Write <code>UserIn</code> (name, email, password) and <code>UserOut</code> (id: int, name, email)",
          "POST /users (201): 400 <code>password too short</code> under 8 characters, 409 <code>email already registered</code> (compare lower-cased emails), store a SHA-256 <code>password_hash</code>, return a <code>UserOut</code>",
          "GET /users/{user_id} returns a <code>UserOut</code> or 404",
-         "Register Riya (password codeinit123), a short password and <code>RIYA@codeinit.site</code>, printing status and JSON",
-         "Print <code>Read 1: {'id': 1, 'name': 'Riya', 'email': 'riya@codeinit.site'}</code>, <code>Password in response: False</code> and <code>Stored hash length: 64</code>"],
-        ["201 {'id': 1, 'name': 'Riya', 'email': 'riya@codeinit.site'}", "400 {'detail': 'password too short'}", "409 {'detail': 'email already registered'}",
-         "Read 1: {'id': 1, 'name': 'Riya', 'email': 'riya@codeinit.site'}", "Password in response: False", "Stored hash length: 64"],
+         "Register Riya (password vinscode123), a short password and <code>RIYA@vinscode.site</code>, printing status and JSON",
+         "Print <code>Read 1: {'id': 1, 'name': 'Riya', 'email': 'riya@vinscode.site'}</code>, <code>Password in response: False</code> and <code>Stored hash length: 64</code>"],
+        ["201 {'id': 1, 'name': 'Riya', 'email': 'riya@vinscode.site'}", "400 {'detail': 'password too short'}", "409 {'detail': 'email already registered'}",
+         "Read 1: {'id': 1, 'name': 'Riya', 'email': 'riya@vinscode.site'}", "Password in response: False", "Stored hash length: 64"],
         f(r'''import hashlib
 
 app = FastAPI()
@@ -608,9 +608,9 @@ def read_user(user_id: int):
 
 
 client = TestClient(app)
-for body in [{"name": "Riya", "email": "riya@codeinit.site", "password": "codeinit123"},
-             {"name": "Rahul", "email": "rahul@codeinit.site", "password": "short"},
-             {"name": "Copy", "email": "RIYA@codeinit.site", "password": "another123"}]:
+for body in [{"name": "Riya", "email": "riya@vinscode.site", "password": "vinscode123"},
+             {"name": "Rahul", "email": "rahul@vinscode.site", "password": "short"},
+             {"name": "Copy", "email": "RIYA@vinscode.site", "password": "another123"}]:
     r = client.post("/users", json=body)
     print(r.status_code, r.json())
 data = client.get("/users/1").json()

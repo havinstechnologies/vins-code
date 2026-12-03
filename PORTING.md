@@ -1,4 +1,4 @@
-# CodeInit rewrite: progress
+# Vins Code rewrite: progress
 
 Goal (2026-12-02): no HTML anywhere. The site is TypeScript + CSS, generators are Go, there's a Flutter (Dart)
 app, and everything is dark-themed. Java isn't used. The live site shows an "under construction" page until the
@@ -29,10 +29,11 @@ Local: `npm install`, then `npm run dev` (fast build, maintenance off) → http:
 - [x] Dark theme only: drop `theme-light.css`, the theme toggle, `account-theme`, `theme-init`, `theme-transition`
 - [x] Type-check clean (`npm run typecheck`)
 - [x] AI disconnected (2026-12-03): Gemini, Groq, Workers AI and the gemini-web2api proxy removed from every Worker; AI routes answer 503 "AI isn't connected yet." The new backend plugs into `workers/jobfinder/src/ai.js` and `workers/genai/src/ai.js`
-- [x] Code Init's own AI backend (2026-12-03): `workers/ai` (Worker `codeinit-ai`, TypeScript) holds a pool of Groq keys (`GROQ_API_KEYS` secret) with per-key, per-model rate-limit failover. genai and jobfinder call it over a Service Binding (`AI_BACKEND`). Pages only know Code Init models (`pro`, `fast`, `code`), named in Firestore `content/ai`; no Groq in the frontend
+- [x] Vins Code's own AI backend (2026-12-03): `workers/ai` (Worker `vins-code-ai`, TypeScript) holds a pool of Groq keys (`GROQ_API_KEYS` secret) with per-key, per-model rate-limit failover. genai and jobfinder call it over a Service Binding (`AI_BACKEND`). Pages only know Vins Code models (`pro`, `fast`, `code`), named in Firestore `content/ai`; no Groq in the frontend
 - [x] Live (2026-12-03): `GROQ_API_KEYS` set (10 keys, separate Groq accounts) and `workers/ai`, `workers/genai`, `workers/jobfinder` deployed in that order. Redeploy them by hand (`npx wrangler deploy` in each folder); git push only deploys the site
 - [ ] Python generators (`scripts/`) → Go; regenerate `tasks-data` + `subtopics` as TypeScript
 - [ ] `workers/*` JavaScript → TypeScript
 - [ ] Tests updated to the new paths
 - [ ] Flutter app (`mobile/`), dark theme
+- [x] Rebrand (2026-12-03): CodeInit → Vins Code, developed by Havins Technologies. Firebase project `vins-code` (Firestore `(default)`), Workers `vins-code`, `vins-code-ai`, `vins-code-genai`, `vins-code-jobfinder` on the havinstechnologies Cloudflare account, site at https://vins-code.havinstechnologies.workers.dev, repo `havinstechnologies/vins-code`
 - [x] Live (2026-12-03): `MAINTENANCE` → "off" and `run_worker_first` → false. To close the site again set both back ("on", true)

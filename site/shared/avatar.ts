@@ -105,7 +105,7 @@ const rng = (seed) => { let x = hash(seed) || 1; return () => { x ^= x << 13; x 
 // Default look for a uid: every part, including the expression, is picked from the uid,
 // so different learners get different faces and expressions.
 export function defaultConfig(seed) {
-  const r = rng(seed || "codeinit");
+  const r = rng(seed || "vinscode");
   const out: Record<string, any> = {};
   for (const p of PARTS) out[p.key] = Math.floor(r() * p.count);
   const ex = EXPRESSIONS[Math.floor(r() * EXPRESSIONS.length)];

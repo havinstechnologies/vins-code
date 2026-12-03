@@ -10,7 +10,7 @@ const pass = $("#pass");
 const remember = $("#remember");
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 // Older versions remembered the last email in this browser; that copy is deleted.
-try { localStorage.removeItem("codeinit:last-email"); } catch { /* storage blocked */ }
+try { localStorage.removeItem("vinscode:last-email"); } catch { /* storage blocked */ }
 const icon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const WARN = icon('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>');
 
@@ -113,7 +113,7 @@ const typer = $("#typer");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const CODE = [
   ["c", "# your learning journey continues\n"],
-  ["k", "from"], ["", " codeinit "], ["k", "import"], ["", " Learner\n\n"],
+  ["k", "from"], ["", " vinscode "], ["k", "import"], ["", " Learner\n\n"],
   ["", "me = "], ["f", "Learner"], ["", "("], ["s", "\"you\""], ["", ")\n"],
   ["", "me."], ["f", "resume"], ["", "(track="], ["s", "\"AI Engineering\""], ["", ")\n"],
   ["f", "print"], ["", "(me.streak, me.points)  "], ["c", "# 🔥 keep going"],

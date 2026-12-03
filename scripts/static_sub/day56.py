@@ -312,7 +312,7 @@ print(name, "spent", spent)
     S("Indexes for fast lookups",
       W("Add an index and check the plan",
         "Without an index, the database scans every row to find a match. An index on a column works like a book's index, and EXPLAIN QUERY PLAN shows whether a query uses it. A UNIQUE index also blocks duplicates. (MongoDB: collection.create_index(\"email\", unique=True).)",
-        ["Create <code>users(id, email, city)</code> and insert 3000 users <code>user1@codeinit.site</code> to <code>user3000@codeinit.site</code>",
+        ["Create <code>users(id, email, city)</code> and insert 3000 users <code>user1@vinscode.site</code> to <code>user3000@vinscode.site</code>",
          "Write <code>plan(sql)</code> joining the detail column of <code>EXPLAIN QUERY PLAN</code>; print <code>Before index: False</code> (\"idx_users_email\" in the plan)",
          "Create <code>idx_users_email</code> and print <code>After index: True</code> and <code>Found id: 2500</code>",
          "Create a UNIQUE index, insert a duplicate email and print <code>Unique index: UNIQUE constraint failed</code>",
@@ -325,14 +325,14 @@ conn = sqlite3.connect(":memory:")
 conn.execute("CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT, city TEXT)")
 cities = ["Pune", "Delhi", "Hyderabad"]
 conn.executemany("INSERT INTO users (email, city) VALUES (?, ?)",
-                 [(f"user{i}@codeinit.site", cities[i % 3]) for i in range(1, 3001)])
+                 [(f"user{i}@vinscode.site", cities[i % 3]) for i in range(1, 3001)])
 
 
 def plan(sql):
     return " ".join(row[-1] for row in conn.execute("EXPLAIN QUERY PLAN " + sql))
 
 
-query = "SELECT id FROM users WHERE email = 'user2500@codeinit.site'"
+query = "SELECT id FROM users WHERE email = 'user2500@vinscode.site'"
 print("Before index:", "idx_users_email" in plan(query))
 conn.execute("CREATE INDEX idx_users_email ON users(email)")
 print("After index:", "idx_users_email" in plan(query))
@@ -340,14 +340,14 @@ print("Found id:", conn.execute(query).fetchone()[0])
 
 conn.execute("CREATE UNIQUE INDEX idx_unique_email ON users(email)")
 try:
-    conn.execute("INSERT INTO users (email, city) VALUES ('user1@codeinit.site', 'Pune')")
+    conn.execute("INSERT INTO users (email, city) VALUES ('user1@vinscode.site', 'Pune')")
 except sqlite3.IntegrityError as e:
     print("Unique index:", str(e).split(":")[0])
 
-emails = [f"user{i}@codeinit.site" for i in range(1, 3001)]
-steps = emails.index("user2500@codeinit.site") + 1
+emails = [f"user{i}@vinscode.site" for i in range(1, 3001)]
+steps = emails.index("user2500@vinscode.site") + 1
 lookup = {email: i for i, email in enumerate(emails, start=1)}
-print("List scan steps:", steps, "| dict lookup id:", lookup["user2500@codeinit.site"])
+print("List scan steps:", steps, "| dict lookup id:", lookup["user2500@vinscode.site"])
 print("Indexes:", sorted(r[1] for r in conn.execute("PRAGMA index_list(users)")))
 ''',
         "Index the columns you search or join on; every extra index slows inserts a little."),

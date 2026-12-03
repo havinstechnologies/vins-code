@@ -146,16 +146,16 @@ SUBS = [
         ["Build a raw request: <code>POST /api/login?next=/dashboard HTTP/1.1</code>, Host and Content-Type headers (lines end with \\r\\n), a blank line and a JSON body with an email",
          "Write <code>parse_request(raw)</code> returning method, path, query (dict), headers (dict) and body",
          "Print <code>Method: POST</code>, <code>Path: /api/login</code>, <code>Query: {'next': '/dashboard'}</code> and <code>Content-Type: application/json</code>",
-         "Print <code>Body email: riya@codeinit.site</code> using <code>json.loads</code>",
+         "Print <code>Body email: riya@vinscode.site</code> using <code>json.loads</code>",
          "Write <code>build_response(status, reason, data)</code> and print its first line <code>HTTP/1.1 200 OK</code> and <code>Response length header: Content-Length: 19</code> for <code>{\"token\": \"abc123\"}</code>"],
-        ["Method: POST", "Path: /api/login", "Query: {'next': '/dashboard'}", "Content-Type: application/json", "Body email: riya@codeinit.site", "HTTP/1.1 200 OK",
+        ["Method: POST", "Path: /api/login", "Query: {'next': '/dashboard'}", "Content-Type: application/json", "Body email: riya@vinscode.site", "HTTP/1.1 200 OK",
          "Response length header: Content-Length: 19"],
         r'''import json
 from urllib.parse import parse_qs, urlsplit
 
-body = json.dumps({"email": "riya@codeinit.site", "password": "secret123"})
+body = json.dumps({"email": "riya@vinscode.site", "password": "secret123"})
 raw = ("POST /api/login?next=/dashboard HTTP/1.1\r\n"
-       "Host: codeinit.site\r\n"
+       "Host: vinscode.site\r\n"
        "Content-Type: application/json\r\n"
        f"Content-Length: {len(body)}\r\n"
        "\r\n" + body)
@@ -404,14 +404,14 @@ print(card("Rahul", "Says hi"))
 
     S("Handling form submissions",
       W("Read and validate a form",
-        "An HTML form sends its fields URL-encoded: name=Riya+Sharma&email=riya%40codeinit.site. urllib.parse turns that into a dict and back. Validate every field on the server and return all the errors at once.",
+        "An HTML form sends its fields URL-encoded: name=Riya+Sharma&email=riya%40vinscode.site. urllib.parse turns that into a dict and back. Validate every field on the server and return all the errors at once.",
         ["Write <code>parse_form(body)</code> using <code>parse_qs(body, keep_blank_values=True)</code>, keeping the first value of each field, stripped",
          "Write <code>validate(form)</code> returning a dict of errors: name required, email needs @, age must be digits between 16 and 60",
          "Encode Riya's form with <code>urlencode</code> (course <code>Python &amp; SQL</code>) and print <code>Encoded: ...</code>, the decoded dict and <code>Errors: none</code>",
          "Validate <code>name=&amp;email=asha-at-mail&amp;age=12</code> and print all three errors",
          "Print <code>Fields to fix: age, email, name</code>"],
-        ["Encoded: name=Riya+Sharma&email=riya%40codeinit.site&age=20&course=Python+%26+SQL",
-         "Decoded: {'name': 'Riya Sharma', 'email': 'riya@codeinit.site', 'age': '20', 'course': 'Python & SQL'}", "Errors: none",
+        ["Encoded: name=Riya+Sharma&email=riya%40vinscode.site&age=20&course=Python+%26+SQL",
+         "Decoded: {'name': 'Riya Sharma', 'email': 'riya@vinscode.site', 'age': '20', 'course': 'Python & SQL'}", "Errors: none",
          "Bad errors: {'name': 'Name is required', 'email': 'Enter a valid email', 'age': 'Age must be 16-60'}", "Fields to fix: age, email, name"],
         r'''from urllib.parse import parse_qs, urlencode
 
@@ -431,7 +431,7 @@ def validate(form):
     return errors
 
 
-body = urlencode({"name": "Riya Sharma", "email": "riya@codeinit.site", "age": "20", "course": "Python & SQL"})
+body = urlencode({"name": "Riya Sharma", "email": "riya@vinscode.site", "age": "20", "course": "Python & SQL"})
 print("Encoded:", body)
 form = parse_form(body)
 print("Decoded:", form)

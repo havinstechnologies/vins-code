@@ -1,4 +1,4 @@
-// Firebase Cloud Messaging (push notifications) for CodeInit.
+// Firebase Cloud Messaging (push notifications) for Vins Code.
 // Each browser that turns notifications on gets a token, saved under the signed-in
 // user's own folder: users/{uid}/devices/{deviceId}. The security rules keep it private.
 import {
@@ -76,7 +76,7 @@ export const createMessaging = async (app, user) => {
       const notification = payload.notification || {};
       const data = payload.data || {};
       onForegroundMessage({
-        title: notification.title || data.title || "CodeInit",
+        title: notification.title || data.title || "Vins Code",
         body: notification.body || data.body || "",
         link: payload.fcmOptions?.link || data.link || "",
       });

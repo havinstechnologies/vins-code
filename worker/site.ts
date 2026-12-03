@@ -1,4 +1,4 @@
-// CodeInit site Worker.
+// Vins Code site Worker.
 // Static files (compiled JS, CSS, images) are served straight from dist/ by Cloudflare;
 // every page is a TSX component under worker/pages, rendered here (the site has no .html files).
 // While MAINTENANCE is "on" (wrangler.json vars), every request gets the "under construction"
@@ -18,7 +18,7 @@ interface Env {
 }
 
 // Files the maintenance page itself needs.
-const MAINTENANCE_FILES = new Set(["/code-init-logo.png", "/assets/favicon.png", "/assets/apple-touch-icon.png"]);
+const MAINTENANCE_FILES = new Set(["/vins-code-logo.png", "/assets/favicon.png", "/assets/apple-touch-icon.png"]);
 
 const PREVIEW_COOKIE = "ci_preview";
 const PREVIEW_DAYS = 30;
@@ -63,9 +63,9 @@ export default {
     if (env.MAINTENANCE === "on") {
       if (MAINTENANCE_FILES.has(path)) return env.ASSETS.fetch(request);
       // The cookie holds a hash of the key, never the key itself.
-      const pass = env.PREVIEW_KEY ? await sha256(`codeinit-preview:${env.PREVIEW_KEY}`) : "";
+      const pass = env.PREVIEW_KEY ? await sha256(`vinscode-preview:${env.PREVIEW_KEY}`) : "";
       const given = url.searchParams.get("preview");
-      if (pass && given !== null && same(await sha256(`codeinit-preview:${given}`), pass)) {
+      if (pass && given !== null && same(await sha256(`vinscode-preview:${given}`), pass)) {
         url.searchParams.delete("preview");
         return new Response(null, {
           status: 302,

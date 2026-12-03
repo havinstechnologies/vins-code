@@ -5,12 +5,12 @@ export default () => (
     <head>
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
-      <meta name="description" content="Code Init develops engineers for Generative AI, Agentic AI, cloud, DevOps, and Forward Deployed Engineering—from idea to production." />
+      <meta name="description" content="Vins Code develops engineers for Generative AI, Agentic AI, cloud, DevOps, and Forward Deployed Engineering—from idea to production." />
       <meta name="theme-color" content="#000000" />
       <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png" />
       <link rel="shortcut icon" type="image/png" href="/assets/favicon.png" />
       <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
-      <title>Code Init — Building the Next Generation of AI Engineers</title>
+      <title>Vins Code — Building the Next Generation of AI Engineers</title>
       <link rel="stylesheet" href="/home.css" />
       <link rel="stylesheet" href="/assets/ui.css" />
       <script src="/assets/glass.js" defer></script>
@@ -24,10 +24,10 @@ export default () => (
           <span></span>
         </div>
         <nav class="container" aria-label="Main navigation">
-          <a class="brand" href="#top" aria-label="Code Init home">
-            <img src="/assets/code-init-logo.png" alt="Code Init logo" />
+          <a class="brand" href="#top" aria-label="Vins Code home">
+            <img src="/assets/vins-code-logo.png" alt="Vins Code logo" />
             {" "}
-            <span>Code<span>Init</span></span>
+            <span>Vins <span>Code</span></span>
           </a>
           <div class="nav-links">
             <a href="#mission">Mission</a>
@@ -101,7 +101,7 @@ export default () => (
             <div class="hero-content">
               <span class="eyebrow">Generative AI • Agentic AI • FDE</span>
               <h1>Building the engineers <span class="accent">behind the next generation of AI.</span></h1>
-              <p class="hero-copy"><strong>Code Init bridges the gap between learning AI concepts and building real-world intelligent systems.</strong> Develop the engineering judgment to take solutions from idea to prototype to production.</p>
+              <p class="hero-copy"><strong>Vins Code bridges the gap between learning AI concepts and building real-world intelligent systems.</strong> Develop the engineering judgment to take solutions from idea to prototype to production.</p>
               <div class="actions">
                 <a class="button-primary" href="#focus">
                   <span class="button-label">Explore the ecosystem</span>
@@ -111,7 +111,7 @@ export default () => (
                 {" "}
                 <a class="button-secondary" href="#method">How we build <span aria-hidden="true">↓</span></a>
               </div>
-              <div class="trust" aria-label="Code Init engineering focus">
+              <div class="trust" aria-label="Vins Code engineering focus">
                 <div class="avatar-stack" aria-hidden="true">
                   <span>GEN</span>
                   <span>AGT</span>
@@ -121,7 +121,7 @@ export default () => (
               </div>
             </div>
             <div class="visual">
-              <div class="ecosystem" role="img" aria-label="Code Init surrounded by an animated ecosystem of DevOps, cloud, LLM, and generative AI technologies">
+              <div class="ecosystem" role="img" aria-label="Vins Code surrounded by an animated ecosystem of DevOps, cloud, LLM, and generative AI technologies">
                 <div class="ecosystem-scanner" aria-hidden="true"></div>
                 <div class="orbit-ring orbit-outer" aria-hidden="true">
                   <div class="tool-slot">
@@ -248,7 +248,7 @@ export default () => (
                   </div>
                 </div>
                 <div class="logo-wrap">
-                  <img src="/assets/code-init-logo.png" alt="Code Init — Learn, Practice, Deploy" />
+                  <img src="/assets/vins-code-logo.png" alt="Vins Code — Learn, Practice, Deploy" />
                 </div>
                 <div class="ecosystem-legend" aria-hidden="true">
                   <span class="legend-status"><span class="status-dot"></span>Live</span>
@@ -275,7 +275,7 @@ export default () => (
             <i aria-hidden="true"></i>
           </a>
         </section>
-        <section class="strip" aria-label="Code Init core disciplines">
+        <section class="strip" aria-label="Vins Code core disciplines">
           <div class="container strip-inner">
             <a class="strip-item" href="#generative-ai">
               <span class="strip-number">01</span>
@@ -326,7 +326,7 @@ export default () => (
         </section>
         <section class="metrics" aria-labelledby="metrics-title">
           <div class="container">
-            <h2 id="metrics-title" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Code Init engineering model</h2>
+            <h2 id="metrics-title" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Vins Code engineering model</h2>
             <div class="metrics-grid">
               <article class="metric-card">
                 <div class="metric-value">
@@ -761,8 +761,9 @@ export default () => (
       </main>
       <footer>
         <div class="container footer-inner">
-          <div class="footer-brand">Code<span>Init</span> — Learn. Build. Deploy. Innovate.</div>
+          <div class="footer-brand">Vins <span>Code</span> — Learn. Build. Deploy. Innovate.</div>
           <div>Building the engineers behind the next generation of AI.</div>
+          <div>Developed by <a href="https://havins.in" target="_blank" rel="noopener">Havins Technologies</a></div>
         </div>
       </footer>
       <script src="/home.js"></script>
