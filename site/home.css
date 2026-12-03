@@ -361,7 +361,8 @@ h1 .accent { display: block; color: transparent; background: linear-gradient(95d
 .pricing-card.is-featured .pricing-period { color: #ffb3d4; border-color: rgba(255, 126, 182, .35); }
 .pricing-price { margin: 22px 0 6px; color: #f5f5f7; font-size: 2.6rem; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
 .pricing-price span { color: #8e8e93; font-size: .86rem; font-weight: 600; letter-spacing: 0; }
-.pricing-price.is-soon { font-size: 1.5rem; letter-spacing: -.02em; background: linear-gradient(90deg, var(--blue), var(--pink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pricing-save { margin: 0 0 6px; color: #9ee3ff; font-size: .8rem; font-weight: 600; }
+.pricing-save strong { color: #ffb3d4; }
 .pricing-note { margin: 0 0 18px; color: #8e8e93; font-size: .84rem; line-height: 1.5; }
 .pricing-list { display: grid; gap: 10px; margin: 0 0 24px; padding: 18px 0 0; border-top: 1px solid rgba(255, 255, 255, .07); list-style: none; }
 .pricing-list li { position: relative; padding-left: 24px; color: #c7c7cc; font-size: .82rem; line-height: 1.5; }
