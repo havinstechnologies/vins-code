@@ -644,6 +644,7 @@ export default () => (
         <div class="container footer-inner">
           <div class="footer-brand">Vins <span>Code</span> — Learn. Build. Deploy. Innovate.</div>
           <div>Building the engineers behind the next generation of AI.</div>
+          <div>Support: <a href="mailto:info@havins.in">info@havins.in</a></div>
           <div>Developed by <a href="https://havins.in" target="_blank" rel="noopener">Havins Technologies</a></div>
         </div>
       </footer>

@@ -59,6 +59,7 @@ export const HomePricing = () => (
           );
         })}
       </div>
+      <p class="pricing-help">Questions about plans, payments or a group plan for your college or company? Email <a href="mailto:info@havins.in">info@havins.in</a></p>
     </div>
   </section>
 );

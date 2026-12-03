@@ -1,8 +1,7 @@
 // Login page extras. Sign-in itself stays in firebase-auth.js; this file only adds:
 //   - show / hide password, Caps Lock warning, live email check
-//   - greets by time of day (nothing about the learner is kept in the browser: their data lives on their account)
 //   - shakes the card on a failed sign-in, Ctrl/Cmd+Enter to submit
-//   - copies the typed email into the reset dialog, typing code window, cursor spotlight
+//   - copies the typed email into the reset dialog
 const $ = (s) => document.querySelector(s);
 const form = $(".login_box");
 const email = $("#user");
@@ -13,10 +12,6 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 try { localStorage.removeItem("vinscode:last-email"); } catch { /* storage blocked */ }
 const icon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const WARN = icon('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>');
-
-// Greeting
-const hour = new Date().getHours();
-$("#greeting").textContent = hour < 5 ? "Burning the midnight oil?" : hour < 12 ? "Good morning 👋" : hour < 17 ? "Good afternoon 👋" : "Good evening 👋";
 
 // What the box does: ticked = Firebase keeps the sign-in on this device (LOCAL), so next visit opens straight in;
 // unticked = this tab only (SESSION), signed out when it closes. firebase-auth.js picks the persistence.
@@ -107,38 +102,3 @@ $("#forgot-password").addEventListener("click", () => {
   const v = email.value.trim();
   setTimeout(() => { const r = $("#reset-email"); if (v && !r.value) r.value = v; }, 0);
 });
-
-// Decorative code window, typed out once.
-const typer = $("#typer");
-const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const CODE = [
-  ["c", "# your learning journey continues\n"],
-  ["k", "from"], ["", " vinscode "], ["k", "import"], ["", " Learner\n\n"],
-  ["", "me = "], ["f", "Learner"], ["", "("], ["s", "\"you\""], ["", ")\n"],
-  ["", "me."], ["f", "resume"], ["", "(track="], ["s", "\"AI Engineering\""], ["", ")\n"],
-  ["f", "print"], ["", "(me.streak, me.points)  "], ["c", "# 🔥 keep going"],
-];
-if (typer && getComputedStyle(typer.closest(".code")).display !== "none") {
-  const caret = Object.assign(document.createElement("span"), { className: "caret" });
-  typer.append(caret);
-  let part = 0, ch = 0, span = null;
-  const step = () => {
-    if (part >= CODE.length) return;
-    const [cls, text] = CODE[part];
-    if (!span) { span = document.createElement("span"); if (cls) span.className = cls; typer.insertBefore(span, caret); }
-    span.textContent = text.slice(0, ++ch);
-    if (ch >= text.length) { part++; ch = 0; span = null; }
-    setTimeout(step, reduced ? 0 : text[ch - 1] === "\n" ? 220 : 26 + Math.random() * 40);
-  };
-  setTimeout(step, reduced ? 0 : 600);
-}
-
-// Soft spotlight that follows the cursor.
-const spot = $("#spot");
-if (spot && !reduced && matchMedia("(pointer: fine)").matches) {
-  let raf = 0;
-  addEventListener("pointermove", (e) => {
-    cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(() => { spot.style.left = `${e.clientX}px`; spot.style.top = `${e.clientY}px`; });
-  }, { passive: true });
-}

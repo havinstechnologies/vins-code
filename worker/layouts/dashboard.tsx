@@ -61,6 +61,7 @@ export function DashboardPage(p: Props) {
               <div class="container footer-inner">
                 <span>Vins Code — Learn. Build. Deploy. Innovate.</span>
                 <span>Developed by <a href="https://havins.in" target="_blank" rel="noopener">Havins Technologies</a></span>
+                <span>Support: <a href="mailto:info@havins.in">info@havins.in</a></span>
                 <a href="/">Return to main site</a>
               </div>
             </footer>
