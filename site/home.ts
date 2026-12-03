@@ -45,7 +45,7 @@
     if (window.innerWidth > 900 && mobileMenu && !mobileMenu.hidden) setMenu(false, false);
   }, { passive: true });
 
-  const revealElements = [...document.querySelectorAll(".section-heading, .section-lead, .mission-grid > *, .metric-card, .pillar-card, .fde-panel, .stack-copy, .stack-item, .pipeline-step, .audience-card, .platform-group, .closing-panel, .architecture-heading > *, .architecture-panel")];
+  const revealElements = [...document.querySelectorAll(".section-heading, .section-lead, .mission-grid > *, .metric-card, .pillar-card, .fde-panel, .stack-copy, .stack-item, .pipeline-step, .audience-card, .platform-group, .pricing-card, .closing-panel, .architecture-heading > *, .architecture-panel")];
   revealElements.forEach((element, index) => {
     element.classList.add("reveal");
     element.style.setProperty("--reveal-order", String(index % 4));

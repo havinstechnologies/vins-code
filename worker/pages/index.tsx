@@ -1,6 +1,7 @@
 import { h } from "../jsx";
 import { HeroRoots } from "./home-roots";
 import { HomeHighlights, HomePlatform } from "./home-platform";
+import { HomePricing } from "./home-pricing";
 
 export default () => (
   <html lang="en">
@@ -34,6 +35,7 @@ export default () => (
               <a href="#focus">Focus areas</a>
               <a href="#architecture">Architecture</a>
               <a href="#method">Our method</a>
+              <a href="#pricing">Pricing</a>
               {/* The glass capsule: a copy of the links in white on glass, clipped to one link by home.ts */}
               <span class="nav-track-active" aria-hidden="true">
                 <span>Mission</span>
@@ -41,6 +43,7 @@ export default () => (
                 <span>Focus areas</span>
                 <span>Architecture</span>
                 <span>Our method</span>
+                <span>Pricing</span>
               </span>
             </span>
             {" "}
@@ -63,6 +66,8 @@ export default () => (
             <a href="#stack">Technology stack</a>
             {" "}
             <a href="#method">Our method</a>
+            {" "}
+            <a href="#pricing">Pricing</a>
             {" "}
             <a class="mobile-cta" href="/login/">Start learning</a>
           </div>
@@ -621,6 +626,7 @@ export default () => (
             </div>
           </div>
         </section>
+        <HomePricing />
         <section class="closing" id="start">
           <div class="container">
             <div class="closing-panel">
