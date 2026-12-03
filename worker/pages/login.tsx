@@ -3,6 +3,8 @@ import { h } from "../jsx";
 // Sign-in page. Ids and classes the scripts rely on stay as they were: firebase-auth.js reads .wrapper,
 // .login_box, #user, #pass, #remember, .input-submit, #forgot-password, #auth-status and the reset dialog;
 // login-ui.js adds the email check, show password, Caps Lock warning and the shake on a failed sign-in.
+// No browser suggestions: autocomplete is off on the form and every field, the fields have neutral names, and
+// the data-*ignore attributes keep 1Password, LastPass and Bitwarden from offering saved logins here.
 
 const SUPPORT = "info@havins.in";
 
@@ -58,7 +60,7 @@ export default () => (
             </ul>
           </div>
           <div class="auth-aside-foot">
-            <span>© 2025 Havins Technologies</span>
+            <span>© 2023 Havins Technologies</span>
             <a href={`mailto:${SUPPORT}`}>Support: {SUPPORT}</a>
           </div>
         </aside>
@@ -67,7 +69,7 @@ export default () => (
             <img src="/assets/vins-code-logo.png" alt="" width="32" height="32" />
             <strong>Vins Code</strong>
           </a>
-          <form class="login_box" action="#" method="post" novalidate>
+          <form class="login_box" action="#" method="post" autocomplete="off" novalidate>
             <div class="login-header">
               <h1>Sign in</h1>
               <p>Enter the email and password for your Vins Code account.</p>
@@ -77,7 +79,7 @@ export default () => (
                 <label for="user" class="label">Email address</label>
               </div>
               <div class="input_box">
-                <input type="email" id="user" name="email" class="input-field" placeholder="you@example.com" autocomplete="username email" inputmode="email" autocapitalize="none" spellcheck="false" aria-describedby="email-hint" required autofocus />
+                <input type="email" id="user" name="vc-id" class="input-field" placeholder="you@example.com" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" inputmode="email" autocapitalize="none" spellcheck="false" aria-describedby="email-hint" required autofocus />
                 <svg class="check-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M20 6 9 17l-5-5"></path>
                 </svg>
@@ -92,7 +94,7 @@ export default () => (
                 </span>
               </div>
               <div class="input_box">
-                <input type="password" id="pass" name="password" class="input-field" placeholder="Enter your password" autocomplete="current-password" aria-describedby="pass-hint" required />
+                <input type="password" id="pass" name="vc-key" class="input-field" placeholder="Enter your password" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" aria-describedby="pass-hint" required />
                 <button type="button" class="toggle-pass" id="toggle-pass" aria-label="Show password" aria-pressed="false" aria-controls="pass">
                   <svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path>
@@ -127,17 +129,17 @@ export default () => (
               <p>Trouble signing in? <a href={`mailto:${SUPPORT}`}>{SUPPORT}</a></p>
             </div>
           </form>
-          <p class="auth-mobile-foot">© 2025 Havins Technologies · <a href={`mailto:${SUPPORT}`}>Support</a></p>
+          <p class="auth-mobile-foot">© 2023 Havins Technologies · <a href={`mailto:${SUPPORT}`}>Support</a></p>
         </main>
       </div>
       <div class="reset-modal" id="reset-modal" hidden>
-        <form class="reset-dialog" id="reset-form" role="dialog" aria-modal="true" aria-labelledby="reset-title" aria-describedby="reset-description reset-status" novalidate>
+        <form class="reset-dialog" id="reset-form" role="dialog" aria-modal="true" aria-labelledby="reset-title" aria-describedby="reset-description reset-status" autocomplete="off" novalidate>
           <button class="reset-close" type="button" aria-label="Close password reset">×</button>
           <span class="reset-kicker">Account recovery</span>
           <h2 id="reset-title">Reset your password</h2>
           <p class="reset-description" id="reset-description">Enter your email address. A reset link will be sent only if that email is registered with Vins Code.</p>
           <label class="reset-label" for="reset-email">Email address</label>
-          <input class="reset-input" type="email" id="reset-email" name="reset-email" placeholder="you@example.com" autocomplete="email" inputmode="email" required />
+          <input class="reset-input" type="email" id="reset-email" name="vc-reset" placeholder="you@example.com" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" inputmode="email" required />
           <p class="reset-status" id="reset-status" role="status" aria-live="polite"></p>
           <div class="reset-actions">
             <button class="reset-button reset-cancel" type="button">Cancel</button>

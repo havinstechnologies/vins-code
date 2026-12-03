@@ -62,7 +62,7 @@ toggle.addEventListener("click", () => {
   const end = pass.value.length;
   try { pass.setSelectionRange(end, end); } catch { /* not supported for this type */ }
 });
-// Never submit a visible password field (keeps password managers happy).
+// Never submit while the password is shown as plain text.
 form.addEventListener("submit", () => { if (pass.type === "text") toggle.click(); });
 
 // Caps Lock warning
