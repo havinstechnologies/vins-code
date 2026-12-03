@@ -1,6 +1,6 @@
 import { h } from "../jsx";
 import { HeroRoots } from "./home-roots";
-import { HomePlatform } from "./home-platform";
+import { HomeHighlights, HomePlatform } from "./home-platform";
 
 export default () => (
   <html lang="en">
@@ -164,6 +164,7 @@ export default () => (
             </a>
           </div>
         </section>
+        <HomeHighlights />
         <section class="section" id="mission">
           <div class="container mission-grid">
             <div>
