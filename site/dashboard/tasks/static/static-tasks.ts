@@ -12,6 +12,7 @@ import {
   POINTS_PER_TASK, POINTS_PER_ANSWER, POINTS_PER_SUB_TASK, POINTS_PER_TEST_ANSWER,
 } from "../task-sync.js";
 import { getDraft, saveDraft } from "../../../shared/account-store.js";
+import { nextTopic, lastTopic, continueCard } from "../progress.js";
 
 const app = document.getElementById("st-app");
 const head = document.querySelector(".page-head");
@@ -131,7 +132,8 @@ function progressBar(done, all, label) {
   const progress = h("div", "st-progress");
   const pct = Math.round((done / all) * 100);
   const row = h("div", "st-progress-label");
-  row.append(h("strong", "", `${done} / ${all} ${label}`), h("span", "st-points-total", `⭐ ${totalPoints()} points`));
+  const n = (x) => x.toLocaleString("en-IN");
+  row.append(h("strong", "", `${n(done)} / ${n(all)} ${label}`), h("span", "st-points-total", `⭐ ${n(totalPoints())} points`));
   progress.append(row, h("span", "st-progress-bar"));
   progress.lastChild.style.setProperty("--pct", `${pct}%`);
   progress.lastChild.setAttribute("role", "progressbar");
@@ -156,6 +158,10 @@ const earned = (text) => html("span", "st-done", `${ICON.check} ${text}`);
 
 // ---------- list view: the 40 topics ----------
 let topicQuery = "";   // kept across re-renders so a progress update doesn't clear the search
+let topicStatus = "all";   // status filter, kept the same way
+let lastWorked = 0;   // the topic worked on last: from the account's results, then the topic opened on this page
+const STATUS = { all: "All", progress: "In progress", todo: "Not started", done: "Completed" };
+const statusOf = (p) => (p.done === p.all ? "done" : p.done ? "progress" : "todo");
 
 function topicMatches(topic, t, q) {
   if (!q) return { show: true, subs: [] };
@@ -170,7 +176,16 @@ function renderList() {
   const wrap = h("div", "st-list");
   let done = 0, all = 0;
   TOPICS.forEach((_, i) => { const p = topicProgress(i + 1); done += p.done; all += p.all; });
-  wrap.append(progressBar(done, all, "steps done"));
+
+  const t = nextTopic(TOPICS.length, (n) => statusOf(topicProgress(n)) !== "done", lastWorked);
+  if (t) {
+    const p = topicProgress(t);
+    wrap.append(continueCard({
+      href: `#topic-${t}`, kicker: p.done ? "Continue where you left off" : done ? "Up next" : "Start here",
+      title: `Topic ${t} · ${TOPICS[t - 1].title}`, meta: `${p.done} of ${p.all} steps done · ${TOPICS[t - 1].about}`,
+      progress: p.done / p.all, action: p.done ? "Continue" : "Start",
+    }));
+  }
 
   const search = html("label", "st-search", '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="visually-hidden">Search topics</span>');
   const input = h("input");
@@ -181,7 +196,25 @@ function renderList() {
   search.append(input);
   const empty = h("p", "st-search-empty");
   empty.hidden = true;
-  wrap.append(search);
+  const statuses = h("div", "st-filter");
+  statuses.setAttribute("role", "group");
+  statuses.setAttribute("aria-label", "Show topics");
+  const statusButtons = Object.entries(STATUS).map(([value, label]) => {
+    const b = h("button", "", label);
+    b.type = "button";
+    b.dataset.status = value;
+    b.setAttribute("aria-pressed", String(value === topicStatus));
+    b.addEventListener("click", () => {
+      topicStatus = value;
+      statusButtons.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      filter();
+    });
+    statuses.append(b);
+    return b;
+  });
+  const toolbar = h("div", "st-toolbar");
+  toolbar.append(search, statuses, progressBar(done, all, "steps done"));
+  wrap.append(toolbar);
 
   const grid = h("div", "st-topics");
   const cards = [];
@@ -204,7 +237,7 @@ function renderList() {
       h("span", "workspace-card-link", finished ? "Completed · open →" : p.done ? "Continue →" : "Start →"));
     const hits = h("span", "st-search-hits");
     card.querySelector(".st-topic-parts").after(hits);
-    cards.push({ card, hits, topic, t });
+    cards.push({ card, hits, topic, t, status: statusOf(p) });
     grid.append(card);
   });
   wrap.append(grid, empty);
@@ -213,15 +246,17 @@ function renderList() {
   const filter = () => {
     const q = topicQuery.trim().toLowerCase();
     let shown = 0;
-    for (const { card, hits, topic, t } of cards) {
-      const { show, subs } = topicMatches(topic, t, q);
+    for (const { card, hits, topic, t, status } of cards) {
+      const { show: match, subs } = topicMatches(topic, t, q);
+      const show = match && (topicStatus === "all" || status === topicStatus);
       card.hidden = !show;
       hits.hidden = !subs.length;
       hits.textContent = subs.length ? `Matches: ${subs.join(", ")}` : "";
       if (show) shown++;
     }
     empty.hidden = shown > 0;
-    empty.textContent = `No topics match "${topicQuery.trim()}".`;
+    empty.textContent = q ? `No ${topicStatus === "all" ? "" : `${STATUS[topicStatus].toLowerCase()} `}topics match "${topicQuery.trim()}".`
+      : `No ${STATUS[topicStatus].toLowerCase()} topics yet.`;
   };
   input.addEventListener("input", () => { topicQuery = input.value; filter(); });
   input.addEventListener("keydown", (e) => { if (e.key === "Escape" && input.value) { input.value = topicQuery = ""; filter(); } });
@@ -233,6 +268,7 @@ function renderList() {
 function renderTopic(t) {
   const topic = TOPICS[t - 1];
   if (!topic) { location.hash = ""; return; }
+  lastWorked = t;
   head.hidden = true;
   document.title = `${topic.title} — Code Init`;
   const view = h("div", "st-topic-view");
@@ -285,6 +321,7 @@ function renderTopic(t) {
 async function renderSubtopic(t, s) {
   const topic = TOPICS[t - 1];
   if (!topic || !topic.subtopics[s - 1]) { location.hash = topic ? `#topic-${t}` : ""; return; }
+  lastWorked = t;
   head.hidden = true;
   const title = topic.subtopics[s - 1];
   document.title = `${title} · ${topic.title} — Code Init`;
@@ -726,6 +763,7 @@ window.addEventListener("hashchange", route);
 route();
 // Progress saved on the account (e.g. from another device) shows up once it has loaded.
 Promise.all([finishedDays(), quizResults(), subResults()]).then(([days, quizzes, subs]) => {
+  lastWorked ||= lastTopic(subs, quizzes);
   const before = doneDays(), beforeQuiz = quizDone(), beforeSub = subStore();
   const added = [...days].filter((d) => !before.has(d));
   const addedQuiz = [...quizzes.keys()].filter((t) => !beforeQuiz.has(t));

@@ -358,6 +358,16 @@ Promise.all([loadDynamicSettings().catch(() => null), loadDynamicCurrent().catch
   go.disabled = false;
   if (saved?.task?.solution) { lastTitle = saved.task.title; renderTask(saved, { scroll: false }); return; }
   const intro = h("div", "dt-empty");
-  intro.append(h("p", "", "Choose a topic above and press Generate. You'll get a brand-new task with starter code, hints and the expected output to check against."));
+  const steps = h("ol", "dt-empty-steps");
+  for (const [title, text] of [
+    ["Pick a topic", "Any of the course's Python topics, or Any topic for a surprise."],
+    ["Choose the type and level", "Write a program from scratch, or fix a broken one. Easy, Medium or Hard."],
+    ["Generate and solve", "Starter code, hints and the expected output. Run it here, then submit."],
+  ]) {
+    const li = h("li");
+    li.append(h("strong", "", title), h("span", "", text));
+    steps.append(li);
+  }
+  intro.append(h("p", "dt-empty-title", "Every task is brand new"), steps);
   area.replaceChildren(intro);
 });

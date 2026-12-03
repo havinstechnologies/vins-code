@@ -683,14 +683,14 @@ footer { padding: 40px 0 46px; border-top: 1px solid rgba(255, 255, 255, 0.06); 
   animation: heroScrollSignal 2s ease-in-out infinite;
 }
 .js-ready .hero:not(.is-ready) .hero-content > * { opacity: 0; transform: translate3d(0,24px,0); }
-.js-ready .hero.is-ready .hero-content > * { animation: heroContentReveal .78s cubic-bezier(.18,.78,.25,1) both; }
+.js-ready .hero.is-ready .hero-content > * { animation: heroContentReveal .78s cubic-bezier(.18,.78,.25,1) backwards; }
 .js-ready .hero.is-ready .hero-content > :nth-child(1) { animation-delay: .08s; }
 .js-ready .hero.is-ready .hero-content > :nth-child(2) { animation-delay: .16s; }
 .js-ready .hero.is-ready .hero-content > :nth-child(3) { animation-delay: .26s; }
 .js-ready .hero.is-ready .hero-content > :nth-child(4) { animation-delay: .36s; }
 .js-ready .hero.is-ready .hero-content > :nth-child(5) { animation-delay: .46s; }
 .js-ready .hero:not(.is-ready) .visual { opacity: 0; transform: translate3d(28px,18px,0) scale(.94); }
-.js-ready .hero.is-ready .visual { animation: heroVisualReveal 1.05s cubic-bezier(.16,.76,.22,1) .18s both; }
+.js-ready .hero.is-ready .visual { animation: heroVisualReveal 1.05s cubic-bezier(.16,.76,.22,1) .18s backwards; }
 
 @keyframes heroContentReveal {
   from { opacity: 0; transform: translate3d(0,24px,0); }

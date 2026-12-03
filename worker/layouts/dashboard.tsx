@@ -36,7 +36,6 @@ export function DashboardPage(p: Props) {
         <link rel="stylesheet" href="/dashboard/base.css" />
         <link rel="stylesheet" href="/dashboard/dashboard.css" />
         <link rel="stylesheet" href="/assets/ui.css" />
-        <script src="/assets/glass.js" defer></script>
         {p.head}
       </head>
       <body class={p.bodyClass} data-auth="checking" data-page={p.page}>

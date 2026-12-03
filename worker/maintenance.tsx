@@ -21,7 +21,7 @@ const css = `
     border-radius: 32px; background: rgba(255, 255, 255, 0.05);
     -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 40px 90px -30px rgba(0, 0, 0, 0.9);
-    animation: materialize 800ms cubic-bezier(.25, 1, .5, 1) both;
+    animation: materialize 800ms cubic-bezier(.25, 1, .5, 1) backwards;
   }
   img { display: block; width: 72px; height: 72px; margin: 0 auto; border-radius: 18px; }
   .pill {

@@ -308,7 +308,7 @@ a:hover > .sk-arrow, a:focus-visible > .sk-arrow { opacity: 1; transform: none; 
 .track:not([data-soon="true"]):hover .path-status { box-shadow: 0 0 14px rgba(83, 230, 157, .25); }
 
 /* JupyterLab panel slides in */
-.lab-panel:not([hidden]) { animation: ui-rise 260ms var(--ui-out) both; }
+.lab-panel:not([hidden]) { animation: ui-rise 260ms var(--ui-out) backwards; }
 @keyframes ui-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 /* Lists: rows highlight gently */
@@ -318,7 +318,7 @@ a:hover > .sk-arrow, a:focus-visible > .sk-arrow { opacity: 1; transform: none; 
 :where(.task-item, .games-list li, .leaderboard tbody tr):hover { background-color: rgba(255, 255, 255, 0.045); }
 
 /* Profile dropdown & toasts animate in */
-.profile-panel:not([hidden]) { animation: ui-drop 220ms var(--ui-ease) both; transform-origin: top right; }
+.profile-panel:not([hidden]) { animation: ui-drop 220ms var(--ui-ease) backwards; transform-origin: top right; }
 @keyframes ui-drop { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
 /* Transition + @starting-style (not keyframes) so toasts arriving back to back retarget instead of restarting */
 .toast {
@@ -576,25 +576,15 @@ body > header[data-scrolled="true"] { background-color: rgba(0, 0, 0, 0.55) !imp
 }
 @keyframes ci-shimmer { to { background-position: 0 0; } }
 
-/* ---------- Materialize: surfaces arrive as glass, not a plain fade ---------- */
+/* ---------- Materialize: surfaces arrive as glass, not a plain fade ----------
+   Entrance animations use fill "backwards", never "both": an opacity/filter animation held after it ends
+   turns the element into a backdrop root and every glass surface inside it stops blurring. */
 @keyframes ci-materialize { from { opacity: 0; filter: blur(12px); scale: .97; } }
-.login_box { animation: ci-materialize 800ms 80ms var(--spring) both; }
+.login_box { animation: ci-materialize 800ms 80ms var(--spring) backwards; }
 .login_box.shake { animation: shake .45s var(--ease); }
-/* Dashboard: the workspace materializes when sign-in finishes and the shell is shown.
-   Transitions + @starting-style (not keyframes), so hover transitions still work afterwards. */
-body[data-auth="ready"] :is(.welcome, .system-panel, .workspace-card, .insight-card, .progress-grid .progress-tile, .ins-card,
-  .action-panel, .track, .pf-hero, .cli-hero, .apx-hero, .iv-card, .jf-card, .jh-panel, .colab-card, .cli-ref-card) {
-  transition:
-    opacity 450ms var(--ui-ease),
-    filter 550ms var(--spring),
-    scale 650ms var(--spring),
-    transform 200ms var(--ui-out),
-    border-color 200ms var(--ui-ease),
-    box-shadow 200ms var(--ui-ease);
-  @starting-style { opacity: 0; filter: blur(10px); scale: .975; }
-}
+/* Dashboard cards materialize through ux.ts's scroll reveal (.ci-in / ci-rise in dashboard.css). */
 
-/* ---------- Page loading bar (shown by /assets/glass.js when a link starts a navigation) ---------- */
+/* ---------- Page loading bar (shown by /assets/glass.js when a link starts a navigation; dashboard pages use ux.ts's .ci-progress) ---------- */
 .ci-loadbar {
   position: fixed;
   inset: 0 0 auto;
