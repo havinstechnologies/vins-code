@@ -30,7 +30,7 @@ Local: `npm install`, then `npm run dev` (fast build, maintenance off) → http:
 - [x] Type-check clean (`npm run typecheck`)
 - [x] AI disconnected (2026-12-03): Gemini, Groq, Workers AI and the gemini-web2api proxy removed from every Worker; AI routes answer 503 "AI isn't connected yet." The new backend plugs into `workers/jobfinder/src/ai.js` and `workers/genai/src/ai.js`
 - [x] Code Init's own AI backend (2026-12-03): `workers/ai` (Worker `codeinit-ai`, TypeScript) holds a pool of Groq keys (`GROQ_API_KEYS` secret) with per-key, per-model rate-limit failover. genai and jobfinder call it over a Service Binding (`AI_BACKEND`). Pages only know Code Init models (`pro`, `fast`, `code`), named in Firestore `content/ai`; no Groq in the frontend
-- [ ] Set `GROQ_API_KEYS`, then deploy `workers/ai`, `workers/genai` and `workers/jobfinder` in that order (by hand, when the owner says so)
+- [x] Live (2026-12-03): `GROQ_API_KEYS` set (10 keys, separate Groq accounts) and `workers/ai`, `workers/genai`, `workers/jobfinder` deployed in that order. Redeploy them by hand (`npx wrangler deploy` in each folder); git push only deploys the site
 - [ ] Python generators (`scripts/`) → Go; regenerate `tasks-data` + `subtopics` as TypeScript
 - [ ] `workers/*` JavaScript → TypeScript
 - [ ] Tests updated to the new paths
