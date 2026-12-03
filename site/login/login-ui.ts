@@ -51,11 +51,20 @@ form.addEventListener("submit", (e) => {
   }
 }, true);
 
+// No password-manager suggestions: browsers offer saved logins on any type="password" field whatever autocomplete
+// says, so on desktop the password stays a text field hidden with CSS (-webkit-text-security, .is-masked) and the
+// browser doesn't see a login form. Phones get a real password field back, since their keyboards learn words typed
+// into text fields, and so do browsers that can't mask text.
+const cssMask = CSS.supports("-webkit-text-security", "disc") && matchMedia("(hover: hover) and (pointer: fine)").matches;
+if (!cssMask) { pass.type = "password"; pass.classList.remove("is-masked"); }
+const passShown = () => (cssMask ? !pass.classList.contains("is-masked") : pass.type === "text");
+
 // Show / hide password
 const toggle = $("#toggle-pass");
 toggle.addEventListener("click", () => {
-  const show = pass.type === "password";
-  pass.type = show ? "text" : "password";
+  const show = !passShown();
+  if (cssMask) pass.classList.toggle("is-masked", !show);
+  else pass.type = show ? "text" : "password";
   toggle.setAttribute("aria-pressed", String(show));
   toggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
   pass.focus({ preventScroll: true });
@@ -63,7 +72,7 @@ toggle.addEventListener("click", () => {
   try { pass.setSelectionRange(end, end); } catch { /* not supported for this type */ }
 });
 // Never submit while the password is shown as plain text.
-form.addEventListener("submit", () => { if (pass.type === "text") toggle.click(); });
+form.addEventListener("submit", () => { if (passShown()) toggle.click(); });
 
 // Caps Lock warning
 const passHintEl = $("#pass-hint");

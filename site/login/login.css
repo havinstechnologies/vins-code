@@ -111,6 +111,8 @@ button { font: inherit; color: inherit; }
   transition: border-color .2s var(--ease), background-color .2s var(--ease), box-shadow .2s var(--ease);
 }
 .input-field::placeholder { color: var(--faint); }
+/* The password on desktop: a text field whose characters show as dots (see login-ui.ts) */
+.input-field.is-masked { -webkit-text-security: disc; }
 .input-field:hover { background: var(--field-hover); }
 .input-field:focus { background: var(--field-hover); }
 .input-field:-webkit-autofill { -webkit-text-fill-color: var(--cream); box-shadow: 0 0 0 100px #111114 inset; caret-color: var(--cream); }

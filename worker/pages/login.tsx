@@ -5,6 +5,9 @@ import { h } from "../jsx";
 // login-ui.js adds the email check, show password, Caps Lock warning and the shake on a failed sign-in.
 // No browser suggestions: autocomplete is off on the form and every field, the fields have neutral names, and
 // the data-*ignore attributes keep 1Password, LastPass and Bitwarden from offering saved logins here.
+// Browsers' own password managers ignore all of that on a type="password" field, so the password is sent as a
+// text field masked with CSS (.is-masked); login-ui.js turns it back into a real password field on phones and in
+// browsers that can't mask text.
 
 const SUPPORT = "info@havins.in";
 
@@ -79,7 +82,7 @@ export default () => (
                 <label for="user" class="label">Email address</label>
               </div>
               <div class="input_box">
-                <input type="email" id="user" name="vc-id" class="input-field" placeholder="you@example.com" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" inputmode="email" autocapitalize="none" spellcheck="false" aria-describedby="email-hint" required autofocus />
+                <input type="text" id="user" name="vc-id" class="input-field" placeholder="you@example.com" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" inputmode="email" autocapitalize="none" spellcheck="false" aria-describedby="email-hint" required autofocus />
                 <svg class="check-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M20 6 9 17l-5-5"></path>
                 </svg>
@@ -94,7 +97,7 @@ export default () => (
                 </span>
               </div>
               <div class="input_box">
-                <input type="password" id="pass" name="vc-key" class="input-field" placeholder="Enter your password" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" aria-describedby="pass-hint" required />
+                <input type="text" id="pass" name="vc-key" class="input-field is-masked" placeholder="Enter your password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" aria-describedby="pass-hint" required />
                 <button type="button" class="toggle-pass" id="toggle-pass" aria-label="Show password" aria-pressed="false" aria-controls="pass">
                   <svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path>
