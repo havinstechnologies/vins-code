@@ -35,4 +35,4 @@ Local: `npm install`, then `npm run dev` (fast build, maintenance off) → http:
 - [ ] `workers/*` JavaScript → TypeScript
 - [ ] Tests updated to the new paths
 - [ ] Flutter app (`mobile/`), dark theme
-- [ ] Go live: `MAINTENANCE` → "off" and `run_worker_first` → false (only when the owner says so)
+- [x] Live (2026-12-03): `MAINTENANCE` → "off" and `run_worker_first` → false. To close the site again set both back ("on", true)
