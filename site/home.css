@@ -177,8 +177,6 @@ h1 .accent { display: block; color: transparent; background: linear-gradient(95d
 .tool-name { color: #d1d1d3; }
 .tool-badge.ai { border-color: rgba(34, 211, 238, .17); }
 .tool-badge.ai .tool-mark { box-shadow: inset 0 0 12px color-mix(in srgb, var(--tool) 12%, transparent); }
-/* Extra logos on one badge (multi-cloud): opaque chips tucked under the one before */
-.tool-mark-also { margin-left: -14px; background: #1c1c1e; box-shadow: 0 0 0 2px #0e0e10; }
 
 .logo-wrap { position: absolute; z-index: 5; width: min(28%, 160px); aspect-ratio: 1; }
 .logo-wrap img { position: relative; width: 100%; height: 100%; display: block; object-fit: contain; filter: drop-shadow(0 0 26px rgba(100, 211, 255, .38)) drop-shadow(0 0 56px rgba(255, 126, 182, .2)); animation: float 5s ease-in-out infinite; }
