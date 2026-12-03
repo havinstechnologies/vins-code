@@ -9,6 +9,12 @@
       "id": "6d13db0c549d4bc88b8626ade2918eab"
     }
   ],
+  "services": [
+    {
+      "binding": "AI_BACKEND",
+      "service": "codeinit-ai"
+    }
+  ],
   "vars": {
     "JOBS_DAILY_LIMIT": "200",
     "FEATURE_DAILY_LIMIT": "60",

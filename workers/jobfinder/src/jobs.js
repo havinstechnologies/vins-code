@@ -11,7 +11,7 @@
 // - Any click on a final action (submit / apply / send / post / confirm / pay) is marked needsConfirm,
 //   so the user has to approve it in the extension. The model cannot turn this off.
 // - Page text is untrusted: it is passed as data, never as instructions.
-// - JOBS_DAILY_LIMIT steps per account per day. The model is connected in ai.js (not connected yet).
+// - JOBS_DAILY_LIMIT steps per account per day. The model is Code Init's AI backend (ai.js).
 
 const ALLOWED_HOSTS = /^(?:[a-z0-9-]+\.)*(?:linkedin\.com|naukri\.com)$/i;
 const CONFIRM_RE = /\b(submit|apply|send|post|confirm|finish|pay|purchase|buy|delete|withdraw)\b/i;
@@ -102,6 +102,9 @@ export function buildPrompt(b, { maxElements = 0, maxProfile = 20000 } = {}) {
   return `GOAL:\n${clip(b.goal, 1500)}\n\nPROFILE:\n${clip(b.profile || "(not provided)", maxProfile)}\n\nDONE SO FAR:\n${hist}\n\nCURRENT PAGE:\nURL: ${clip(b.url, 300)}\nTitle: ${clip(b.title, 200)}\n\n<page_elements>\n${els || "(no interactive elements found)"}\n</page_elements>`;
 }
 
+// The model's next action for this page. Kept compact: free Groq plans cap the tokens per minute per model.
+export const callStepModel = (env, b) => nextStep(env, { system: SYSTEM, prompt: buildPrompt(b, { maxElements: 120, maxProfile: 8000 }), screenshot: b.screenshot });
+
 // Turn the model's reply into a safe action (or a "stop"), applying the hard rules.
 export function sanitizeAction(raw, b) {
   let a;
@@ -154,7 +157,7 @@ export async function handleJobsAgent(request, env, url, { firebaseUser, reply, 
   if (problem) return reply({ error: problem }, 400);
   const q = await jobsQuota(env, ext.uid);
   if (q.left <= 0) return reply({ error: `You have used all ${q.limit} steps for today. Try again tomorrow.`, left: 0 }, 429);
-  const out = await (opts.callStepModel || nextStep)(env, b, fetcher);
+  const out = await (opts.callStepModel || callStepModel)(env, b, fetcher);
   if (out.error) return reply({ error: out.error }, out.status);
   await env.QUOTA.put(q.key, String(q.used + 1), { expirationTtl: 60 * 60 * 48 });
   return reply({ ...sanitizeAction(out.text, b), left: q.left - 1 });

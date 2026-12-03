@@ -1,11 +1,12 @@
-// Jupyter notebook AI helper. Uses Code Init's authenticated Gemini Worker; the provider key
-// stays server-side and the browser only sends the user's Firebase ID token.
+// Jupyter notebook AI helper. Uses Code Init's authenticated AI service (models named in Firestore content/ai);
+// the provider keys stay server-side and the browser only sends the user's Firebase ID token.
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { LOCAL_IMPORTS_PY, watchDocumentKernels } from "./kernel-bridge.js";
 import { prefs, setPrefs } from "../../shared/account-store.js";
+import { aiModels } from "../../shared/ai-models.js";
 
-const GEMINI_API = "https://codeinit-genai.cloudgcp08.workers.dev";
+const AI_API = "https://codeinit-genai.cloudgcp08.workers.dev";
 const SYSTEM_BASE = "You are Code Init's Jupyter notebook helper. Help with Python, data science, notebook errors, outputs, and clear learning explanations. Be concise and practical. Never claim you ran code or saw notebook content that the user did not provide.";
 // The chosen model and API tag are saved on the account (users/{uid}/prefs/jupyter).
 let saved: Record<string, any> = {};
@@ -18,13 +19,6 @@ const MAX_HISTORY = 16;
 // notebook context is trimmed to fit rather than being rejected at the edge.
 const MAX_MESSAGE_CHARS = 7800;
 const MAX_TOTAL_CHARS = 55000;
-const MODEL_LABELS = {
-  "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
-  "gemini-3.7-flash": "Gemini 3.7 Flash",
-  "gemini-3.6-flash": "Gemini 3.6 Flash",
-  "gemini-3.5-flash": "Gemini 3.5 Flash",
-  "gemini-3.1-flash-lite": "Gemini 3.1 Flash-Lite",
-};
 const ACTION_HINT = "If you give code, put it in one fenced ```python block so it can be inserted into a cell.";
 const SYSTEM = `${SYSTEM_BASE} ${ACTION_HINT}`;
 const CODE_FENCE = /```[\w+-]*\n([\s\S]*?)```/g;
@@ -48,7 +42,7 @@ const els = {
 let user = null;
 let busy = false;
 let history = [];
-const gemini = { available: false, models: [], left: null, limit: null };
+const ai = { available: false, models: [], names: {}, left: null, limit: null };
 
 function setStatus(text, state = "") {
   els.status.textContent = text;
@@ -238,7 +232,7 @@ export function withContext(turns, block) {
   }
   let total = messages.reduce((n, m) => n + m.content.length, 0);
   while (messages.length > 1 && total > MAX_TOTAL_CHARS) total -= messages.shift().content.length;
-  // Gemini expects the exchange to open with the user.
+  // The exchange opens with the user.
   while (messages.length > 1 && messages[0].role !== "user") messages.shift();
   return messages;
 }
@@ -317,34 +311,34 @@ function refreshConnectionTag(preferred = "") {
   }
   const tag = preferred || saved.connection || DEFAULT_CONNECTION_TAG;
   els.connection.value = CONNECTION_TAGS.includes(tag) ? tag : DEFAULT_CONNECTION_TAG;
-  els.connection.disabled = !user || !gemini.available || busy;
+  els.connection.disabled = !user || !ai.available || busy;
 }
 
 function refreshModels(preferred = "") {
   els.model.replaceChildren();
-  for (const id of gemini.models) {
+  for (const id of ai.models) {
     const option = document.createElement("option");
     option.value = id;
-    option.textContent = MODEL_LABELS[id] || id;
+    option.textContent = ai.names[id] || id;
     els.model.append(option);
   }
   const pick = preferred || saved.model || "";
   const options = [...els.model.options].map((option) => option.value);
   els.model.value = options.includes(pick) ? pick : options[0] || "";
-  els.model.disabled = !gemini.available || !options.length || busy;
+  els.model.disabled = !ai.available || !options.length || busy;
   refreshConnectionTag(els.connection.value);
-  els.send.disabled = !user || !gemini.available || !els.model.value
+  els.send.disabled = !user || !ai.available || !els.model.value
     || !CONNECTION_TAGS.includes(els.connection.value) || busy;
   showQuota();
 }
 
 function showQuota() {
-  if (!gemini.available) {
-    setStatus("Gemini is not available right now.", "error");
+  if (!ai.available) {
+    setStatus("The AI is not available right now.", "error");
     return;
   }
-  const quota = typeof gemini.left === "number" ? ` · ${gemini.left}${gemini.limit ? `/${gemini.limit}` : ""} requests left` : " · unlimited";
-  setStatus(`Gemini ready · API tag: ${els.connection.value}${quota}`, "ready");
+  const quota = typeof ai.left === "number" ? ` · ${ai.left}${ai.limit ? `/${ai.limit}` : ""} requests left` : " · unlimited";
+  setStatus(`AI ready · API tag: ${els.connection.value}${quota}`, "ready");
 }
 
 async function authedJson(url, options: Record<string, any> = {}) {
@@ -366,33 +360,35 @@ async function authedJson(url, options: Record<string, any> = {}) {
 async function loadModels() {
   setStatus("Connecting to AI…");
   await savedReady;
-  const provider = (await authedJson(`${GEMINI_API}/models`)).providers?.gemini;
-  gemini.available = Boolean(provider?.available);
-  gemini.models = provider?.models || [];
-  gemini.left = provider?.left;
-  gemini.limit = provider?.dailyLimit;
+  const provider = (await authedJson(`${AI_API}/models`)).ai;
+  const list = await aiModels(provider?.available ? provider.models : [], provider?.default);
+  ai.available = list.models.length > 0;
+  ai.models = list.models.map((m) => m.id);
+  ai.names = Object.fromEntries(list.models.map((m) => [m.id, m.name]));
+  ai.left = provider?.left;
+  ai.limit = provider?.dailyLimit;
   refreshModels();
-  if (!gemini.available || !gemini.models.length) {
-    setStatus("Gemini is not set up yet.", "error");
+  if (!ai.available || !ai.models.length) {
+    setStatus("The AI is not set up yet.", "error");
     els.send.disabled = true;
   }
 }
 
-async function askGemini(model, messages) {
-  const data = await authedJson(`${GEMINI_API}/chat`, {
+async function askAI(model, messages) {
+  const data = await authedJson(`${AI_API}/chat`, {
     method: "POST",
     body: JSON.stringify({
-      provider: "gemini", codeInitTag: els.connection.value, model, system: SYSTEM,
+      codeInitTag: els.connection.value, model, system: SYSTEM,
       messages, maxTokens: 1024, temperature: 0.2,
     }),
   });
-  gemini.left = data.left;
-  if (typeof data.text !== "string" || !data.text.trim()) throw new Error("Gemini returned an empty answer.");
+  ai.left = data.left;
+  if (typeof data.text !== "string" || !data.text.trim()) throw new Error("The AI returned an empty answer.");
   return data.text.trim();
 }
 
 async function submitQuestion(text) {
-  if (busy || !text.trim() || !gemini.available) return;
+  if (busy || !text.trim() || !ai.available) return;
   const question = redactSecrets(text.trim());
   // The helper reads the notebook itself, so an error never has to be pasted by hand.
   const context = notebookContext(els.frame.contentDocument);
@@ -413,11 +409,11 @@ async function submitQuestion(text) {
 
   try {
     const model = els.model.value;
-    const answer = await askGemini(model, outbound);
+    const answer = await askAI(model, outbound);
     thinking.remove();
     history.push({ role: "assistant", content: answer });
     history = history.slice(-MAX_HISTORY);
-    addMessage("assistant", answer, MODEL_LABELS[model] || "AI helper");
+    addMessage("assistant", answer, ai.names[model] || "AI helper");
   } catch (error) {
     thinking.remove();
     history.pop();
@@ -469,7 +465,7 @@ export function watchNotebook() {
 
 // ---------- keyless AI inside the notebook ----------
 // The shim is loaded straight into the kernel with a silent execute, so the learner never sees
-// a bootstrap cell. Only their own short-lived login token travels; the Gemini key stays in the
+// a bootstrap cell. Only their own short-lived login token travels; the AI keys stay in the
 // Worker, out of the browser's reach.
 let shimSource = "";
 let kernelReady = "";

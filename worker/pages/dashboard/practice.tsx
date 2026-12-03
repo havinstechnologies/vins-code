@@ -65,10 +65,10 @@ export default () => (
           <article class="track fde" data-genai-card>
             <span class="track-number">04</span>
             <h3>Gen AI</h3>
-            <p>Gen AI Playground: chat with Gemini or Groq, compare their answers side by side, or watch two AIs debate a topic.</p>
+            <p>Gen AI Playground: chat with Code Init AI, compare two models side by side, or watch two AIs debate a topic.</p>
             <div class="track-tags">
-              <span>Gemini</span>
-              <span>Groq</span>
+              <span>Chat</span>
+              <span>Compare</span>
               <span>Prompts</span>
             </div>
             <div class="track-footer">

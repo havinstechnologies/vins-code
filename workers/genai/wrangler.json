@@ -9,6 +9,17 @@
       "id": "5dc0ed6a41c848eaba083facc76ef9bd"
     }
   ],
+  "services": [
+    {
+      "binding": "AI_BACKEND",
+      "service": "codeinit-ai"
+    }
+  ],
+  "vars": {
+    "DAILY_LIMIT": "unlimited",
+    "NOTEBOOK_DAILY_LIMIT": "unlimited",
+    "RESUME_DAILY_LIMIT": "30"
+  },
   "observability": {
     "enabled": true
   },

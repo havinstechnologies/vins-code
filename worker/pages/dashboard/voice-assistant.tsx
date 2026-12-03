@@ -3,7 +3,7 @@ import { DashboardPage } from "../../layouts/dashboard";
 
 export default () => (
   <DashboardPage
-      description="Talk with the Code Init AI Voice Assistant powered by Cloudflare and Google Gemini."
+      description="Talk with the Code Init AI Voice Assistant powered by Code Init's AI."
       title="AI Voice Assistant — Code Init"
       skip="Skip to voice assistant"
       gate="Checking your CodeInit session before opening the assistant."
@@ -22,7 +22,7 @@ export default () => (
           <a class="lab-back" href="/dashboard/tools/"><span aria-hidden="true">←</span> Tools</a>
           <h1 class="lab-title">AI Voice Assistant</h1>
           <div class="lab-tools">
-            <span class="va-quota" id="va-quota" aria-label="Gemini requests remaining"></span>
+            <span class="va-quota" id="va-quota" aria-label="AI requests remaining"></span>
             {" "}
             <button class="lab-tool" id="va-new" type="button">New conversation</button>
           </div>
@@ -39,7 +39,7 @@ export default () => (
               {" "}
               <strong id="va-orb-label">Start</strong>
             </button>
-            <h2 id="va-status" role="status" aria-live="polite">Connecting to Gemini…</h2>
+            <h2 id="va-status" role="status" aria-live="polite">Connecting to the AI…</h2>
             <p class="va-caption" id="va-caption" aria-live="polite">One tap starts a private voice session.</p>
             <div class="va-session-state" id="va-session-state" hidden>
               <span id="va-mic-state"><i aria-hidden="true"></i> Microphone ready</span>
@@ -78,7 +78,7 @@ export default () => (
             <video id="va-screen" autoplay muted playsinline hidden></video>
             <div class="visually-hidden" id="va-live" role="log" aria-live="polite" aria-label="Voice assistant activity"></div>
           </section>
-          <p class="va-privacy">Start requests microphone and screen permission up front. The assistant sends a compressed screenshot only after you say “see my screen.” Screenshots are processed through the authenticated Cloudflare Worker by Google Gemini and are not stored. Say things like “open tasks”, “click Start”, “type hello in search” or “select Hard in level”: CodeInit pages open in a workspace window that the assistant can click, type and choose in while you keep talking (allow pop-ups for this site). Steps that delete, sign out, reset or pay wait for your “yes”. Other websites can be opened and searched, but browsers don’t let any site click inside them.</p>
+          <p class="va-privacy">Start requests microphone and screen permission up front. The assistant sends a compressed screenshot only after you say “see my screen.” Screenshots go through Code Init's signed-in AI service and are not stored. Say things like “open tasks”, “click Start”, “type hello in search” or “select Hard in level”: CodeInit pages open in a workspace window that the assistant can click, type and choose in while you keep talking (allow pop-ups for this site). Steps that delete, sign out, reset or pay wait for your “yes”. Other websites can be opened and searched, but browsers don’t let any site click inside them.</p>
         </div>
       </div>
       <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>

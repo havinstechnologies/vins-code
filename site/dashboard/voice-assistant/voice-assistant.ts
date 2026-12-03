@@ -1,7 +1,8 @@
-// Code Init voice-first assistant: one Start orb, browser voice I/O, Cloudflare + Google Gemini.
+// Code Init voice-first assistant: one Start orb, browser voice I/O, Code Init's AI (models named in Firestore content/ai).
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { prefs, setPrefs } from "../../shared/account-store.js";
+import { aiModels } from "../../shared/ai-models.js";
 
 const API = "https://codeinit-genai.cloudgcp08.workers.dev";
 // CodeInit pages the assistant can open in its workspace window, by spoken name (spaces removed).
@@ -33,7 +34,7 @@ You can also operate the CodeInit site. Each request ends with a map of the page
 {"type":"open","url":"https://..."} opens another website in a new tab.
 After a page step, or a click that loads a new page, the e-numbers no longer apply: target later steps by their visible label instead, e.g. {"type":"click","label":"Start"}.
 You cannot click inside other websites, only open or search them; say so if asked. Never type passwords or secrets. Steps that delete, sign out, reset or pay ask the user to confirm first, so include them only when the user clearly asked. Say briefly what you are doing.`;
-// Common sites resolved locally so "open YouTube" opens instantly without a Gemini round trip.
+// Common sites resolved locally so "open YouTube" opens instantly without an AI round trip.
 const SITES = {
   youtube: "https://www.youtube.com", google: "https://www.google.com", gmail: "https://mail.google.com",
   github: "https://github.com", linkedin: "https://www.linkedin.com", facebook: "https://www.facebook.com",
@@ -48,13 +49,6 @@ const SITES = {
 };
 const FILLER = /\b(please|can you|could you|for me|now|the|a|website|web site|site|page|app|tab|new tab|in a new tab)\b/gi;
 const TAGS = ["vardan", "veera", "abi"];
-const MODEL_LABELS = {
-  "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
-  "gemini-3.7-flash": "Gemini 3.7 Flash",
-  "gemini-3.6-flash": "Gemini 3.6 Flash",
-  "gemini-3.5-flash": "Gemini 3.5 Flash",
-  "gemini-3.1-flash-lite": "Gemini 3.1 Flash-Lite",
-};
 // Settings are saved on the account (users/{uid}/prefs/voice); older copies in this browser are moved there once.
 const LEGACY = { "ci-voice-tag": "tag", "ci-voice-model": "model", "ci-voice-output": "voice", "ci-voice-rate": "rate" };
 let saved: Record<string, any> = {};
@@ -538,19 +532,20 @@ async function authedJson(path, options: Record<string, any> = {}) {
 }
 
 async function loadModels() {
-  setVisual("thinking", "Connecting to Gemini…");
-  const provider = (await authedJson("/models")).providers?.gemini;
-  available = Boolean(provider?.available && provider.models?.length);
+  setVisual("thinking", "Connecting to the AI…");
+  const provider = (await authedJson("/models")).ai;
+  const list = await aiModels(provider?.available ? provider.models : [], provider?.default);
+  available = list.models.length > 0;
   els.model.replaceChildren();
-  for (const id of provider?.models || []) {
-    const option = document.createElement("option"); option.value = id; option.textContent = MODEL_LABELS[id] || id; els.model.append(option);
+  for (const model of list.models) {
+    const option = document.createElement("option"); option.value = model.id; option.textContent = model.name; els.model.append(option);
   }
   const ids = [...els.model.options].map((option) => option.value);
-  els.model.value = ids.includes(saved.model) ? saved.model : (provider?.default && ids.includes(provider.default) ? provider.default : ids[0] || "");
+  els.model.value = [saved.model, list.default].find((id) => id && ids.includes(id)) || ids[0] || "";
   if (typeof provider?.left === "number") els.quota.textContent = `${provider.left}${provider.dailyLimit ? `/${provider.dailyLimit}` : ""} left`;
   else if (provider?.unlimited) els.quota.textContent = "Unlimited";
   syncControls();
-  setVisual(available ? "ready" : "error", available ? "Ready when you are" : "Gemini is unavailable", available ? "Tap Start for a hands-free conversation." : "Try again later.");
+  setVisual(available ? "ready" : "error", available ? "Ready when you are" : "The AI is unavailable", available ? "Tap Start for a hands-free conversation." : "Try again later.");
 }
 
 async function requestMicrophonePermission() {
@@ -619,7 +614,7 @@ function pageText(doc) {
   return String(root?.innerText || "").replace(/\s+/g, " ").trim().slice(0, 1200);
 }
 
-// Describes the controlled page (workspace window, or this page) with numbered controls for Gemini.
+// Describes the controlled page (workspace window, or this page) with numbered controls for the AI.
 function safeControlMap() {
   pageTargets.clear();
   const doc = targetDoc();
@@ -864,12 +859,11 @@ async function sendQuestion(text, useScreen = false) {
   activity("user", spoken);
   busy = true;
   syncControls();
-  setVisual(useScreen ? "screen" : "thinking", useScreen ? "Looking at your screen…" : "Thinking with Gemini…", spoken);
+  setVisual(useScreen ? "screen" : "thinking", useScreen ? "Looking at your screen…" : "Thinking…", spoken);
   try {
     const data = await authedJson(image ? "/voice/vision" : "/chat", {
       method: "POST",
       body: JSON.stringify({
-        provider: "gemini",
         codeInitTag: TAGS.includes(els.tag.value) ? els.tag.value : "veera",
         model: els.model.value,
         system: SYSTEM,
@@ -879,7 +873,7 @@ async function sendQuestion(text, useScreen = false) {
         ...(image ? { image } : {}),
       }),
     });
-    if (typeof data.text !== "string" || !data.text.trim()) throw new Error("Gemini returned an empty answer.");
+    if (typeof data.text !== "string" || !data.text.trim()) throw new Error("The AI returned an empty answer.");
     const parsed = parseAction(data.text.trim());
     const answer = parsed.text || "Done.";
     history.push({ role: "assistant", content: answer });
@@ -1046,7 +1040,7 @@ onAuthStateChanged(getAuth(app), (nextUser) => {
   user = nextUser;
   loadModels().catch((error) => {
     available = false; syncControls();
-    setVisual("error", error.message || "Could not connect to Gemini.", "Try again in a moment.");
+    setVisual("error", error.message || "Could not connect to the AI.", "Try again in a moment.");
   });
 });
 

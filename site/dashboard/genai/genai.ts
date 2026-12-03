@@ -1,8 +1,9 @@
 // Gen AI Playground front end. Talks to the codeinit-genai Cloudflare Worker with the user's Firebase ID token.
-// Gemini and Groq both run on Code Init's keys, kept as Worker secrets (never in the browser).
+// Models are Code Init's own (names in Firestore content/ai); the AI service behind them holds every key.
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { prefs as accountPrefs, setPrefs } from "../../shared/account-store.js";
+import { aiModels, type AIModel } from "../../shared/ai-models.js";
 import {
   getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, getDoc, getDocs, query, orderBy, limit, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
@@ -18,27 +19,10 @@ const firebaseConfig = {
   measurementId: "G-MQR44G1QYQ",
 };
 const OLD_KEY_STORE = "ci-grok-key";   // old Grok key storage (Grok removed); cleared on load
-const LABEL = {
-  "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite", "gemini-3.7-flash": "Gemini 3.7 Flash",
-  "gemini-3.6-flash": "Gemini 3.6 Flash", "gemini-3.5-flash": "Gemini 3.5 Flash", "gemini-3.1-flash-lite": "Gemini 3.1 Flash-Lite",
-  "gemini-3-flash-preview": "Gemini 3 Flash (preview)", "gemma-4-26b-a4b-it": "Gemma 4 26B MoE",
-  "openai/gpt-oss-20b": "GPT-OSS 20B", "openai/gpt-oss-120b": "GPT-OSS 120B",
-  "llama-3.3-70b-versatile": "Llama 3.3 70B", "llama-3.1-8b-instant": "Llama 3.1 8B",
-};
-// Each option is [provider, model, group, short note]. Shown grouped in every model picker.
-const OPTIONS = [
-  ["gemini", "gemini-3.5-flash-lite", "Gemini", "fast · default"],
-  ["gemini", "gemini-3.7-flash", "Gemini", "strong at code"],
-  ["gemini", "gemini-3.6-flash", "Gemini", "balanced"],
-  ["gemini", "gemini-3.5-flash", "Gemini", "reliable"],
-  ["gemini", "gemini-3.1-flash-lite", "Gemini", "fastest"],
-  ["gemini", "gemini-3-flash-preview", "Gemini", "preview"],
-  ["gemini", "gemma-4-26b-a4b-it", "Gemma (open models)", "open MoE · quick"],
-  ["groq", "openai/gpt-oss-20b", "Groq", "very fast · default"],
-  ["groq", "openai/gpt-oss-120b", "Groq", "smartest"],
-  ["groq", "llama-3.3-70b-versatile", "Groq", "balanced"],
-  ["groq", "llama-3.1-8b-instant", "Groq", "instant"],
-];
+// Code Init's models (names from the database, ids the AI service has working), filled by loadModels.
+let models: AIModel[] = [];
+let defaultModel: string | null = null;
+const label = (id) => models.find((m) => m.id === id)?.name || "Code Init AI";
 
 const PERSONAS = [
   ["", "Default", ""],
@@ -63,8 +47,6 @@ const h = (tag, cls, text?) => { const n = document.createElement(tag); if (cls)
 
 let user = null;
 let mode = "chat";
-// Models the server says work right now, per provider (filled by loadModels). null = not known yet.
-const available = { gemini: null, groq: null };
 // System prompt and settings are saved on the account (users/{uid}/prefs/genai), applied once they load.
 let system = "";
 let task = "summarise";
@@ -92,23 +74,20 @@ function md(text) {
 }
 
 // ---------- UI helpers ----------
-const fillSelect = (sel, providers, value) => {
-  const groups = new Map();
-  for (const [p, m, g, note] of OPTIONS) {
-    if (!providers.includes(p)) continue;
-    if (available[p] && !available[p].includes(m)) continue;   // hide models that don't work
-    if (!groups.has(g)) { const og = document.createElement("optgroup"); og.label = g; groups.set(g, og); }
-    const o = h("option", "", `${LABEL[m] || m}  —  ${note}`);
-    o.value = `${p}:${m}`;
-    groups.get(g).append(o);
-  }
+const fillSelect = (sel, value) => {
+  const options = models.map((m) => {
+    const o = h("option", "", m.note ? `${m.name}  —  ${m.note}` : m.name);
+    o.value = m.id;
+    return o;
+  });
   const keep = sel.value;
-  sel.replaceChildren(...groups.values());
+  sel.replaceChildren(...options);
   const has = (v) => v && [...sel.options].some((o) => o.value === v);
   // Keep what the user (or a reopened chat) picked if it still works, else the default.
   if (has(keep)) sel.value = keep; else if (has(value)) sel.value = value;
 };
-const parse = (v) => { const [provider, model] = v.split(":"); return { provider, model }; };
+// Every answer comes from Code Init's AI; "provider" only tags the bubbles for styling.
+const parse = (v) => ({ provider: "codeinit", model: v });
 
 function bubble(log, role, text, meta: Record<string, any> = {}) {
   const row = h("div", `gx-msg gx-${role}`);
@@ -200,30 +179,23 @@ async function callFull(provider, model, messages, opts: Record<string, any> = {
   const started = performance.now();
   const res = await fetch(`${API}/chat`, {
     method: "POST", headers,
-    body: JSON.stringify({ provider, model, system: sys || undefined, messages, temperature: Number($("gx-temp").value), maxTokens: opts.maxTokens || Number($("gx-len").value) }),
+    body: JSON.stringify({ model, system: sys || undefined, messages, temperature: Number($("gx-temp").value), maxTokens: opts.maxTokens || Number($("gx-len").value) }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || "Something went wrong.");
   }
-  if (typeof data.left === "number" || data.unlimited) setQuota(provider, data.unlimited ? null : data.left);
+  if (typeof data.left === "number" || data.unlimited) setQuota(data.unlimited ? null : data.left);
   return { text: data.text, usage: data.usage, truncated: data.truncated, ms: performance.now() - started };
 }
 const call = async (...args: Parameters<typeof callFull>) => (await callFull(...args)).text;
-const quotas = { gemini: null, groq: null };
-const setQuota = (provider, left, limit?) => {
+let dailyLimit = null;
+const setQuota = (left, limit?) => {
   // left === null means the daily cap is switched off on the server.
-  quotas[provider] = { left, limit: limit ?? quotas[provider]?.limit };
-  const all = Object.values(quotas).filter(Boolean);
+  dailyLimit = limit ?? dailyLimit;
   const q = $("gx-quota");
-  if (all.length && all.every((x) => typeof x.left !== "number")) {
-    q.textContent = "Unlimited messages";
-    q.dataset.low = "false";
-    return;
-  }
-  const part = (name, x) => (x ? `${name}: ${typeof x.left === "number" ? `${x.left}${x.limit ? `/${x.limit}` : ""}` : "unlimited"}` : "");
-  q.textContent = [part("Gemini", quotas.gemini), part("Groq", quotas.groq)].filter(Boolean).join(" · ") + " left today";
-  q.dataset.low = String(all.some((x) => typeof x.left === "number" && x.left <= 3));
+  q.textContent = typeof left === "number" ? `${left}${dailyLimit ? `/${dailyLimit}` : ""} messages left today` : "Unlimited messages";
+  q.dataset.low = String(typeof left === "number" && left <= 3);
 };
 async function loadModels() {
   try {
@@ -231,12 +203,10 @@ async function loadModels() {
     const res = await fetch(`${API}/models`, { headers: { Authorization: `Bearer ${token}` } });
     const data = await res.json();
     if (res.ok) {
-      const { gemini, groq } = data.providers;
-      available.gemini = gemini?.available ? gemini.models : [];
-      available.groq = groq?.available ? groq.models : [];
-      if (gemini?.available) setQuota("gemini", gemini.left, gemini.dailyLimit);
-      if (groq?.available) setQuota("groq", groq.left, groq.dailyLimit);
-      if (!gemini?.available && !groq?.available) $("gx-quota").textContent = "AI isn't connected yet";
+      const { ai } = data;
+      ({ models, default: defaultModel } = await aiModels(ai?.available ? ai.models : [], ai?.default));
+      if (ai?.available && models.length) setQuota(ai.unlimited ? null : ai.left, ai.dailyLimit);
+      else $("gx-quota").textContent = "AI isn't connected yet";
       fillPickers();
     }
   } catch { /* offline: leave blank */ }
@@ -256,12 +226,12 @@ async function sendChat(text) {
 async function answerChat(log) {
   const { provider, model } = parse($("gx-chat-model").value);
   log.querySelectorAll(".gx-regen").forEach((b) => b.remove());   // only the latest answer can be regenerated
-  const wait = thinking(log, LABEL[model], provider);
+  const wait = thinking(log, label(model), provider);
   try {
     const out = await callFull(provider, model, history.chat);
     wait.remove();
     history.chat.push({ role: "assistant", content: out.text });
-    bubble(log, "assistant", out.text, { label: LABEL[model], provider, stats: out, onRegen: regenerate });
+    bubble(log, "assistant", out.text, { label: label(model), provider, stats: out, onRegen: regenerate });
   } catch (e) {
     wait.remove();
     if (history.chat.at(-1)?.role === "user" && !e.keep) history.chat.pop();
@@ -279,12 +249,12 @@ async function regenerate(row) {
 // Like answerChat, but on error keep the user's message so they can retry.
 async function answerChatKeep(log) {
   const { provider, model } = parse($("gx-chat-model").value);
-  const wait = thinking(log, LABEL[model], provider);
+  const wait = thinking(log, label(model), provider);
   try {
     const out = await callFull(provider, model, history.chat);
     wait.remove();
     history.chat.push({ role: "assistant", content: out.text });
-    bubble(log, "assistant", out.text, { label: LABEL[model], provider, stats: out, onRegen: regenerate });
+    bubble(log, "assistant", out.text, { label: label(model), provider, stats: out, onRegen: regenerate });
   } catch (e) {
     wait.remove();
     errorBubble(log, e.message, { label: "🔄 Try again", run: () => { if (!busy) { log.lastElementChild?.remove(); busy = true; answerChatKeep(log).finally(() => { busy = false; }); } } });
@@ -298,12 +268,12 @@ async function sendCompare(text) {
     const { provider, model } = parse(sel.value);
     bubble(log, "user", text);
     history[k].push({ role: "user", content: text });
-    const wait = thinking(log, LABEL[model], provider);
+    const wait = thinking(log, label(model), provider);
     try {
       const out = await callFull(provider, model, history[k]);
       wait.remove();
       history[k].push({ role: "assistant", content: out.text });
-      bubble(log, "assistant", out.text, { label: LABEL[model], provider, stats: out });
+      bubble(log, "assistant", out.text, { label: label(model), provider, stats: out });
     } catch (e) {
       wait.remove();
       history[k].pop();
@@ -318,7 +288,7 @@ async function runDialogue(topic) {
   log.replaceChildren();
   const A = parse($("gx-dlg-a").value), B = parse($("gx-dlg-b").value);
   const turns = Number($("gx-dlg-turns").value);
-  const names = { A: `${LABEL[A.model]} (A)`, B: `${LABEL[B.model]} (B)` };
+  const names = { A: `${label(A.model)} (A)`, B: `${label(B.model)} (B)` };
   const role = (me, other) => `You are ${names[me]} in a friendly debate with ${names[other]} about: "${topic}". Reply in 2–4 sentences, respond directly to their last point, and add one new idea. Do not repeat yourself.${system ? `\n\n${system}` : ""}`;
   const banner = h("div", "gx-topic");
   banner.append(h("span", "", "Topic"), h("strong", "", topic));
@@ -376,11 +346,11 @@ async function runTask(text) {
   const row = bubble(log, "user", text);
   row.querySelector(".gx-who").textContent = `You · ${t.icon} ${t.name}${task === "translate" ? ` → ${opts.lang}` : ""}`;
   row._who = row.querySelector(".gx-who").textContent;
-  const wait = thinking(log, LABEL[model], provider);
+  const wait = thinking(log, label(model), provider);
   try {
     const out = await callFull(provider, model, [{ role: "user", content: text }], { system: [t.prompt(opts), system].filter(Boolean).join("\n\n") });
     wait.remove();
-    bubble(log, "assistant", out.text, { label: `${t.icon} ${t.name} · ${LABEL[model]}`, provider, stats: out });
+    bubble(log, "assistant", out.text, { label: `${t.icon} ${t.name} · ${label(model)}`, provider, stats: out });
   } catch (e) {
     wait.remove();
     errorBubble(log, e.message, null);
@@ -397,7 +367,7 @@ function exportChat() {
   let column = null;
   for (const r of rows) {
     const col = r.closest(".gx-col");
-    if (col && col !== column) { column = col; lines.push(`## ${col.querySelector(".gx-col-head").firstChild.textContent.trim()}: ${LABEL[parse(col.querySelector("select").value).model]}`, ""); }
+    if (col && col !== column) { column = col; lines.push(`## ${col.querySelector(".gx-col-head").firstChild.textContent.trim()}: ${label(parse(col.querySelector("select").value).model)}`, ""); }
     if (r.classList.contains("gx-topic")) { lines.push(`**Topic:** ${r.querySelector("strong").textContent}`, ""); continue; }
     if (r.classList.contains("gx-error")) continue;
     lines.push(`### ${r._who || "AI"}`, "", r._raw ?? r.querySelector(".gx-text").textContent, "");
@@ -601,7 +571,7 @@ function setMode(m) {
   showEmpty();
 }
 function showEmpty() {
-  emptyState($("gx-chat-log"), "Chat with Gemini or Groq", ["Explain RAG in simple words", "Write a Python function to reverse a string", "What is an AI agent?"]);
+  emptyState($("gx-chat-log"), "Chat with Code Init AI", ["Explain RAG in simple words", "Write a Python function to reverse a string", "What is an AI agent?"]);
   emptyState($("gx-cmp-log-a"), "Same question, two AIs", ["Explain embeddings in 3 sentences", "Best way to learn Python fast?"]);
   emptyState($("gx-cmp-log-b"), "Answers appear side by side", []);
   emptyState($("gx-dlg-log"), "Two AIs discuss a topic in turns", ["Will AI agents replace software engineers?", "Python vs JavaScript for beginners", "Is RAG better than fine-tuning?"]);
@@ -661,15 +631,15 @@ $("gx-settings-form").addEventListener("submit", async (e) => {
 
 // Model pickers
 // Filled again once the server says which models work (only those are shown).
-const GROQ_DEFAULT = "groq:openai/gpt-oss-20b";
+// A and B start on different models when there are two.
 function fillPickers() {
-  const groqDefault = available.groq && available.groq.length ? `groq:${available.groq.includes("openai/gpt-oss-20b") ? "openai/gpt-oss-20b" : available.groq[0]}` : GROQ_DEFAULT;
-  fillSelect($("gx-chat-model"), ["gemini", "groq"], "gemini:gemini-3.5-flash-lite");
-  fillSelect($("gx-cmp-a"), ["gemini"], "gemini:gemini-3.5-flash-lite");
-  fillSelect($("gx-cmp-b"), ["groq", "gemini"], groqDefault);
-  fillSelect($("gx-dlg-a"), ["gemini", "groq"], "gemini:gemini-3.5-flash-lite");
-  fillSelect($("gx-dlg-b"), ["gemini", "groq"], groqDefault);
-  fillSelect($("gx-task-model"), ["gemini", "groq"], "gemini:gemini-3.5-flash-lite");
+  const other = models.find((m) => m.id !== defaultModel)?.id || defaultModel;
+  fillSelect($("gx-chat-model"), defaultModel);
+  fillSelect($("gx-cmp-a"), defaultModel);
+  fillSelect($("gx-cmp-b"), other);
+  fillSelect($("gx-dlg-a"), defaultModel);
+  fillSelect($("gx-dlg-b"), other);
+  fillSelect($("gx-task-model"), defaultModel);
 }
 fillPickers();
 $("gx-persona").replaceChildren(...PERSONAS.map(([id, name]) => { const o = h("option", "", name); o.value = id; return o; }));

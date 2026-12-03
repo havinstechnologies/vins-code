@@ -65,7 +65,7 @@ export default () => (
             <span class="tool-icon tool-emoji" aria-hidden="true">🎙️</span>
             <div>
               <strong>AI Voice Assistant</strong>
-              <small>Talk through code, cloud, DevOps, and solution ideas with Gemini.</small>
+              <small>Talk through code, cloud, DevOps, and solution ideas with Code Init AI.</small>
             </div>
             <span class="path-status">Available</span>
           </a>

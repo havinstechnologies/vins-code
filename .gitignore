@@ -16,3 +16,4 @@ apps/ai-resume/.wrangler/
 # The vendored build under site/jupyterlite/ is committed without them.
 site/jupyterlite/**/*.map
 __pycache__/
+.dev.vars*

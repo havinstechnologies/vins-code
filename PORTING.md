@@ -15,7 +15,7 @@ owner says it can go live (`MAINTENANCE` in `wrangler.json`).
 | `site/` | Everything served as a static file, same paths as the URLs. `.ts` → obfuscated `.js` |
 | `build.mjs` | `site/` → `dist/` (esbuild + javascript-obfuscator). Runs on every deploy via `wrangler.json` `build` |
 | `apps/ai-resume/` | Magic Resume source (TypeScript); its build is vendored in `site/ai-resume/` |
-| `workers/` | Separate Cloudflare Workers (genai, jobfinder, freellm) |
+| `workers/` | Separate Cloudflare Workers (ai, genai, jobfinder, freellm) |
 
 Local: `npm install`, then `npm run dev` (fast build, maintenance off) → http://localhost:8787.
 
@@ -29,6 +29,8 @@ Local: `npm install`, then `npm run dev` (fast build, maintenance off) → http:
 - [x] Dark theme only: drop `theme-light.css`, the theme toggle, `account-theme`, `theme-init`, `theme-transition`
 - [x] Type-check clean (`npm run typecheck`)
 - [x] AI disconnected (2026-12-03): Gemini, Groq, Workers AI and the gemini-web2api proxy removed from every Worker; AI routes answer 503 "AI isn't connected yet." The new backend plugs into `workers/jobfinder/src/ai.js` and `workers/genai/src/ai.js`
+- [x] Code Init's own AI backend (2026-12-03): `workers/ai` (Worker `codeinit-ai`, TypeScript) holds a pool of Groq keys (`GROQ_API_KEYS` secret) with per-key, per-model rate-limit failover. genai and jobfinder call it over a Service Binding (`AI_BACKEND`). Pages only know Code Init models (`pro`, `fast`, `code`), named in Firestore `content/ai`; no Groq in the frontend
+- [ ] Set `GROQ_API_KEYS`, then deploy `workers/ai`, `workers/genai` and `workers/jobfinder` in that order (by hand, when the owner says so)
 - [ ] Python generators (`scripts/`) → Go; regenerate `tasks-data` + `subtopics` as TypeScript
 - [ ] `workers/*` JavaScript → TypeScript
 - [ ] Tests updated to the new paths

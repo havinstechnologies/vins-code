@@ -110,7 +110,7 @@ export default () => (
                 <dt>
                   <code>codeinit models</code>
                 </dt>
-                <dd>List Gemini and Groq models</dd>
+                <dd>List the Code Init AI models</dd>
                 <dt><code>codeinit whoami</code> · <code>logout</code> · <code>update</code></dt>
                 <dd>Account and maintenance</dd>
               </dl>

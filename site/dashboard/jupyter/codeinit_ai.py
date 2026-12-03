@@ -6,43 +6,29 @@
     client = genai.Client(api_key="abi")
 
     answer = client.interactions.create(
-        model="gemini-2.5-flash",
+        model="pro",
         input="what is multicloud devops",
     )
     print(answer.text)
 
-The api_key value is a public Code Init connection tag, not a Gemini key. The browser sends the
+The api_key value is a public Code Init connection tag, not a real API key. The browser sends the
 selected tag and the learner's short-lived Firebase login token to Code Init's Worker. The Worker
-validates both, applies notebook quota, and attaches the real Gemini key server-side where notebook
-code cannot read it. The Jupyter page loads and signs in this shim automatically. On the direct
+validates both, applies notebook quota, and answers with Code Init's AI, whose keys stay server-side
+where notebook code cannot read them. Models are Code Init's: "pro", "fast" and "code"; other names
+(such as Gemini model names from tutorials) use "pro", or "fast" for lite/mini/instant ones.
+The Jupyter page loads and signs in this shim automatically. On the direct
 JupyterLite page, ?api=vardan, ?api=veera, or ?api=abi selects the default connection tag.
 """
 
 import json
 
 API = "https://codeinit-genai.cloudgcp08.workers.dev/notebook"
-DEFAULT_MODEL = "gemini-3.5-flash"
+DEFAULT_MODEL = "pro"
 CONNECTION_TAGS = ("vardan", "veera", "abi")
 DEFAULT_CONNECTION_TAG = "veera"
-MODELS = (
-    "gemini-3.5-flash",
-    "gemini-3.5-flash-lite",
-    "gemini-3.6-flash",
-    "gemini-3.7-flash",
-    "gemini-3.1-flash-lite",
-)
-
-# Names learners commonly type, mapped to a model this account can actually call.
-MODEL_ALIASES = {
-    "gemini-2.5-flash": "gemini-3.5-flash",
-    "gemini-2.5-flash-lite": "gemini-3.5-flash-lite",
-    "gemini-2.5-pro": "gemini-3.7-flash",
-    "gemini-2.0-flash": "gemini-3.5-flash",
-    "gemini-1.5-flash": "gemini-3.5-flash",
-    "gemini-1.5-pro": "gemini-3.7-flash",
-    "gemini-flash": "gemini-3.5-flash",
-    "gemini-pro": "gemini-3.7-flash",
-}
+MODELS = ("pro", "fast", "code")
+# Other names learners type (e.g. "gemini-2.5-flash-lite") map by their hint of size.
+FAST_HINTS = ("lite", "mini", "instant", "nano", "small")
 
 _token = ""
 _default_connection_tag = DEFAULT_CONNECTION_TAG
@@ -54,7 +40,7 @@ def _resolve_model(model):
     name = str(model or "").strip()
     if name in MODELS:
         return name
-    target = MODEL_ALIASES.get(name, DEFAULT_MODEL)
+    target = "fast" if any(hint in name.lower() for hint in FAST_HINTS) else DEFAULT_MODEL
     if name and name not in _notified:
         _notified.add(name)
         print("[Code Init] '%s' is not available here - using '%s'." % (name, target))
@@ -269,7 +255,7 @@ def _install_google_genai():
     genai.CONNECTION_TAGS = CONNECTION_TAGS
     genai.set_default_connection_tag = set_default_connection_tag
     genai.default_connection_tag = default_connection_tag
-    genai.__doc__ = "Code Init managed Gemini access using api_key as a connection tag."
+    genai.__doc__ = "Code Init managed AI access using api_key as a connection tag."
 
     google = sys.modules.get("google")
     if google is None or not hasattr(google, "__path__"):
@@ -285,6 +271,6 @@ genai = _install_google_genai()
 __all__ = [
     "ask", "quota", "connect", "connected", "set_default_connection_tag",
     "default_connection_tag", "Client", "Response", "genai",
-    "MODELS", "MODEL_ALIASES", "DEFAULT_MODEL", "CONNECTION_TAGS",
+    "MODELS", "DEFAULT_MODEL", "CONNECTION_TAGS",
     "DEFAULT_CONNECTION_TAG", "CodeInitAIError",
 ]

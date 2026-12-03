@@ -60,7 +60,7 @@ export default () => (
             <button type="button" role="tab" data-mode="tasks" aria-selected="false">🧰 Tasks</button>
           </div>
           <div class="lab-tools">
-            <span class="gx-quota" id="gx-quota" title="Gemini messages left today"></span>
+            <span class="gx-quota" id="gx-quota" title="AI messages left today"></span>
             {" "}
             <span class="gx-saved" id="gx-saved" role="status" aria-live="polite"></span>
             {" "}
@@ -90,14 +90,14 @@ export default () => (
             </div>
             <div class="gx-log" id="gx-chat-log" role="log" aria-live="polite"></div>
           </section>
-          {/* Compare: Gemini vs Groq side by side */}
+          {/* Compare: two models side by side */}
           <section class="gx-panel gx-compare" data-panel="compare" hidden>
             <div class="gx-col">
-              <div class="gx-col-head gx-gemini">Gemini <select id="gx-cmp-a"></select></div>
+              <div class="gx-col-head gx-col-a">Model A <select id="gx-cmp-a"></select></div>
               <div class="gx-log" id="gx-cmp-log-a" role="log" aria-live="polite"></div>
             </div>
             <div class="gx-col">
-              <div class="gx-col-head gx-groq">Groq <select id="gx-cmp-b"></select></div>
+              <div class="gx-col-head gx-col-b">Model B <select id="gx-cmp-b"></select></div>
               <div class="gx-log" id="gx-cmp-log-b" role="log" aria-live="polite"></div>
             </div>
           </section>
@@ -129,7 +129,7 @@ export default () => (
           <form class="gx-input" id="gx-form">
             <label class="visually-hidden" for="gx-text">Message</label>
             {" "}
-            <textarea id="gx-text" rows="1" maxlength="8000" placeholder="Message Gemini…" autocomplete="off"></textarea>
+            <textarea id="gx-text" rows="1" maxlength="8000" placeholder="Message Code Init AI…" autocomplete="off"></textarea>
             {" "}
             <button type="button" class="gx-mic" id="gx-mic" aria-label="Speak your message" aria-pressed="false" title="Speak (uses your browser's speech recognition)" hidden>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -144,7 +144,7 @@ export default () => (
               </svg>
             </button>
           </form>
-          <p class="gx-foot">AI answers can be wrong. Don't share passwords or private data. Gemini and Groq run on Code Init's AI keys.</p>
+          <p class="gx-foot">AI answers can be wrong. Don't share passwords or private data. Answers come from Code Init AI.</p>
         </div>
       </div>
       <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite"></p>

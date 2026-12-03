@@ -1,5 +1,5 @@
 // AI summary for the open note, in one of 7 languages. The jobfinder-codeinti Worker (/notes/summary) reads
-// the note itself from the GitHub repo at the note's commit and asks Gemini for an overview, key points and key
+// the note itself from the GitHub repo at the note's commit and asks Code Init AI for an overview, key points and key
 // terms. Summaries are kept on the Worker and shared, so a note + language that anyone summarised opens at once.
 // To keep it fast:
 //   - preloadSaved() fetches every saved summary of every note when the Notes page opens (free, no AI);
