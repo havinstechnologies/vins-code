@@ -6,13 +6,14 @@ export default () => (
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <meta name="description" content="Code Init develops engineers for Generative AI, Agentic AI, cloud, DevOps, and Forward Deployed Engineering—from idea to production." />
-      <meta name="theme-color" content="#090705" />
+      <meta name="theme-color" content="#000000" />
       <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png" />
       <link rel="shortcut icon" type="image/png" href="/assets/favicon.png" />
       <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
       <title>Code Init — Building the Next Generation of AI Engineers</title>
       <link rel="stylesheet" href="/home.css" />
       <link rel="stylesheet" href="/assets/ui.css" />
+      <script src="/assets/glass.js" defer></script>
     </head>
     <body>
       <a class="skip-link" href="#top">Skip to content</a>

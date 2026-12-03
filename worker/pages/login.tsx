@@ -5,7 +5,7 @@ export default () => (
     <head>
       <meta charset="UTF-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-      <meta name="theme-color" content="#090705" />
+      <meta name="theme-color" content="#000000" />
       <meta name="description" content="Sign in to Code Init — notes, tasks, tests, games and the leaderboard." />
       <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png" />
       <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
@@ -15,6 +15,7 @@ export default () => (
       <link rel="stylesheet" href={"https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"} />
       <link rel="stylesheet" href="/login/login.css" />
       <link rel="stylesheet" href="/assets/ui.css" />
+      <script src="/assets/glass.js" defer></script>
     </head>
     <body>
       <div class="bg" aria-hidden="true">

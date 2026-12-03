@@ -6,12 +6,13 @@ export default () => (
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <meta name="robots" content="noindex" />
-      <meta name="theme-color" content="#090705" />
+      <meta name="theme-color" content="#000000" />
       <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png" id="favicon" />
       <title>Page not found — Code Init</title>
       {/* Everything is in this one file, so the page still works if other files are missing. */}
       <link rel="stylesheet" href="/not-found.css" />
       <link rel="stylesheet" href="/assets/ui.css" />
+      <script src="/assets/glass.js" defer></script>
     </head>
     <body>
       <main>

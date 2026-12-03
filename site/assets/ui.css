@@ -12,28 +12,39 @@
 :root {
   --ui-accent: #ff5c00;
   --ui-accent-2: #ffb000;
-  --ui-fill: #fff6eb;
-  --ui-fill-ink: #120a04;
+  --ui-fill: rgba(255, 255, 255, 0.16);       /* outline buttons fill with glass on hover */
+  --ui-fill-ink: #ffffff;
   --ui-ease: cubic-bezier(.4, 0, .2, 1);      /* skiper40 easing */
   --ui-out: cubic-bezier(.23, 1, .32, 1);       /* enter / press / hover movement */
   --ui-in-out: cubic-bezier(.77, 0, .175, 1);   /* on-screen movement */
   --ui-dur: 200ms;
   --ui-line: .07em;
-  --ui-ring: 0 0 0 3px rgba(255, 92, 0, .28);
+  --ui-ring: 0 0 0 3px rgba(255, 255, 255, 0.16);
+  /* Springs (Apple's damping + response), sampled into linear(); cubic-bezier fallbacks for older browsers.
+     --spring: critically damped (damping 1, response .45s) for movement.
+     --spring-bounce: damping .68, response .42s: a small overshoot, only for a pressed button letting go. */
+  --spring: cubic-bezier(.25, 1, .5, 1);
+  --spring-bounce: cubic-bezier(.34, 1.45, .64, 1);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --spring: linear(0, 0.049, 0.158, 0.285, 0.412, 0.526, 0.624, 0.706, 0.772, 0.825, 0.867, 0.899, 0.924, 0.943, 0.957, 0.968, 0.976, 0.983, 0.987, 0.991, 0.993, 0.995, 0.996, 0.997, 1);
+    --spring-bounce: linear(0, 0.039, 0.135, 0.263, 0.402, 0.538, 0.662, 0.77, 0.858, 0.927, 0.978, 1.014, 1.037, 1.049, 1.054, 1.053, 1.049, 1.042, 1.035, 1.027, 1.02, 1.014, 1.009, 1.005, 1.002, 1, 0.998, 0.997, 0.997, 0.997, 0.997, 0.998, 1);
+  }
 }
 
 /* ---------- Global polish ---------- */
 html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
 body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
-::selection { background: rgba(255, 92, 0, .35); color: #fff; }
+::selection { background: rgba(255, 92, 0, .35); color: #ffffff; }
 :where(input[type="checkbox"], input[type="radio"], progress, input[type="range"]) { accent-color: var(--ui-accent); }
 
 /* Slim modern scrollbars */
-* { scrollbar-width: thin; scrollbar-color: rgba(255, 126, 26, .35) transparent; }
+* { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.22) transparent; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 999px; background: rgba(255, 126, 26, .35) padding-box; }
-::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 126, 26, .6); }
+::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 999px; background: rgba(255, 255, 255, 0.22) padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.4); }
 
 /* One consistent keyboard focus ring everywhere */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
@@ -92,7 +103,7 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 .sk-link-004, .sk-link-005 { position: relative; display: inline-flex; align-items: center; padding: 0 .4em; isolation: isolate; text-decoration: none; }
 .sk-link-004::before, .sk-link-005::before {
   content: ""; position: absolute; left: 0; width: 100%; pointer-events: none;
-  background: #fff; mix-blend-mode: difference;
+  background: #ffffff; mix-blend-mode: difference;
   transition: transform var(--ui-dur) var(--ui-out);
 }
 .sk-link-004::before { bottom: 0; height: 1.4em; transform: scaleY(0); transform-origin: bottom; }
@@ -142,7 +153,7 @@ a:hover > .sk-arrow, a:focus-visible > .sk-arrow { opacity: 1; transform: none; 
   bottom: 0;
   height: 1.5px;
   border-radius: 2px;
-  background: #fff;
+  background: #ffffff;
   transform: scaleX(0);
   transform-origin: right;
   transition: transform var(--ui-dur) var(--ui-ease);
@@ -151,7 +162,7 @@ a:hover > .sk-arrow, a:focus-visible > .sk-arrow { opacity: 1; transform: none; 
 .workspace-top-link:hover::after, .workspace-top-link:focus-visible::after,
 .workspace-top-link[aria-current="page"]::after { transform: scaleX(1); transform-origin: left; }
 .workspace-top-link:hover, .workspace-top-link:focus-visible,
-.workspace-top-link[aria-current="page"] { color: #fff !important; }
+.workspace-top-link[aria-current="page"] { color: #ffffff !important; }
 
 /* Icons: muted at rest, white (not orange) on hover and on the current page */
 .workspace-top-link { gap: 7px !important; line-height: 1; }
@@ -166,14 +177,14 @@ a:hover > .sk-arrow, a:focus-visible > .sk-arrow { opacity: 1; transform: none; 
   border: 0 !important;
   border-radius: 0 !important;
   background: none !important;
-  color: #8d8177 !important;
+  color: #838386 !important;
   line-height: 0;
   transition: color 200ms var(--ui-ease);
 }
 .workspace-top-link .workspace-top-icon svg { display: block; width: 16px; height: 16px; }
 .workspace-top-link:hover .workspace-top-icon,
 .workspace-top-link:focus-visible .workspace-top-icon,
-.workspace-top-link[aria-current="page"] .workspace-top-icon { color: #fff !important; }
+.workspace-top-link[aria-current="page"] .workspace-top-icon { color: #ffffff !important; }
 .workspace-top-icon svg { transition: none; }
 
 /* =====================================================================
@@ -184,8 +195,8 @@ a:hover > .sk-arrow, a:focus-visible > .sk-arrow { opacity: 1; transform: none; 
   .nav-cta, .mobile-cta, .gate-login, .primary, .secondary,
   .btn-primary, .btn-ghost, .pill, .track-select, .strip-item) {
   transition:
-    transform 160ms var(--ui-out),
-    scale 160ms var(--ui-out),
+    transform 500ms var(--spring),
+    scale 620ms var(--spring-bounce),
     box-shadow 200ms var(--ui-ease),
     background-color 200ms var(--ui-ease),
     background-size var(--ui-dur) var(--ui-ease),
@@ -204,8 +215,8 @@ a:hover > .sk-arrow, a:focus-visible > .sk-arrow { opacity: 1; transform: none; 
   .gate-login:hover, .primary:hover, .btn-primary:hover, .input-submit:hover,
   .reset-submit:hover, .task-form button:hover:not(:disabled) {
     transform: translateY(-2px);
-    filter: brightness(1.06) saturate(1.05);
-    box-shadow: 0 12px 30px -8px rgba(255, 92, 0, .45), 0 0 0 1px rgba(255, 176, 0, .18) inset;
+    filter: brightness(1.08) saturate(1.05);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -1px 0 rgba(0, 0, 0, .14), 0 14px 34px -10px rgba(255, 92, 0, .6);
   }
 }
 
@@ -241,13 +252,14 @@ a:hover > .sk-arrow, a:focus-visible > .sk-arrow { opacity: 1; transform: none; 
 :where(button, input[type="submit"], input[type="button"], [role="button"], .primary-action, .secondary-action,
   .button-primary, .button-secondary, .nav-cta, .primary, .secondary, .btn-primary, .btn-ghost,
   .pill, .track-select, .workspace-top-link, .strip-item, .gate-login):active:not(:disabled) {
-  scale: .97;
-  transition-duration: 90ms;
+  scale: .96;
+  transition-duration: 100ms;
+  transition-timing-function: var(--ui-out);
 }
 
 /* Profile avatar + hamburger */
 .profile-trigger { transition: box-shadow 200ms var(--ui-ease); }
-@media (hover: hover) and (pointer: fine) { .profile-trigger:hover { box-shadow: 0 0 0 3px rgba(255, 255, 255, .18); } }
+@media (hover: hover) and (pointer: fine) { .profile-trigger:hover { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18); } }
 @media (hover: hover) and (pointer: fine) { .nav-toggle:hover { transform: scale(1.06); } }
 
 /* =====================================================================
@@ -270,7 +282,7 @@ a:hover > .sk-arrow, a:focus-visible > .sk-arrow { opacity: 1; transform: none; 
 :where(input[type="checkbox"], input[type="radio"]):active { transform: scale(.9); transition-duration: 90ms; }
 
 /* Login page: floating fields get a soft glow */
-.input-field:focus { box-shadow: 0 0 0 3px rgba(255, 255, 255, .18) !important; border-color: #fff !important; }
+.input-field:focus { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18) !important; border-color: #ffffff !important; }
 
 /* =====================================================================
    Cards & small surfaces
@@ -281,7 +293,7 @@ a:hover > .sk-arrow, a:focus-visible > .sk-arrow { opacity: 1; transform: none; 
 }
 @media (hover: hover) and (pointer: fine) {
   :where(.workspace-card, .insight-card, .progress-tile, .roadmap-step, .audience-card, .metric-card, .pillar-card):hover {
-    border-color: rgba(255, 126, 26, .28);
+    border-color: rgba(255, 255, 255, 0.16);
     box-shadow: 0 18px 40px -24px rgba(255, 92, 0, .35);
   }
 }
@@ -291,7 +303,7 @@ a:hover > .sk-arrow, a:focus-visible > .sk-arrow { opacity: 1; transform: none; 
 .track .track-number { transition: transform 200ms var(--ui-out), background-color 200ms var(--ui-ease); }
 @media (hover: hover) and (pointer: fine) { .track:not([data-soon="true"]):hover .track-number { transform: rotate(-6deg) scale(1.08); } }
 .track-tags span { transition: border-color 200ms var(--ui-ease), color 200ms var(--ui-ease); }
-.track:not([data-soon="true"]):hover .track-tags span { border-color: rgba(255, 255, 255, .14); color: #b2a69b; }
+.track:not([data-soon="true"]):hover .track-tags span { border-color: rgba(255, 255, 255, 0.14); color: #a8a8ab; }
 .path-status { transition: box-shadow 300ms var(--ui-ease); }
 .track:not([data-soon="true"]):hover .path-status { box-shadow: 0 0 14px rgba(83, 230, 157, .25); }
 
@@ -303,7 +315,7 @@ a:hover > .sk-arrow, a:focus-visible > .sk-arrow { opacity: 1; transform: none; 
 :where(.task-item, .activity-feed li, .games-list li, .leaderboard tbody tr, .profile-badges li) {
   transition: background-color 200ms var(--ui-ease), transform 200ms var(--ui-ease);
 }
-:where(.task-item, .games-list li, .leaderboard tbody tr):hover { background-color: rgba(255, 126, 26, .05); }
+:where(.task-item, .games-list li, .leaderboard tbody tr):hover { background-color: rgba(255, 255, 255, 0.045); }
 
 /* Profile dropdown & toasts animate in */
 .profile-panel:not([hidden]) { animation: ui-drop 220ms var(--ui-ease) both; transform-origin: top right; }
@@ -323,13 +335,13 @@ a:hover > .sk-arrow, a:focus-visible > .sk-arrow { opacity: 1; transform: none; 
 /* Floating chrome: a translucent material that content scrolls under, with a soft
    edge where it meets content instead of a hard divider line. */
 #app-header, body > header {
-  background-color: rgba(9, 7, 5, .66);
+  background-color: rgba(0, 0, 0, 0.66);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
   border-bottom-color: transparent;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, .05), 0 10px 24px -18px rgba(0, 0, 0, .9);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 24px -18px rgba(0, 0, 0, 0.9);
 }
-html[data-theme="light"] #app-header { box-shadow: 0 1px 0 rgba(20, 12, 6, .07), 0 10px 24px -18px rgba(20, 12, 6, .25); }
+html[data-theme="light"] #app-header { box-shadow: 0 1px 0 rgba(0, 0, 0, 0.07), 0 10px 24px -18px rgba(0, 0, 0, 0.25); }
 
 /* Tracking and leading change with size: tight on display text, neutral on body. */
 :where(h1, h2) { font-optical-sizing: auto; text-wrap: balance; }
@@ -341,26 +353,26 @@ html[data-theme="light"] #app-header { box-shadow: 0 1px 0 rgba(20, 12, 6, .07),
 /* People who ask for less transparency get a solid, frosted surface. */
 @media (prefers-reduced-transparency: reduce) {
   #app-header, body > header, .mobile-menu {
-    background-color: #0b0806 !important;
+    background-color: #000000 !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }
-  html[data-theme="light"] #app-header { background-color: #fffaf4 !important; }
-  :root { --glass-fill: rgba(17, 12, 9, .97); --glass-fill-float: #140e0a; --glass-blur: none; --glass-blur-float: none; }
-  html[data-theme="light"] { --glass-fill: rgba(255, 255, 255, .97); --glass-fill-float: #fff; }
+  html[data-theme="light"] #app-header { background-color: #fbfbfd !important; }
+  :root { --glass-fill: #0f0f12; --glass-fill-float: #111114; --glass-blur: none; --glass-blur-float: none; }
+  html[data-theme="light"] { --glass-fill: rgba(255, 255, 255, 0.97); --glass-fill-float: #ffffff; }
 }
 /* More contrast: solid chrome with a defined edge. */
 @media (prefers-contrast: more) {
   #app-header, body > header {
-    background-color: #050302 !important;
+    background-color: #000000 !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     box-shadow: none;
-    border-bottom: 1px solid rgba(255, 255, 255, .45) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.45) !important;
   }
-  html[data-theme="light"] #app-header { background-color: #fff !important; border-bottom-color: rgba(0, 0, 0, .5) !important; }
-  :root { --glass-fill: #0f0b08; --glass-fill-float: #0f0b08; --glass-blur: none; --glass-blur-float: none; }
-  html[data-theme="light"] { --glass-fill: #fff; --glass-fill-float: #fff; }
+  html[data-theme="light"] #app-header { background-color: #ffffff !important; border-bottom-color: rgba(0, 0, 0, 0.5) !important; }
+  :root { --glass-fill: #0d0d10; --glass-fill-float: #0d0d10; --glass-blur: none; --glass-blur-float: none; }
+  html[data-theme="light"] { --glass-fill: #ffffff; --glass-fill-float: #ffffff; }
 }
 
 /* =====================================================================
@@ -373,20 +385,21 @@ html[data-theme="light"] #app-header { box-shadow: 0 1px 0 rgba(20, 12, 6, .07),
    blurred again.
    ===================================================================== */
 :root {
-  --glass-fill: rgba(30, 22, 16, .3);
-  --glass-fill-float: rgba(24, 17, 12, .7);
-  --glass-blur: blur(24px) saturate(180%);
-  --glass-blur-float: blur(32px) saturate(190%);
-  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 0 0 1px rgba(255, 255, 255, .04), 0 24px 60px -32px rgba(0, 0, 0, .85);
-  --glass-shadow-float: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 0 0 1px rgba(255, 255, 255, .05), 0 30px 80px -24px rgba(0, 0, 0, .8);
-  --glass-sheen: linear-gradient(160deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .025) 40%, rgba(255, 255, 255, 0) 70%);
+  --glass-fill: rgba(255, 255, 255, 0.05);
+  --glass-fill-float: rgba(30, 30, 32, 0.72);
+  --glass-blur: blur(28px) saturate(180%);
+  --glass-blur-float: blur(40px) saturate(190%);
+  /* Rim: light catches the top edge, a faint hairline runs round the rest, the bottom edge picks up a little bounce light */
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.05), inset 0 -1px 0 rgba(255, 255, 255, 0.03), 0 24px 60px -32px rgba(0, 0, 0, 0.9);
+  --glass-shadow-float: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 40px 90px -30px rgba(0, 0, 0, 0.9);
+  --glass-sheen: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.025) 40%, rgba(255, 255, 255, 0) 70%);
 }
 html[data-theme="light"] {
-  --glass-fill: rgba(255, 255, 255, .56);
-  --glass-fill-float: rgba(255, 252, 248, .84);
-  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), 0 1px 2px rgba(60, 38, 20, .06), 0 22px 50px -30px rgba(60, 38, 20, .3);
-  --glass-shadow-float: inset 0 1px 0 #fff, 0 30px 80px -28px rgba(60, 38, 20, .35);
-  --glass-sheen: linear-gradient(160deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, .2) 45%, rgba(255, 255, 255, 0) 70%);
+  --glass-fill: rgba(255, 255, 255, 0.56);
+  --glass-fill-float: rgba(252, 252, 254, 0.84);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 2px rgba(255, 255, 255, 0.025), 0 22px 50px -30px rgba(255, 255, 255, 0.058);
+  --glass-shadow-float: inset 0 1px 0 #ffffff, 0 30px 80px -28px rgba(255, 255, 255, 0.068);
+  --glass-sheen: linear-gradient(160deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.2) 45%, rgba(255, 255, 255, 0) 70%);
 }
 @media (max-width: 640px) {
   :root { --glass-blur: blur(14px) saturate(160%); --glass-blur-float: blur(20px) saturate(170%); }
@@ -429,10 +442,10 @@ html[data-theme="light"] body::before {
 /* Neutral surfaces get a light-catching hairline edge (tinted cards keep their colour edge) */
 :is(.welcome, .workspace-card, .insight-card, .ins-card, .pf-hero, .pf-card, .jh-panel, .cli-ref-card, .iv-card, .gx-panel,
   .audience-card, .metric-card, .mission-panel, .stack-item, .pipeline-step, .cards > .card) {
-  border-color: rgba(255, 255, 255, .1) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
 }
 html[data-theme="light"] body :is(.welcome, .workspace-card, .insight-card, .ins-card, .pf-hero, .pf-card, .jh-panel, .cli-ref-card, .iv-card, .gx-panel) {
-  border-color: rgba(255, 255, 255, .85) !important;
+  border-color: rgba(255, 255, 255, 0.85) !important;
 }
 
 /* Surfaces whose fill was an opaque gradient: same tints, translucent */
@@ -467,6 +480,141 @@ html[data-theme="light"] body :is(.welcome, .workspace-card, .insight-card, .ins
 }
 
 /* =====================================================================
+   Liquid Glass: capsule buttons, loaders and entrances
+   ---------------------------------------------------------------------
+   Neutral glass everywhere; CodeInit orange only on actions, links and
+   highlights. Buttons press down instantly and spring back on release;
+   surfaces materialize (blur + scale + fade) instead of just fading.
+   ===================================================================== */
+
+/* Chrome: clear at the top of the page, glass once content scrolls under it */
+#site-header:not([data-scrolled="true"]) { background-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body > header[data-scrolled="true"] { background-color: rgba(0, 0, 0, 0.55) !important; -webkit-backdrop-filter: var(--glass-blur-float); backdrop-filter: var(--glass-blur-float); }
+.mobile-menu { background-color: rgba(10, 10, 12, 0.78) !important; -webkit-backdrop-filter: var(--glass-blur-float); backdrop-filter: var(--glass-blur-float); }
+
+/* Filled buttons: an orange capsule with light catching its top edge */
+:is(.button-primary, .nav-cta, .mobile-cta, .gate-login, .primary-action, .input-submit, .reset-submit, .btn-primary, .actions .primary) {
+  border-radius: 999px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .42), inset 0 -1px 0 rgba(0, 0, 0, .14), 0 10px 28px -12px rgba(255, 92, 0, .55);
+}
+/* Outline buttons: a clear glass capsule */
+:is(.button-secondary, .secondary-action, .btn-ghost, .reset-cancel, .actions .secondary) {
+  border-radius: 999px !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  background-color: rgba(255, 255, 255, 0.07) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  color: #f5f5f7 !important;
+}
+
+/* The main buttons' own transition lists would drop the spring, so they get the full list here */
+:is(.button-primary, .button-secondary, .nav-cta, .mobile-cta, .gate-login, .primary-action, .secondary-action,
+  .input-submit, .reset-submit, .reset-cancel, .btn-primary, .btn-ghost, .actions .primary, .actions .secondary) {
+  transition:
+    scale 620ms var(--spring-bounce),
+    transform 500ms var(--spring),
+    translate 500ms var(--spring),
+    box-shadow 260ms var(--ui-ease),
+    background-color 220ms var(--ui-ease),
+    background-position 500ms var(--spring),
+    background-size 400ms var(--spring),
+    border-color 220ms var(--ui-ease),
+    color 220ms var(--ui-ease),
+    filter 220ms var(--ui-ease),
+    opacity 220ms var(--ui-ease);
+}
+
+/* Specular sheen: a band of light sweeps across a filled button as the pointer arrives.
+   ::after is free on all of these (the hero CTA's own idle sheen uses ::before). */
+:is(.button-primary, .nav-cta, .gate-login, .primary-action, .reset-submit, .actions .primary) { position: relative; overflow: hidden; isolation: isolate; }
+:is(.button-primary, .nav-cta, .gate-login, .primary-action, .reset-submit, .actions .primary)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .42) 50%, transparent 62%) 140% 0 / 260% 100% no-repeat;
+  opacity: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.button-primary, .nav-cta, .gate-login, .primary-action, .reset-submit, .actions .primary):hover::after {
+    opacity: 1;
+    background-position: -40% 0;
+    transition: background-position 900ms var(--spring), opacity 160ms var(--ui-ease);
+  }
+  :is(.button-secondary, .secondary-action, .btn-ghost, .reset-cancel, .actions .secondary):hover {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 10px 26px -14px rgba(0, 0, 0, 0.9);
+  }
+}
+
+/* Login: the card's top edge is a white specular line, not an orange one */
+.login_box::before { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent) !important; }
+
+/* ---------- Activity indicator: Apple's 12-spoke spinner, turned in 12 steps ---------- */
+:root {
+  --activity-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect x='53' y='4' width='14' height='34' rx='7' opacity='1.00' transform='rotate(0 60 60)'/%3E%3Crect x='53' y='4' width='14' height='34' rx='7' opacity='0.93' transform='rotate(-30 60 60)'/%3E%3Crect x='53' y='4' width='14' height='34' rx='7' opacity='0.86' transform='rotate(-60 60 60)'/%3E%3Crect x='53' y='4' width='14' height='34' rx='7' opacity='0.79' transform='rotate(-90 60 60)'/%3E%3Crect x='53' y='4' width='14' height='34' rx='7' opacity='0.72' transform='rotate(-120 60 60)'/%3E%3Crect x='53' y='4' width='14' height='34' rx='7' opacity='0.65' transform='rotate(-150 60 60)'/%3E%3Crect x='53' y='4' width='14' height='34' rx='7' opacity='0.58' transform='rotate(-180 60 60)'/%3E%3Crect x='53' y='4' width='14' height='34' rx='7' opacity='0.51' transform='rotate(-210 60 60)'/%3E%3Crect x='53' y='4' width='14' height='34' rx='7' opacity='0.44' transform='rotate(-240 60 60)'/%3E%3Crect x='53' y='4' width='14' height='34' rx='7' opacity='0.37' transform='rotate(-270 60 60)'/%3E%3Crect x='53' y='4' width='14' height='34' rx='7' opacity='0.30' transform='rotate(-300 60 60)'/%3E%3Crect x='53' y='4' width='14' height='34' rx='7' opacity='0.23' transform='rotate(-330 60 60)'/%3E%3C/svg%3E");
+}
+:is(.gate-spinner, .dt-spin, .spinner i) {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: currentColor !important;
+  -webkit-mask: var(--activity-mask) center / contain no-repeat;
+  mask: var(--activity-mask) center / contain no-repeat;
+  animation: ci-activity 1s steps(12, end) infinite !important;
+}
+:is(.gate-spinner, .dt-spin) { color: rgba(235, 235, 245, 0.72); }
+.gate-spinner { width: 28px !important; height: 28px !important; }
+@keyframes ci-activity { to { transform: rotate(360deg); } }
+
+/* ---------- Skeletons: a soft band of light passes over a glass placeholder ---------- */
+:is(.ins-skeleton, .lbp-skeleton, .nt-skel, .apx-skel, .ns-skeleton span:not(.ns-gap)) {
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0.04) 40%, rgba(255, 255, 255, 0.1) 50%, rgba(255, 255, 255, 0.04) 60%) 100% 0 / 300% 100% !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+  animation: ci-shimmer 1.8s var(--ui-ease) infinite !important;
+}
+@keyframes ci-shimmer { to { background-position: 0 0; } }
+
+/* ---------- Materialize: surfaces arrive as glass, not a plain fade ---------- */
+@keyframes ci-materialize { from { opacity: 0; filter: blur(12px); scale: .97; } }
+.login_box { animation: ci-materialize 800ms 80ms var(--spring) both; }
+.login_box.shake { animation: shake .45s var(--ease); }
+/* Dashboard: the workspace materializes when sign-in finishes and the shell is shown.
+   Transitions + @starting-style (not keyframes), so hover transitions still work afterwards. */
+body[data-auth="ready"] :is(.welcome, .system-panel, .workspace-card, .insight-card, .progress-grid .progress-tile, .ins-card,
+  .action-panel, .track, .pf-hero, .cli-hero, .apx-hero, .iv-card, .jf-card, .jh-panel, .colab-card, .cli-ref-card) {
+  transition:
+    opacity 450ms var(--ui-ease),
+    filter 550ms var(--spring),
+    scale 650ms var(--spring),
+    transform 200ms var(--ui-out),
+    border-color 200ms var(--ui-ease),
+    box-shadow 200ms var(--ui-ease);
+  @starting-style { opacity: 0; filter: blur(10px); scale: .975; }
+}
+
+/* ---------- Page loading bar (shown by /assets/glass.js when a link starts a navigation) ---------- */
+.ci-loadbar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 2147483000;
+  height: 2.5px;
+  pointer-events: none;
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: 0;
+  background: linear-gradient(90deg, var(--ui-accent-2), var(--ui-accent));
+  box-shadow: 0 0 10px rgba(255, 92, 0, .7);
+}
+html.ci-navigating .ci-loadbar { opacity: 1; animation: ci-load 10s cubic-bezier(.08, .8, .2, 1) forwards; }
+@keyframes ci-load { 0% { transform: scaleX(0); } 6% { transform: scaleX(.3); } 100% { transform: scaleX(.94); } }
+
+/* ---------- Page to page: a quick cross-fade (browsers without cross-document view transitions just navigate) ---------- */
+@view-transition { navigation: auto; }
+::view-transition-group(root) { animation-duration: 260ms; animation-timing-function: var(--ui-ease); }
+
+/* =====================================================================
    Accessibility: reduced motion = gentler, not none.
    Keyframe animations jump straight to their end state (so nothing is left
    hidden mid-animation), movement transitions are dropped, and colour/opacity
@@ -483,4 +631,16 @@ html[data-theme="light"] body :is(.welcome, .workspace-card, .insight-card, .ins
     transition-delay: 0ms !important;
   }
   :where(button, [role="button"], a):active { scale: 1 !important; }
+  @view-transition { navigation: none; }
+}
+
+/* Less transparency / more contrast win over every glass token above (they must come last to do so) */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass-fill: #0f0f12; --glass-fill-float: #111114; --glass-blur: none; --glass-blur-float: none; }
+  :is(.button-secondary, .secondary-action, .btn-ghost, .reset-cancel, .actions .secondary) { background-color: #1c1c1f !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  body > header[data-scrolled="true"], .mobile-menu { background-color: #000000 !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  :root { --glass-fill: #0d0d10; --glass-fill-float: #0d0d10; --glass-blur: none; --glass-blur-float: none; }
+  :is(.button-secondary, .secondary-action, .btn-ghost, .reset-cancel, .actions .secondary) { border-color: rgba(255, 255, 255, 0.6) !important; }
 }

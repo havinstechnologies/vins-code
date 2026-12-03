@@ -29,13 +29,14 @@ export function DashboardPage(p: Props) {
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         {p.description && <meta name="description" content={p.description} />}
-        <meta name="theme-color" content="#090705" />
+        <meta name="theme-color" content="#000000" />
         <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png" />
         <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
         <title>{p.title}</title>
         <link rel="stylesheet" href="/dashboard/base.css" />
         <link rel="stylesheet" href="/dashboard/dashboard.css" />
         <link rel="stylesheet" href="/assets/ui.css" />
+        <script src="/assets/glass.js" defer></script>
         {p.head}
       </head>
       <body class={p.bodyClass} data-auth="checking" data-page={p.page}>
