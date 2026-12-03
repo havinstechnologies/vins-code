@@ -2,13 +2,13 @@ import { h, renderDocument } from "./jsx";
 
 // Shown for every request while the site is in maintenance mode (see site.ts).
 const css = `
-  :root { color-scheme: dark; --fg: #f5f5f7; --muted: rgba(235, 235, 245, 0.6); --accent: #ff9f0a; }
+  :root { color-scheme: dark; --fg: #f5f5f7; --muted: rgba(235, 235, 245, 0.6); --accent: #ff83b9; }
   * { box-sizing: border-box; margin: 0; }
   html, body { height: 100%; }
   body {
     display: grid; place-items: center; padding: 24px 16px;
     background:
-      radial-gradient(40rem 30rem at 18% 8%, rgba(255, 92, 0, 0.28), transparent 65%),
+      radial-gradient(40rem 30rem at 18% 8%, rgba(100, 211, 255, 0.28), transparent 65%),
       radial-gradient(36rem 30rem at 90% 92%, rgba(94, 92, 230, 0.2), transparent 65%),
       #000000;
     color: var(--fg);

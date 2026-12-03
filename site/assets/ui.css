@@ -10,8 +10,8 @@
    ===================================================================== */
 
 :root {
-  --ui-accent: #ff5c00;
-  --ui-accent-2: #ffb000;
+  --ui-accent: #64d3ff;
+  --ui-accent-2: #ff7eb6;
   --ui-fill: rgba(255, 255, 255, 0.16);       /* outline buttons fill with glass on hover */
   --ui-fill-ink: #ffffff;
   --ui-ease: cubic-bezier(.4, 0, .2, 1);      /* skiper40 easing */
@@ -36,7 +36,7 @@
 /* ---------- Global polish ---------- */
 html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
 body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
-::selection { background: rgba(255, 92, 0, .35); color: #ffffff; }
+::selection { background: rgba(100, 211, 255, .35); color: #ffffff; }
 :where(input[type="checkbox"], input[type="radio"], progress, input[type="range"]) { accent-color: var(--ui-accent); }
 
 /* Slim modern scrollbars */
@@ -132,7 +132,7 @@ a:hover > .sk-arrow, a:focus-visible > .sk-arrow { opacity: 1; transform: none; 
 .mobile-menu a::after { transition: transform var(--ui-dur) var(--ui-out); }
 @media (hover: hover) and (pointer: fine) { .mobile-menu a:hover::after { transform: rotate(45deg); } }
 .mobile-menu a { transition: border-color 200ms var(--ui-ease), background-color 200ms var(--ui-ease), transform 200ms var(--ui-ease); }
-@media (hover: hover) and (pointer: fine) { .mobile-menu a:hover { border-color: rgba(255, 126, 26, .35); transform: translateX(3px); } }
+@media (hover: hover) and (pointer: fine) { .mobile-menu a:hover { border-color: rgba(116, 216, 255, .35); transform: translateX(3px); } }
 
 /* =====================================================================
    Dashboard top navigation: skiper underline inside each pill
@@ -164,7 +164,7 @@ a:hover > .sk-arrow, a:focus-visible > .sk-arrow { opacity: 1; transform: none; 
 .workspace-top-link:hover, .workspace-top-link:focus-visible,
 .workspace-top-link[aria-current="page"] { color: #ffffff !important; }
 
-/* Icons: muted at rest, white (not orange) on hover and on the current page */
+/* Icons: muted at rest, white (not blue) on hover and on the current page */
 .workspace-top-link { gap: 7px !important; line-height: 1; }
 .workspace-top-link > span:last-child { display: inline-block; line-height: 1; }
 .workspace-top-link .workspace-top-icon {
@@ -216,7 +216,7 @@ a:hover > .sk-arrow, a:focus-visible > .sk-arrow { opacity: 1; transform: none; 
   .reset-submit:hover, .task-form button:hover:not(:disabled) {
     transform: translateY(-2px);
     filter: brightness(1.08) saturate(1.05);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -1px 0 rgba(0, 0, 0, .14), 0 14px 34px -10px rgba(255, 92, 0, .6);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -1px 0 rgba(0, 0, 0, .14), 0 14px 34px -10px rgba(100, 211, 255, .6);
   }
 }
 
@@ -240,9 +240,9 @@ a:hover > .sk-arrow, a:focus-visible > .sk-arrow { opacity: 1; transform: none; 
   }
   /* Small icon / destructive buttons get a tint instead of a full fill */
   .toast-close:hover, .task-delete:hover, .reset-close:hover {
-    background-image: linear-gradient(rgba(255, 92, 0, .16), rgba(255, 92, 0, .16));
+    background-image: linear-gradient(rgba(100, 211, 255, .16), rgba(100, 211, 255, .16));
     background-size: 100% 100%;
-    color: #ffb27a !important;
+    color: #aee8ff !important;
   }
   .track-select[aria-pressed="true"]:hover { color: var(--ui-fill-ink) !important; }
 }
@@ -271,7 +271,7 @@ a:hover > .sk-arrow, a:focus-visible > .sk-arrow { opacity: 1; transform: none; 
 }
 :where(input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]), textarea, select):focus {
   outline: none;
-  border-color: rgba(255, 126, 26, .6) !important;
+  border-color: rgba(116, 216, 255, .6) !important;
   box-shadow: var(--ui-ring);
 }
 :where(input, textarea)::placeholder { transition: opacity 200ms var(--ui-ease), transform 200ms var(--ui-ease); }
@@ -294,7 +294,7 @@ a:hover > .sk-arrow, a:focus-visible > .sk-arrow { opacity: 1; transform: none; 
 @media (hover: hover) and (pointer: fine) {
   :where(.workspace-card, .insight-card, .progress-tile, .roadmap-step, .audience-card, .metric-card, .pillar-card):hover {
     border-color: rgba(255, 255, 255, 0.16);
-    box-shadow: 0 18px 40px -24px rgba(255, 92, 0, .35);
+    box-shadow: 0 18px 40px -24px rgba(100, 211, 255, .35);
   }
 }
 @media (hover: hover) and (pointer: fine) { .progress-tile:hover, .roadmap-step:hover, .metric-card:hover { transform: translateY(-3px); } }
@@ -413,19 +413,19 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(42% 46% at 6% 4%, rgba(255, 92, 0, .34), transparent 70%),
+    radial-gradient(42% 46% at 6% 4%, rgba(100, 211, 255, .34), transparent 70%),
     radial-gradient(38% 44% at 94% 10%, rgba(167, 139, 250, .26), transparent 70%),
     radial-gradient(46% 50% at 88% 94%, rgba(34, 211, 238, .2), transparent 70%),
-    radial-gradient(40% 44% at 10% 92%, rgba(255, 176, 0, .18), transparent 70%),
+    radial-gradient(40% 44% at 10% 92%, rgba(255, 126, 182, .18), transparent 70%),
     radial-gradient(30% 30% at 50% 50%, rgba(244, 114, 182, .08), transparent 70%),
-    radial-gradient(40% 36% at 58% 62%, rgba(255, 92, 0, .1), transparent 70%);
+    radial-gradient(40% 36% at 58% 62%, rgba(100, 211, 255, .1), transparent 70%);
 }
 html[data-theme="light"] body::before {
   background:
-    radial-gradient(38% 42% at 6% 4%, rgba(255, 140, 60, .26), transparent 70%),
+    radial-gradient(38% 42% at 6% 4%, rgba(136, 221, 255, .26), transparent 70%),
     radial-gradient(34% 40% at 94% 12%, rgba(167, 139, 250, .22), transparent 70%),
     radial-gradient(42% 46% at 86% 94%, rgba(34, 211, 238, .18), transparent 70%),
-    radial-gradient(36% 40% at 12% 90%, rgba(255, 196, 80, .2), transparent 70%);
+    radial-gradient(36% 40% at 12% 90%, rgba(255, 166, 205, .2), transparent 70%);
 }
 
 /* In-page surfaces: translucent base colour (keeps each surface's own tint) */
@@ -450,14 +450,14 @@ html[data-theme="light"] body :is(.welcome, .workspace-card, .insight-card, .ins
 }
 
 /* Surfaces whose fill was an opaque gradient: same tints, translucent */
-.welcome { background-image: radial-gradient(circle at 87% 15%, rgba(255, 92, 0, .16), transparent 25rem), var(--glass-sheen) !important; }
+.welcome { background-image: radial-gradient(circle at 87% 15%, rgba(100, 211, 255, .16), transparent 25rem), var(--glass-sheen) !important; }
 .progress-grid .progress-tile { background-image: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--c) 24%, transparent), transparent 60%), linear-gradient(160deg, color-mix(in srgb, var(--c) 9%, transparent), transparent 70%) !important; }
 .track { background-image: linear-gradient(150deg, color-mix(in srgb, var(--track) 12%, transparent), transparent 65%), var(--glass-sheen) !important; }
-.cli-hero { background-image: radial-gradient(70% 120% at 100% 0%, rgba(83, 230, 157, .1), transparent 60%), radial-gradient(60% 100% at 0% 100%, rgba(255, 92, 0, .14), transparent 60%), var(--glass-sheen) !important; }
-.apx-hero { background-image: radial-gradient(70% 120% at 100% 0%, rgba(34, 211, 238, .11), transparent 60%), radial-gradient(60% 100% at 0% 100%, rgba(255, 92, 0, .14), transparent 60%), var(--glass-sheen) !important; }
+.cli-hero { background-image: radial-gradient(70% 120% at 100% 0%, rgba(83, 230, 157, .1), transparent 60%), radial-gradient(60% 100% at 0% 100%, rgba(100, 211, 255, .14), transparent 60%), var(--glass-sheen) !important; }
+.apx-hero { background-image: radial-gradient(70% 120% at 100% 0%, rgba(34, 211, 238, .11), transparent 60%), radial-gradient(60% 100% at 0% 100%, rgba(100, 211, 255, .14), transparent 60%), var(--glass-sheen) !important; }
 .pillar-card { background-image: linear-gradient(155deg, color-mix(in srgb, var(--pillar) 13%, transparent), transparent 62%) !important; }
 :is(.metric-card, .mission-panel, .stack-item, .cards > .card) { background-image: var(--glass-sheen) !important; }
-.closing-panel { background-image: radial-gradient(circle at 50% 120%, rgba(255, 89, 0, .22), transparent 45%), var(--glass-sheen) !important; }
+.closing-panel { background-image: radial-gradient(circle at 50% 120%, rgba(100, 211, 255, .22), transparent 45%), var(--glass-sheen) !important; }
 .architecture-panel { background-image: radial-gradient(circle at 50% 0%, rgba(34, 211, 238, .08), transparent 32rem), var(--glass-sheen) !important; }
 .fde-panel { background-image: radial-gradient(circle at 84% 20%, rgba(167, 139, 250, .12), transparent 25rem), var(--glass-sheen) !important; }
 
@@ -483,7 +483,7 @@ html[data-theme="light"] body :is(.welcome, .workspace-card, .insight-card, .ins
 /* =====================================================================
    Liquid Glass: capsule buttons, loaders and entrances
    ---------------------------------------------------------------------
-   Neutral glass everywhere; Vins Code orange only on actions, links and
+   Neutral glass everywhere; Apple baby blue and pink only on actions, links and
    highlights. Buttons press down instantly and spring back on release;
    surfaces materialize (blur + scale + fade) instead of just fading.
    ===================================================================== */
@@ -493,10 +493,10 @@ html[data-theme="light"] body :is(.welcome, .workspace-card, .insight-card, .ins
 body > header[data-scrolled="true"] { background-color: rgba(0, 0, 0, 0.55) !important; -webkit-backdrop-filter: var(--glass-blur-float); backdrop-filter: var(--glass-blur-float); }
 .mobile-menu { background-color: rgba(10, 10, 12, 0.78) !important; -webkit-backdrop-filter: var(--glass-blur-float); backdrop-filter: var(--glass-blur-float); }
 
-/* Filled buttons: an orange capsule with light catching its top edge */
+/* Filled buttons: a baby-blue capsule with light catching its top edge */
 :is(.button-primary, .nav-cta, .mobile-cta, .gate-login, .primary-action, .input-submit, .reset-submit, .btn-primary, .actions .primary) {
   border-radius: 999px !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .42), inset 0 -1px 0 rgba(0, 0, 0, .14), 0 10px 28px -12px rgba(255, 92, 0, .55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .42), inset 0 -1px 0 rgba(0, 0, 0, .14), 0 10px 28px -12px rgba(100, 211, 255, .55);
 }
 /* Outline buttons: a clear glass capsule */
 :is(.button-secondary, .secondary-action, .btn-ghost, .reset-cancel, .actions .secondary) {
@@ -550,7 +550,7 @@ body > header[data-scrolled="true"] { background-color: rgba(0, 0, 0, 0.55) !imp
   }
 }
 
-/* Login: the card's top edge is a white specular line, not an orange one */
+/* Login: the card's top edge is a white specular line, not a coloured one */
 .login_box::before { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent) !important; }
 
 /* ---------- Activity indicator: Apple's 12-spoke spinner, turned in 12 steps ---------- */
@@ -596,7 +596,7 @@ body > header[data-scrolled="true"] { background-color: rgba(0, 0, 0, 0.55) !imp
   transform-origin: left;
   opacity: 0;
   background: linear-gradient(90deg, var(--ui-accent-2), var(--ui-accent));
-  box-shadow: 0 0 10px rgba(255, 92, 0, .7);
+  box-shadow: 0 0 10px rgba(100, 211, 255, .7);
 }
 html.ci-navigating .ci-loadbar { opacity: 1; animation: ci-load 10s cubic-bezier(.08, .8, .2, 1) forwards; }
 @keyframes ci-load { 0% { transform: scaleX(0); } 6% { transform: scaleX(.3); } 100% { transform: scaleX(.94); } }

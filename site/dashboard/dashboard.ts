@@ -695,8 +695,8 @@ const renderReadiness = () => {
         stroke-dashoffset="${circumference * (1 - score / 100)}" transform="rotate(-90 50 50)"></circle>
       <defs>
         <linearGradient id="readiness-gradient" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#ffb000"></stop>
-          <stop offset="1" stop-color="#ff5c00"></stop>
+          <stop offset="0" stop-color="#ff7eb6"></stop>
+          <stop offset="1" stop-color="#64d3ff"></stop>
         </linearGradient>
       </defs>
     </svg>

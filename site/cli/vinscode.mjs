@@ -23,7 +23,7 @@ const TIMEOUT = Number(process.env.VINSCODE_TIMEOUT) || 60000;   // ms to wait f
 // ---------- terminal styling ----------
 const tty = process.stdout.isTTY && !process.env.NO_COLOR;
 const paint = (code) => (s) => (tty ? `\x1b[${code}m${s}\x1b[0m` : String(s));
-const c = { bold: paint("1"), dim: paint("2"), italic: paint("3"), orange: paint("38;5;208"), amber: paint("38;5;214"), cyan: paint("36"), green: paint("32"), red: paint("31"), gray: paint("90"), mag: paint("35") };
+const c = { bold: paint("1"), dim: paint("2"), italic: paint("3"), blue: paint("38;5;117"), pink: paint("38;5;211"), cyan: paint("36"), green: paint("32"), red: paint("31"), gray: paint("90"), mag: paint("35") };
 const out = (s = "") => process.stdout.write(`${s}\n`);
 const err = (s) => process.stderr.write(`${c.red("✖")} ${s}\n`);
 const width = () => Math.min(process.stdout.columns || 100, 110);
@@ -41,7 +41,7 @@ function banner() {
   ];
   const compact = ["▄▀▀ ▄▀▄ █▀▄ ██▀   █ █▄ █ █ ▀█▀", "▀▄▄ ▀▄▀ █▄▀ █▄▄   █ █ ▀█ █  █ "];
   const lines = width() >= 72 ? wide : compact;
-  lines.forEach((line, index) => out((index % 2 ? c.amber : c.orange)(c.bold(center(line)))));
+  lines.forEach((line, index) => out((index % 2 ? c.pink : c.blue)(c.bold(center(line)))));
   out(c.gray(center(`Vins Code CLI  ·  v${VERSION}`)));
 }
 
@@ -57,9 +57,9 @@ function markdownLines() {
       .replace(/`([^`]+)`/g, (_, x) => c.cyan(x))
       .replace(/\*\*([^*]+)\*\*/g, (_, x) => c.bold(x))
       .replace(/(^|\s)\*([^*\s][^*]*)\*(?=\s|$)/g, (_, a, x) => a + c.italic(x));
-    if (/^#{1,6}\s/.test(l)) l = c.bold(c.amber(l.replace(/^#{1,6}\s*/, "")));
-    else if (/^\s*[-*]\s+/.test(l)) l = l.replace(/^(\s*)[-*]\s+/, (_, sp) => `${sp}${c.orange("•")} `);
-    else if (/^\s*\d+\.\s+/.test(l)) l = l.replace(/^(\s*)(\d+)\.\s+/, (_, sp, n) => `${sp}${c.orange(n + ".")} `);
+    if (/^#{1,6}\s/.test(l)) l = c.bold(c.pink(l.replace(/^#{1,6}\s*/, "")));
+    else if (/^\s*[-*]\s+/.test(l)) l = l.replace(/^(\s*)[-*]\s+/, (_, sp) => `${sp}${c.blue("•")} `);
+    else if (/^\s*\d+\.\s+/.test(l)) l = l.replace(/^(\s*)(\d+)\.\s+/, (_, sp, n) => `${sp}${c.blue(n + ".")} `);
     return `  ${l}`;
   };
   md.inCode = () => inCode;
@@ -122,7 +122,7 @@ function spinner(label) {
   let i = 0, stopped = false;
   const t0 = Date.now();
   const timer = setInterval(() => {
-    process.stdout.write(`\r  ${c.orange(frames[i++ % frames.length])} ${c.gray(`${label} ${((Date.now() - t0) / 1000).toFixed(1)}s`)}   `);
+    process.stdout.write(`\r  ${c.blue(frames[i++ % frames.length])} ${c.gray(`${label} ${((Date.now() - t0) / 1000).toFixed(1)}s`)}   `);
   }, 80);
   return { stop() { if (stopped) return; stopped = true; clearInterval(timer); process.stdout.write("\r\x1b[2K"); } };
 }
@@ -215,7 +215,7 @@ async function login() {
   out();
   out(`  ${c.bold("Sign in to Vins Code")}`);
   out(`  1. Open ${c.cyan(start.verification_uri_complete)}`);
-  out(`  2. Check the code matches:  ${c.bold(c.amber(start.user_code))}`);
+  out(`  2. Check the code matches:  ${c.bold(c.pink(start.user_code))}`);
   out(`  3. Click ${c.bold("Approve")}`);
   out();
   if (!process.env.VINSCODE_NO_BROWSER && openBrowser(start.verification_uri_complete)) out(c.gray("  (Opened your browser.)"));
@@ -402,7 +402,7 @@ async function chat() {
   let lastAnswer = "";
   let pendingAction = null;
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: tty, historySize: 300, completer, tabSize: 2 });
-  const prompt = () => { rl.setPrompt(c.orange(c.bold("you › "))); rl.prompt(); };
+  const prompt = () => { rl.setPrompt(c.blue(c.bold("you › "))); rl.prompt(); };
   let buffer = "";
   let busy = false;
   let answering = null;   // AbortController of the answer being received
@@ -479,7 +479,7 @@ async function chat() {
 
   prompt();
   for await (const raw of rl) {
-    if (typedAhead > 0) { typedAhead--; out(`${c.orange(c.bold("you › "))}${raw}`); }
+    if (typedAhead > 0) { typedAhead--; out(`${c.blue(c.bold("you › "))}${raw}`); }
     if (raw.endsWith("\\")) { buffer += raw.slice(0, -1) + "\n"; rl.setPrompt(c.gray("    … ")); rl.prompt(); continue; }
     const line = (buffer + raw).trim(); buffer = "";
     if (!line) { prompt(); continue; }

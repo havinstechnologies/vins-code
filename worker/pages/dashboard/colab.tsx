@@ -33,8 +33,8 @@ export default () => (
         <section class="colab-launch" aria-labelledby="colab-heading">
           <div class="colab-card">
             <svg class="colab-logo" viewBox="0 0 48 24" width="72" height="36" aria-hidden="true" focusable="false">
-              <circle cx="13" cy="12" r="9" fill="none" stroke="#f9ab00" stroke-width="5"></circle>
-              <circle cx="35" cy="12" r="9" fill="none" stroke="#e8710a" stroke-width="5"></circle>
+              <circle cx="13" cy="12" r="9" fill="none" stroke="#ff75b1" stroke-width="5"></circle>
+              <circle cx="35" cy="12" r="9" fill="none" stroke="#52ceff" stroke-width="5"></circle>
             </svg>
             <h2 id="colab-heading">Google Colab</h2>
             <p>Run Python notebooks in the cloud with free GPUs and save your work to Google Drive.</p>

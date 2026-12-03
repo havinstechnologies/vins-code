@@ -73,27 +73,27 @@ export default () => (
             {" "}
             <span class="hero-beam"></span>
             {" "}
-            <span class="hero-particle" style="--particle-x:9%;--particle-y:29%;--particle-duration:7.2s;--particle-delay:-2s;--particle-color:#ff8a24"></span>
+            <span class="hero-particle" style="--particle-x:9%;--particle-y:29%;--particle-duration:7.2s;--particle-delay:-2s;--particle-color:#7ad9ff"></span>
             {" "}
-            <span class="hero-particle" style="--particle-x:22%;--particle-y:76%;--particle-duration:8.5s;--particle-delay:-5s;--particle-size:2px;--particle-color:#ffb000"></span>
+            <span class="hero-particle" style="--particle-x:22%;--particle-y:76%;--particle-duration:8.5s;--particle-delay:-5s;--particle-size:2px;--particle-color:#ff7eb6"></span>
             {" "}
             <span class="hero-particle" style="--particle-x:47%;--particle-y:18%;--particle-duration:6.8s;--particle-delay:-3.4s;--particle-color:#22d3ee"></span>
             {" "}
-            <span class="hero-particle" style="--particle-x:63%;--particle-y:82%;--particle-duration:9s;--particle-delay:-6s;--particle-size:4px;--particle-color:#ff5c00"></span>
+            <span class="hero-particle" style="--particle-x:63%;--particle-y:82%;--particle-duration:9s;--particle-delay:-6s;--particle-size:4px;--particle-color:#64d3ff"></span>
             {" "}
-            <span class="hero-particle" style="--particle-x:79%;--particle-y:24%;--particle-duration:7.8s;--particle-delay:-1.3s;--particle-size:2px;--particle-color:#ffcf68"></span>
+            <span class="hero-particle" style="--particle-x:79%;--particle-y:24%;--particle-duration:7.8s;--particle-delay:-1.3s;--particle-size:2px;--particle-color:#ffb3d4"></span>
             {" "}
             <span class="hero-particle" style="--particle-x:92%;--particle-y:66%;--particle-duration:8.2s;--particle-delay:-4.7s;--particle-color:#22d3ee"></span>
             {" "}
-            <span class="hero-particle" style="--particle-x:14%;--particle-y:54%;--particle-duration:6.4s;--particle-delay:-3.1s;--particle-size:5px;--particle-color:#ff5c00"></span>
+            <span class="hero-particle" style="--particle-x:14%;--particle-y:54%;--particle-duration:6.4s;--particle-delay:-3.1s;--particle-size:5px;--particle-color:#64d3ff"></span>
             {" "}
-            <span class="hero-particle" style="--particle-x:34%;--particle-y:38%;--particle-duration:7.1s;--particle-delay:-5.8s;--particle-color:#ffd166"></span>
+            <span class="hero-particle" style="--particle-x:34%;--particle-y:38%;--particle-duration:7.1s;--particle-delay:-5.8s;--particle-color:#ffb2d3"></span>
             {" "}
             <span class="hero-particle" style="--particle-x:55%;--particle-y:69%;--particle-duration:5.9s;--particle-delay:-1.9s;--particle-size:3px;--particle-color:#22d3ee"></span>
             {" "}
             <span class="hero-particle" style="--particle-x:71%;--particle-y:44%;--particle-duration:6.7s;--particle-delay:-4.2s;--particle-size:5px;--particle-color:#a78bfa"></span>
             {" "}
-            <span class="hero-particle" style="--particle-x:85%;--particle-y:78%;--particle-duration:7.5s;--particle-delay:-2.6s;--particle-color:#ff8a24"></span>
+            <span class="hero-particle" style="--particle-x:85%;--particle-y:78%;--particle-duration:7.5s;--particle-delay:-2.6s;--particle-color:#7ad9ff"></span>
             {" "}
             <span class="hero-particle" style="--particle-x:96%;--particle-y:35%;--particle-duration:6.2s;--particle-delay:-5.1s;--particle-size:3px;--particle-color:#22d3ee"></span>
           </div>
@@ -146,7 +146,7 @@ export default () => (
                   </div>
                   <div class="tool-slot">
                     <div class="tool-face">
-                      <div class="tool-badge" style="--tool:#ff9900">
+                      <div class="tool-badge" style="--tool:#ff7eb6">
                         <span class="tool-mark">
                           <img class="logo-wide" src="/assets/tools/aws.svg" alt="AWS logo" />
                         </span>
@@ -166,7 +166,7 @@ export default () => (
                   </div>
                   <div class="tool-slot">
                     <div class="tool-face">
-                      <div class="tool-badge" style="--tool:#f05032">
+                      <div class="tool-badge" style="--tool:#79d9ff">
                         <span class="tool-mark">
                           <img src="/assets/tools/github.svg" alt="GitHub logo" />
                         </span>
@@ -228,7 +228,7 @@ export default () => (
                   </div>
                   <div class="tool-slot">
                     <div class="tool-face">
-                      <div class="tool-badge ai" style="--tool:#fbbf24">
+                      <div class="tool-badge ai" style="--tool:#ff8ebf">
                         <span class="tool-mark">
                           <img src="/assets/tools/huggingface.svg" alt="Hugging Face logo" />
                         </span>

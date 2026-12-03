@@ -144,18 +144,18 @@ export default () => (
               <svg class="iv-toon" id="iv-toon" data-state="idle" viewBox="0 0 200 220" role="img" aria-label="Cartoon AI interviewer">
                 <defs>
                   <radialGradient id="cz-glow" cx="50%" cy="45%" r="55%">
-                    <stop offset="0" stop-color="#ff7a1a" stop-opacity=".35"></stop>
-                    <stop offset="1" stop-color="#ff7a1a" stop-opacity="0"></stop>
+                    <stop offset="0" stop-color="#74d8ff" stop-opacity=".35"></stop>
+                    <stop offset="1" stop-color="#74d8ff" stop-opacity="0"></stop>
                   </radialGradient>
                   {" "}
                   <linearGradient id="cz-jacket" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stop-color="#ff7d1f"></stop>
-                    <stop offset="1" stop-color="#e85a00"></stop>
+                    <stop offset="0" stop-color="#77d8ff"></stop>
+                    <stop offset="1" stop-color="#44caff"></stop>
                   </linearGradient>
                   {" "}
                   <radialGradient id="cz-skin" cx="42%" cy="38%" r="70%">
-                    <stop offset="0" stop-color="#ffd9b8"></stop>
-                    <stop offset="1" stop-color="#efbb92"></stop>
+                    <stop offset="0" stop-color="#d4f3ff"></stop>
+                    <stop offset="1" stop-color="#b3e9ff"></stop>
                   </radialGradient>
                   {" "}
                   <g id="cz-palm">
@@ -186,18 +186,18 @@ export default () => (
                   <circle class="cz-aura" cx="100" cy="100" r="98" fill="url(#cz-glow)"></circle>
                 </g>
                 {" "}
-                <g class="cz-listen" fill="none" stroke="#ffb000" stroke-width="4" stroke-linecap="round">
+                <g class="cz-listen" fill="none" stroke="#ff7eb6" stroke-width="4" stroke-linecap="round">
                   <path d="M168 78 q10 14 0 28"></path>
                   <path d="M178 70 q16 22 0 44"></path>
                 </g>
                 {" "}
-                <g class="cz-think" fill="#ffd27a">
+                <g class="cz-think" fill="#ffbcd9">
                   <circle cx="150" cy="40" r="5"></circle>
                   <circle cx="164" cy="28" r="7"></circle>
                   <circle cx="182" cy="14" r="9"></circle>
                 </g>
                 {" "}
-                <g class="cz-sparks" fill="#ffd27a">
+                <g class="cz-sparks" fill="#ffbcd9">
                   <path d="M30 40 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z"></path>
                   <path d="M172 60 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5z"></path>
                   <path d="M40 140 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"></path>
@@ -208,13 +208,13 @@ export default () => (
                   <g class="cz-body">
                     <path d="M28 222 C30 176 64 154 100 154 C136 154 170 176 172 222 Z" fill="url(#cz-jacket)"></path>
                     {" "}
-                    <path d="M58 222 C62 196 70 180 84 168 M142 222 C138 196 130 180 116 168" fill="none" stroke="#c94e00" stroke-width="2" opacity=".6"></path>
+                    <path d="M58 222 C62 196 70 180 84 168 M142 222 C138 196 130 180 116 168" fill="none" stroke="#19beff" stroke-width="2" opacity=".6"></path>
                     {" "}
                     <path d="M84 156 L100 182 L116 156 Z" fill="#fff6eb"></path>
                     {" "}
                     <path d="M96 166 L104 166 L107 200 L100 208 L93 200 Z" fill="#1f140c"></path>
                     {" "}
-                    <rect x="88" y="132" width="24" height="26" rx="10" fill="#e9b48b"></rect>
+                    <rect x="88" y="132" width="24" height="26" rx="10" fill="#abe7ff"></rect>
                     {" "}
                     <g class="cz-head">
                       <circle cx="48" cy="96" r="11" fill="#eab48a"></circle>
@@ -247,10 +247,10 @@ export default () => (
                         <circle class="cz-cheek" cx="66" cy="112" r="7" fill="#ff8a7a" opacity=".35"></circle>
                         <circle class="cz-cheek" cx="134" cy="112" r="7" fill="#ff8a7a" opacity=".35"></circle>
                         {" "}
-                        <path class="cz-smile" d="M84 118 q16 14 32 0" fill="none" stroke="#7a2e1a" stroke-width="4" stroke-linecap="round"></path>
+                        <path class="cz-smile" d="M84 118 q16 14 32 0" fill="none" stroke="#0094ce" stroke-width="4" stroke-linecap="round"></path>
                         {" "}
                         <g class="cz-talk">
-                          <ellipse cx="100" cy="122" rx="13" ry="9" fill="#5a1d10"></ellipse>
+                          <ellipse cx="100" cy="122" rx="13" ry="9" fill="#006a94"></ellipse>
                           {" "}
                           <ellipse cx="100" cy="127" rx="7" ry="3.5" fill="#ff8a7a"></ellipse>
                           {" "}
@@ -264,32 +264,32 @@ export default () => (
                     </g>
                     {" "}
                     <g class="cz-arm cz-arm-l" fill="none" stroke-linecap="round">
-                      <path class="cz-arm-o" stroke="#b94a00" stroke-width="19" d="M54 176 Q44 210 46 244"></path>
-                      <path class="cz-arm-f" stroke="#ff7417" stroke-width="15" d="M54 176 Q44 210 46 244"></path>
+                      <path class="cz-arm-o" stroke="#03b7ff" stroke-width="19" d="M54 176 Q44 210 46 244"></path>
+                      <path class="cz-arm-f" stroke="#72d7ff" stroke-width="15" d="M54 176 Q44 210 46 244"></path>
                     </g>
                     {" "}
                     <g class="cz-arm cz-arm-r" fill="none" stroke-linecap="round">
-                      <path class="cz-arm-o" stroke="#b94a00" stroke-width="19" d="M146 176 Q156 210 154 244"></path>
-                      <path class="cz-arm-f" stroke="#ff7417" stroke-width="15" d="M146 176 Q156 210 154 244"></path>
+                      <path class="cz-arm-o" stroke="#03b7ff" stroke-width="19" d="M146 176 Q156 210 154 244"></path>
+                      <path class="cz-arm-f" stroke="#72d7ff" stroke-width="15" d="M146 176 Q156 210 154 244"></path>
                     </g>
                     {" "}
                     <g class="cz-hand cz-hand-l" data-shape="open" transform="translate(46 244) rotate(180) scale(-1 1)">
                       <rect class="cz-cuff" fill="#fff6eb" stroke="#d9c7b4" stroke-width="1" x="-9" y="-2" width="18" height="7" rx="3.5"></rect>
                       {" "}
                       <g class="cz-h-open">
-                        <use href="#cz-palm" class="cz-h-line" fill="#f7caa3" stroke="#b9784f" stroke-width="2.6" stroke-linejoin="round"></use>
-                        <use href="#cz-palm" fill="#f7caa3"></use>
+                        <use href="#cz-palm" class="cz-h-line" fill="#c2eeff" stroke="#b9784f" stroke-width="2.6" stroke-linejoin="round"></use>
+                        <use href="#cz-palm" fill="#c2eeff"></use>
                       </g>
                       {" "}
                       <g class="cz-h-fist">
-                        <use href="#cz-fist" class="cz-h-line" fill="#f7caa3" stroke="#b9784f" stroke-width="2.6" stroke-linejoin="round"></use>
-                        <use href="#cz-fist" fill="#f7caa3"></use>
+                        <use href="#cz-fist" class="cz-h-line" fill="#c2eeff" stroke="#b9784f" stroke-width="2.6" stroke-linejoin="round"></use>
+                        <use href="#cz-fist" fill="#c2eeff"></use>
                         <path class="cz-h-crease" fill="none" stroke="#c98d66" stroke-width="1.3" stroke-linecap="round" d="M-3.6 -16 v4.5 M.4 -16.4 v5 M4.4 -16 v4.5"></path>
                       </g>
                       {" "}
                       <g class="cz-h-thumb">
-                        <use href="#cz-thumbup" class="cz-h-line" fill="#f7caa3" stroke="#b9784f" stroke-width="2.6" stroke-linejoin="round"></use>
-                        <use href="#cz-thumbup" fill="#f7caa3"></use>
+                        <use href="#cz-thumbup" class="cz-h-line" fill="#c2eeff" stroke="#b9784f" stroke-width="2.6" stroke-linejoin="round"></use>
+                        <use href="#cz-thumbup" fill="#c2eeff"></use>
                         <path class="cz-h-crease" fill="none" stroke="#c98d66" stroke-width="1.3" stroke-linecap="round" d="M-5 -10.5 h10 M-5 -6 h10"></path>
                       </g>
                     </g>
@@ -298,19 +298,19 @@ export default () => (
                       <rect class="cz-cuff" fill="#fff6eb" stroke="#d9c7b4" stroke-width="1" x="-9" y="-2" width="18" height="7" rx="3.5"></rect>
                       {" "}
                       <g class="cz-h-open">
-                        <use href="#cz-palm" class="cz-h-line" fill="#f7caa3" stroke="#b9784f" stroke-width="2.6" stroke-linejoin="round"></use>
-                        <use href="#cz-palm" fill="#f7caa3"></use>
+                        <use href="#cz-palm" class="cz-h-line" fill="#c2eeff" stroke="#b9784f" stroke-width="2.6" stroke-linejoin="round"></use>
+                        <use href="#cz-palm" fill="#c2eeff"></use>
                       </g>
                       {" "}
                       <g class="cz-h-fist">
-                        <use href="#cz-fist" class="cz-h-line" fill="#f7caa3" stroke="#b9784f" stroke-width="2.6" stroke-linejoin="round"></use>
-                        <use href="#cz-fist" fill="#f7caa3"></use>
+                        <use href="#cz-fist" class="cz-h-line" fill="#c2eeff" stroke="#b9784f" stroke-width="2.6" stroke-linejoin="round"></use>
+                        <use href="#cz-fist" fill="#c2eeff"></use>
                         <path class="cz-h-crease" fill="none" stroke="#c98d66" stroke-width="1.3" stroke-linecap="round" d="M-3.6 -16 v4.5 M.4 -16.4 v5 M4.4 -16 v4.5"></path>
                       </g>
                       {" "}
                       <g class="cz-h-thumb">
-                        <use href="#cz-thumbup" class="cz-h-line" fill="#f7caa3" stroke="#b9784f" stroke-width="2.6" stroke-linejoin="round"></use>
-                        <use href="#cz-thumbup" fill="#f7caa3"></use>
+                        <use href="#cz-thumbup" class="cz-h-line" fill="#c2eeff" stroke="#b9784f" stroke-width="2.6" stroke-linejoin="round"></use>
+                        <use href="#cz-thumbup" fill="#c2eeff"></use>
                         <path class="cz-h-crease" fill="none" stroke="#c98d66" stroke-width="1.3" stroke-linecap="round" d="M-5 -10.5 h10 M-5 -6 h10"></path>
                       </g>
                     </g>

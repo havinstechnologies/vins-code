@@ -264,7 +264,7 @@ export function confetti() {
   const resize = () => { canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr; };
   resize();
   const ctx = canvas.getContext("2d");
-  const colors = ["#ff5c00", "#ffb000", "#ffd27a", "#53e69d", "#fff6eb", "#ff8a7a"];
+  const colors = ["#64d3ff", "#ff7eb6", "#ffbcd9", "#53e69d", "#fff6eb", "#ff8a7a"];
   const parts = Array.from({ length: 160 }, (_, i) => {
     const fromLeft = i % 2 === 0;
     const a = (fromLeft ? -60 : -120) * (Math.PI / 180) + (Math.random() - 0.5) * 0.9;

@@ -155,8 +155,8 @@ const STAT_DEFS = [
   { key: "learners", label: "Learners", c: "#22d3ee" },
   { key: "online", label: "Online now", c: "#53e69d" },
   { key: "avg", label: "Average points", c: "#a78bfa" },
-  { key: "top", label: "Top score", c: "#ffb000" },
-  { key: "streak", label: "Longest streak", c: "#ff7a45", suffix: "d" },
+  { key: "top", label: "Top score", c: "#ff7eb6" },
+  { key: "streak", label: "Longest streak", c: "#8edfff", suffix: "d" },
   { key: "rank", label: "Your rank", c: "#f472b6", prefix: "#" },
 ];
 const statEls = new Map(STAT_DEFS.map((s, i) => {

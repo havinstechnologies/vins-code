@@ -19,7 +19,7 @@ const firebaseConfig = {
 
 const DAY = 86400000;
 const SVG_NS = "http://www.w3.org/2000/svg";
-const COLORS = ["#53e69d", "#22d3ee", "#a78bfa", "#ffb000", "#ff7a45", "#f472b6", "#94a3b8"];
+const COLORS = ["#53e69d", "#22d3ee", "#a78bfa", "#ff7eb6", "#8edfff", "#f472b6", "#94a3b8"];
 const GROUPS = {
   task_added: "Tasks", task_completed: "Tasks", task_reopened: "Tasks", task_deleted: "Tasks",
   practice_solved: "Practice", practice_unsolved: "Practice",

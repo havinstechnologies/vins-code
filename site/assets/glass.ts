@@ -1,4 +1,4 @@
-// Page loading bar: a thin orange line crawls along the top while the next page loads after a link click.
+// Page loading bar: a thin blue-to-pink line crawls along the top while the next page loads after a link click.
 // Styles live in /assets/ui.css (.ci-loadbar, html.ci-navigating). Plain script, loaded with defer on every page.
 (() => {
   const root = document.documentElement;

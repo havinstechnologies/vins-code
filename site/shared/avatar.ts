@@ -4,12 +4,12 @@
 
 import { MASCOT_IDS, CUSTOM, isMascotSheetURL, mascotThumbURL, savedMascot, randomMascotId } from "./mascot.js";
 
-export const SKINS = ["#ffe0bd", "#ffd1a4", "#f1c27d", "#e0ac69", "#c68642", "#a8693a", "#8d5524", "#5c3a21"];
-export const HAIR_COLORS = ["#1c1410", "#3b2416", "#6b4226", "#a0612b", "#d9a441", "#f0d58c", "#9ca3af", "#7c3aed", "#ef4444", "#22d3ee"];
-export const BGS = ["#22d3ee", "#53e69d", "#a78bfa", "#ffb000", "#f472b6", "#ff7a45", "#60a5fa", "#34d399", "#facc15", "#94a3b8"];
-export const SHIRTS = ["#1e293b", "#7c3aed", "#0ea5e9", "#16a34a", "#db2777", "#ea580c", "#475569", "#0891b2", "#b91c1c", "#f5f5f4"];
+export const SKINS = ["#d7f4ff", "#c8efff", "#ffb6d6", "#ffa3cb", "#69d5ff", "#3cc8ff", "#00b1f6", "#007dae"];
+export const HAIR_COLORS = ["#1c1410", "#005171", "#0091ca", "#1cbfff", "#ff8cbe", "#ffbdda", "#9ca3af", "#7c3aed", "#ef4444", "#22d3ee"];
+export const BGS = ["#22d3ee", "#53e69d", "#a78bfa", "#ff7eb6", "#f472b6", "#8edfff", "#60a5fa", "#34d399", "#facc15", "#94a3b8"];
+export const SHIRTS = ["#1e293b", "#7c3aed", "#0ea5e9", "#16a34a", "#db2777", "#57d0ff", "#475569", "#0891b2", "#b91c1c", "#f5f5f4"];
 
-const INK = "#1f1300", LIP = "#7a2e1f";
+const INK = "#1f1300", LIP = "#0099d5";
 
 const HAIRSTYLES = [
   { name: "Short", draw: (c) => `<path d="M16 30c0-11 7-18 16-18s16 7 16 18c-3-6-8-9-16-9s-13 3-16 9z" fill="${c}"/>` },

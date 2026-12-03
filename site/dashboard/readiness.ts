@@ -3,7 +3,7 @@
 // that were removed (Courses, Learning path), so 100% was impossible. This re-draws the same card:
 // removed parts are dropped, the remaining weights are rescaled to 100, and every part shows a %.
 const REMOVED = new Set(["Course lessons", "Learning path chosen"]);
-const COLORS = ["#22d3ee", "#53e69d", "#ffb000", "#a78bfa", "#f472b6", "#ff7a45"];
+const COLORS = ["#22d3ee", "#53e69d", "#ff7eb6", "#a78bfa", "#f472b6", "#8edfff"];
 const NEXT = {
   "Practice problems": "Solve another practice problem",
   "Tasks completed": "Complete another task",
