@@ -3,6 +3,9 @@
 // every page is a TSX component under worker/pages, rendered here (the site has no .html files).
 // While MAINTENANCE is "on" (wrangler.json vars), every request gets the "under construction"
 // page instead (503 + Retry-After, so search engines treat it as temporary).
+// Owner preview: opening any page once with ?preview=<PREVIEW_KEY> (a Worker secret) sets a cookie that
+// lets that browser see the real site for PREVIEW_DAYS; everyone else still gets the maintenance page.
+// Changing or deleting the secret signs every preview browser out.
 
 import { renderDocument } from "./jsx";
 import { notFound, pageHeaders, pages, redirects } from "./routes";
@@ -11,12 +14,32 @@ import { maintenancePage } from "./maintenance";
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
   MAINTENANCE?: string;
+  PREVIEW_KEY?: string;
 }
 
 // Files the maintenance page itself needs.
 const MAINTENANCE_FILES = new Set(["/code-init-logo.png", "/assets/favicon.png", "/assets/apple-touch-icon.png"]);
 
+const PREVIEW_COOKIE = "ci_preview";
+const PREVIEW_DAYS = 30;
+
 const rendered = new Map<string, string>();
+
+async function sha256(text: string): Promise<string> {
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Constant-time compare, so response timing can't reveal the preview pass.
+function same(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+const cookie = (request: Request, name: string) =>
+  request.headers.get("cookie")?.split(/;\s*/).find((c) => c.startsWith(name + "="))?.slice(name.length + 1) ?? "";
 
 function html(body: string, status: number, extra: Record<string, string> = {}, head = false): Response {
   return new Response(head ? null : body, {
@@ -39,7 +62,23 @@ export default {
 
     if (env.MAINTENANCE === "on") {
       if (MAINTENANCE_FILES.has(path)) return env.ASSETS.fetch(request);
-      return html(maintenancePage, 503, { "cache-control": "no-store", "retry-after": "86400" }, head);
+      // The cookie holds a hash of the key, never the key itself.
+      const pass = env.PREVIEW_KEY ? await sha256(`codeinit-preview:${env.PREVIEW_KEY}`) : "";
+      const given = url.searchParams.get("preview");
+      if (pass && given !== null && same(await sha256(`codeinit-preview:${given}`), pass)) {
+        url.searchParams.delete("preview");
+        return new Response(null, {
+          status: 302,
+          headers: {
+            location: url.pathname + url.search,
+            "set-cookie": `${PREVIEW_COOKIE}=${pass}; Max-Age=${PREVIEW_DAYS * 86400}; Path=/; Secure; HttpOnly; SameSite=Lax`,
+            "cache-control": "no-store",
+          },
+        });
+      }
+      if (!pass || !same(cookie(request, PREVIEW_COOKIE), pass)) {
+        return html(maintenancePage, 503, { "cache-control": "no-store", "retry-after": "86400" }, head);
+      }
     }
 
     // Coarse location of the visitor (saved with each login record): what Cloudflare sees for the request.
