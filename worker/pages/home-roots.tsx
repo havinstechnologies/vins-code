@@ -5,7 +5,8 @@ import { h } from "../jsx";
 // from the centre to its service, with two thin side roots. The SVG's viewBox is 0..100, so a root's end
 // lands under its badge. home.css grows the roots and pops the badges in; home.ts lights a root on hover.
 
-interface Tool { name: string; icon: string; alt: string; color: string; x: number; y: number; bend: number; ai?: boolean; wide?: boolean }
+// `also`: more logos shown overlapped beside the first one (the multi-cloud sandbox)
+interface Tool { name: string; icon: string; alt: string; color: string; x: number; y: number; bend: number; ai?: boolean; wide?: boolean; also?: { icon: string; alt: string }[] }
 
 const TOOLS: Tool[] = [
   { name: "GenAI", icon: "genai.svg", alt: "Google Gemini logo", color: "#22d3ee", x: 15, y: 13, bend: 1, ai: true },
@@ -14,7 +15,8 @@ const TOOLS: Tool[] = [
   { name: "Vector AI", icon: "vector.svg", alt: "Qdrant vector database logo", color: "#fb7185", x: 70, y: 31, bend: -1, ai: true },
   { name: "Models", icon: "llm.svg", alt: "Ollama logo", color: "#a78bfa", x: 87, y: 45, bend: 1, ai: true },
   { name: "Python", icon: "python.svg", alt: "Python logo", color: "#ffd43b", x: 75, y: 66, bend: -1, ai: true },
-  { name: "Cloud", icon: "aws.svg", alt: "AWS logo", color: "#ff7eb6", x: 86, y: 86, bend: 1, wide: true },
+  { name: "Multi-cloud Sandbox", icon: "aws.svg", alt: "AWS logo", color: "#ff7eb6", x: 79, y: 85, bend: 1, wide: true,
+    also: [{ icon: "azure.svg", alt: "Microsoft Azure logo" }, { icon: "gcp.svg", alt: "Google Cloud logo" }] },
   { name: "LangChain", icon: "langchain.svg", alt: "LangChain logo", color: "#10b981", x: 56, y: 94, bend: -1, ai: true },
   { name: "Terraform", icon: "terraform.svg", alt: "Terraform logo", color: "#7b42bc", x: 24, y: 87, bend: 1 },
   { name: "Hugging Face", icon: "huggingface.svg", alt: "Hugging Face logo", color: "#ff8ebf", x: 15, y: 67, bend: -1, ai: true },
@@ -61,7 +63,7 @@ function root(tool: Tool) {
 }
 
 export const HeroRoots = () => (
-  <div class="ecosystem" role="img" aria-label="Vins Code at the root of DevOps, cloud, LLM and generative AI technologies">
+  <div class="ecosystem" role="img" aria-label="Vins Code at the root of DevOps, a multi-cloud sandbox (AWS, Azure, Google Cloud), LLM and generative AI technologies">
     <svg class="roots" viewBox="0 0 100 100" aria-hidden="true">
       <defs>
         <radialGradient id="root-ink" gradientUnits="userSpaceOnUse" cx="50" cy="50" r="52">
@@ -92,6 +94,11 @@ export const HeroRoots = () => (
           <span class="tool-mark">
             <img class={tool.wide ? "logo-wide" : undefined} src={`/assets/tools/${tool.icon}`} alt={tool.alt} />
           </span>
+          {tool.also?.map((more) => (
+            <span class="tool-mark tool-mark-also">
+              <img src={`/assets/tools/${more.icon}`} alt={more.alt} />
+            </span>
+          ))}
           <span class="tool-name">{tool.name}</span>
         </div>
       </div>

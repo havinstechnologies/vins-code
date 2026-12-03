@@ -19,11 +19,7 @@ export default () => (
     <body>
       <a class="skip-link" href="#top">Skip to content</a>
       <div class="noise" aria-hidden="true"></div>
-      <div class="pointer-glow" aria-hidden="true"></div>
       <header id="site-header">
-        <div class="scroll-progress" aria-hidden="true">
-          <span></span>
-        </div>
         <nav class="container" aria-label="Main navigation">
           <a class="brand" href="#top" aria-label="Vins Code home">
             <img src="/assets/vins-code-logo.png" alt="Vins Code logo" />
@@ -177,6 +173,7 @@ export default () => (
                 <span class="capability">AI architecture</span>
                 <span class="capability">Production software</span>
                 <span class="capability">Cloud integration</span>
+                <span class="capability">Multi-cloud sandbox</span>
                 <span class="capability">Security</span>
                 <span class="capability">Evaluation</span>
                 <span class="capability">Observability</span>
@@ -440,15 +437,25 @@ export default () => (
               <h2 class="section-heading">The complete journey from <span class="gradient-text">code to cloud to intelligence.</span></h2>
               <p class="section-lead">Modern AI engineers need the infrastructure knowledge that makes intelligent applications scalable, secure, observable, and reliable.</p>
               <p class="stack-message">Learn how every layer connects—from model integration and APIs to infrastructure, delivery pipelines, and production operations.</p>
+              <div class="stack-sandbox">
+                <span class="stack-sandbox-clouds">
+                  <span class="stack-icon"><img src="/assets/tools/aws.svg" alt="AWS" /></span>
+                  <span class="stack-icon"><img src="/assets/tools/azure.svg" alt="Microsoft Azure" /></span>
+                  <span class="stack-icon"><img src="/assets/tools/gcp.svg" alt="Google Cloud" /></span>
+                </span>
+                <p><strong>Multi-cloud sandbox included.</strong> We provide sandboxes on AWS, Azure and Google Cloud, so you practise on real cloud services, not just slides.</p>
+              </div>
             </div>
             <div class="stack-grid" aria-label="AI engineering production stack">
               <div class="stack-item">
-                <span class="stack-icon">
+                <span class="stack-icon stack-icon-clouds">
                   <img src="/assets/tools/aws.svg" alt="" />
+                  <img src="/assets/tools/azure.svg" alt="" />
+                  <img src="/assets/tools/gcp.svg" alt="" />
                 </span>
                 <div>
-                  <strong>AWS &amp; Cloud</strong>
-                  <small>Scalable infrastructure</small>
+                  <strong>Multi-cloud</strong>
+                  <small>Sandbox provided</small>
                 </div>
               </div>
               <div class="stack-item">

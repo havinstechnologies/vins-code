@@ -109,7 +109,6 @@ nav { height: 74px; display: flex; align-items: center; justify-content: space-b
   position: relative;
 }
 
-
 .hero-grid { display: grid; grid-template-columns: 1.08fr 0.92fr; align-items: center; gap: clamp(42px, 5vw, 72px); }
 
 .eyebrow { display: inline-flex; align-items: center; gap: 9px; color: #ffb7d6; font-size: 0.76rem; font-weight: 800; letter-spacing: 0.17em; text-transform: uppercase; }
@@ -178,6 +177,8 @@ h1 .accent { display: block; color: transparent; background: linear-gradient(95d
 .tool-name { color: #d1d1d3; }
 .tool-badge.ai { border-color: rgba(34, 211, 238, .17); }
 .tool-badge.ai .tool-mark { box-shadow: inset 0 0 12px color-mix(in srgb, var(--tool) 12%, transparent); }
+/* Extra logos on one badge (multi-cloud): opaque chips tucked under the one before */
+.tool-mark-also { margin-left: -14px; background: #1c1c1e; box-shadow: 0 0 0 2px #0e0e10; }
 
 .logo-wrap { position: absolute; z-index: 5; width: min(28%, 160px); aspect-ratio: 1; }
 .logo-wrap img { position: relative; width: 100%; height: 100%; display: block; object-fit: contain; filter: drop-shadow(0 0 26px rgba(100, 211, 255, .38)) drop-shadow(0 0 56px rgba(255, 126, 182, .2)); animation: float 5s ease-in-out infinite; }
@@ -296,6 +297,15 @@ h1 .accent { display: block; color: transparent; background: linear-gradient(95d
 .stack-layout { display: grid; grid-template-columns: .75fr 1.25fr; align-items: center; gap: clamp(60px, 8vw, 110px); }
 .stack-copy .section-lead { margin-bottom: 27px; }
 .stack-message { padding-left: 17px; border-left: 2px solid var(--blue); color: #bebec1; font-size: .92rem; line-height: 1.65; }
+.stack-sandbox { display: flex; align-items: center; gap: 14px; margin-top: 24px; padding: 14px 16px; border: 1px solid rgba(255, 126, 182, .28); border-radius: 16px; background: linear-gradient(120deg, rgba(100, 211, 255, .1), rgba(255, 126, 182, .1)), rgba(255, 255, 255, .04); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%); }
+.stack-sandbox p { margin: 0; color: #bebec1; font-size: .88rem; line-height: 1.55; }
+.stack-sandbox strong { color: #f5f5f7; }
+.stack-sandbox-clouds { display: flex; flex: 0 0 auto; }
+.stack-sandbox-clouds .stack-icon { background: #1c1c1e; box-shadow: 0 0 0 2px #0b0b0d; }   /* opaque, so the overlap reads as three chips */
+.stack-sandbox-clouds .stack-icon + .stack-icon { margin-left: -5px; }
+/* Stack card: the three cloud logos sit in a row in one wider icon box */
+.stack-icon.stack-icon-clouds { display: flex; width: auto; flex: 0 0 auto; gap: 5px; padding: 0 8px; }
+.stack-icon.stack-icon-clouds img { width: 16px; height: 16px; }
 .stack-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .stack-item { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 13px; border: 1px solid rgba(255, 255, 255, 0.075); border-radius: 15px; background: linear-gradient(145deg, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.75)); }
 .stack-icon { width: 38px; height: 38px; display: grid; flex: 0 0 38px; place-items: center; border: 1px solid rgba(255, 255, 255, 0.096); border-radius: 10px; background: rgba(255, 255, 255, 0.035); color: #88ddff; font: 850 .56rem ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; }
@@ -388,9 +398,6 @@ main, footer { position: relative; z-index: 1; }
 header { transition: background 220ms ease, box-shadow 220ms ease, border-color 220ms ease; }
 header[data-scrolled="true"] { background: #000000; border-color: rgba(255, 255, 255, 0.078); box-shadow: 0 14px 45px rgba(0, 0, 0, 0.24); }
 
-.scroll-progress { position: absolute; inset: auto 0 0; height: 2px; overflow: hidden; background: rgba(255, 255, 255, 0.025); }
-.scroll-progress span { display: block; width: 100%; height: 100%; transform: scaleX(0); transform-origin: left center; background: linear-gradient(90deg, var(--pink), var(--blue), var(--cyan)); box-shadow: 0 0 12px rgba(100,211,255,.8); will-change: transform; }
-
 .nav-toggle { width: 44px; height: 44px; display: none; padding: 0; place-items: center; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; color: white; background: rgba(255, 255, 255, 0.035); cursor: pointer; }
 .nav-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
 .nav-toggle-lines, .nav-toggle-lines::before, .nav-toggle-lines::after { width: 19px; height: 1.5px; display: block; border-radius: 2px; background: currentColor; transition: transform 180ms ease, opacity 180ms ease; }
@@ -409,9 +416,6 @@ header[data-scrolled="true"] { background: #000000; border-color: rgba(255, 255,
 .mobile-menu .mobile-cta { margin-top: 12px; color: #0e0e11; border-color: transparent; background: linear-gradient(135deg, var(--pink), var(--blue)); }
 .mobile-menu .mobile-cta::after { color: currentColor; }
 body.menu-open { overflow: hidden; }
-
-.pointer-glow { position: fixed; z-index: 0; top: 0; left: 0; width: 360px; height: 360px; border-radius: 50%; pointer-events: none; opacity: 0; background: radial-gradient(circle, rgba(255, 255, 255, 0.068), transparent 67%); transform: translate3d(-500px,-500px,0); transition: opacity 250ms ease; will-change: transform; }
-.pointer-glow.is-active { opacity: 1; }
 
 .metrics { position: relative; z-index: 2; padding: 0 0 118px; }
 .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
@@ -450,10 +454,6 @@ body.menu-open { overflow: hidden; }
 .js-ready .reveal { opacity: 0; transform: translateY(24px); transition: opacity 650ms cubic-bezier(.2,.7,.2,1), transform 650ms cubic-bezier(.2,.7,.2,1); transition-delay: calc(var(--reveal-order,0) * 70ms); }
 .js-ready .reveal.is-visible { opacity: 1; transform: translateY(0); }
 
-.spotlight-card::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0; background: radial-gradient(260px circle at var(--spot-x,50%) var(--spot-y,50%), rgba(255, 255, 255, 0.086), transparent 66%); transition: opacity 220ms ease; }
-.spotlight-card:hover::after { opacity: 1; }
-.spotlight-card > * { position: relative; z-index: 1; }
-
 @media (max-width: 980px) {
   .architecture-heading { display: block; }
   .architecture-note { margin-top: 18px; }
@@ -478,7 +478,6 @@ body.menu-open { overflow: hidden; }
   .architecture-panel { padding: 21px; border-radius: 21px; }
   .architecture-bar { align-items: flex-start; flex-direction: column; }
   .architecture-foundation { justify-content: flex-start; }
-  .pointer-glow { display: none; }
 }
 
 footer { padding: 40px 0 46px; border-top: 1px solid rgba(255, 255, 255, 0.06); color: #6c6c6f; font-size: .8rem; }

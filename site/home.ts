@@ -1,19 +1,14 @@
 (() => {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const header = document.querySelector("#site-header");
-  const progress = document.querySelector(".scroll-progress span");
   const navToggle = document.querySelector(".nav-toggle");
   const mobileMenu = document.querySelector("#mobile-menu");
   const pageMain = document.querySelector("main");
   const pageFooter = document.querySelector("footer");
-  const pointerGlow = document.querySelector(".pointer-glow");
   const hero = document.querySelector(".hero");
   let scrollFrame = 0;
 
   const updateScrollState = () => {
-    const scrollable = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
-    const ratio = Math.min(Math.max(window.scrollY / scrollable, 0), 1);
-    if (progress) progress.style.transform = `scaleX(${ratio})`;
     if (header) header.dataset.scrolled = String(window.scrollY > 18);
     if (hero && !reducedMotion) {
       const heroProgress = Math.min(Math.max(window.scrollY / Math.max(window.innerHeight,1),0),1);
@@ -99,33 +94,6 @@
       });
     }, { threshold: .55 });
     counters.forEach(counter => counterObserver.observe(counter));
-  }
-
-  const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-  if (finePointer && !reducedMotion) {
-    const spotlightCards = document.querySelectorAll(".mission-panel, .pillar-card, .stack-item, .audience-card, .closing-panel, .architecture-panel, .metric-card");
-    spotlightCards.forEach(card => {
-      card.classList.add("spotlight-card");
-      card.addEventListener("pointermove", event => {
-        const rect = card.getBoundingClientRect();
-        card.style.setProperty("--spot-x", `${event.clientX - rect.left}px`);
-        card.style.setProperty("--spot-y", `${event.clientY - rect.top}px`);
-      }, { passive: true });
-    });
-
-    let pointerFrame = 0;
-    let pointerX = -500;
-    let pointerY = -500;
-    window.addEventListener("pointermove", event => {
-      pointerX = event.clientX;
-      pointerY = event.clientY;
-      pointerGlow?.classList.add("is-active");
-      if (pointerFrame) return;
-      pointerFrame = window.requestAnimationFrame(() => {
-        if (pointerGlow) pointerGlow.style.transform = `translate3d(${pointerX - 180}px, ${pointerY - 180}px, 0)`;
-        pointerFrame = 0;
-      });
-    }, { passive: true });
   }
 
   // Hero roots: pointing at a service lights the root it grows on
