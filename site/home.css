@@ -331,6 +331,26 @@ h1 .accent { display: block; color: transparent; background: linear-gradient(95d
 .audience-card h3 { margin: 20px 0 7px; font-size: 1rem; }
 .audience-card p { margin: 0; color: #858588; font-size: .77rem; line-height: 1.55; }
 
+/* Everything inside Vins Code (worker/pages/home-platform.tsx): three glass panels, one per group */
+.platform-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 48px; align-items: start; }
+.platform-group { padding: 24px 22px 14px; border: 1px solid rgba(255, 255, 255, .09); border-radius: 22px; background: linear-gradient(160deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .015)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
+.platform-kicker { color: #77d9ff; font: 750 .65rem ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .11em; text-transform: uppercase; }
+.platform-group:nth-child(2) .platform-kicker { color: #ff9cc8; }
+.platform-group:nth-child(3) .platform-kicker { color: #c3b4ff; }
+.platform-group h3 { margin: 12px 0 10px; font-size: 1.12rem; letter-spacing: -.01em; }
+.platform-list { margin: 0; padding: 0; list-style: none; }
+.platform-list li + li { border-top: 1px solid rgba(255, 255, 255, .06); }
+.platform-item { display: block; margin: 0 -10px; padding: 12px 10px; border-radius: 12px; color: inherit; text-decoration: none; transition: background-color 180ms ease; }
+.platform-item strong { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: #f5f5f7; font-size: .86rem; }
+.platform-item small { display: block; margin-top: 4px; color: #8e8e93; font-size: .74rem; line-height: 1.5; }
+.platform-tag { padding: 2px 8px; border: 1px solid rgba(255, 126, 182, .35); border-radius: 999px; color: #ffb3d4; background: rgba(255, 126, 182, .1); font: 700 .58rem ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .04em; }
+.platform-item:focus-visible { outline: 2px solid var(--blue); outline-offset: 0; background: rgba(255, 255, 255, .06); }
+@media (hover: hover) and (pointer: fine) {
+  .platform-item:hover { background: rgba(255, 255, 255, .06); }
+}
+@media (max-width: 1000px) { .platform-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 680px) { .platform-grid { grid-template-columns: 1fr; } }
+
 .closing { padding: 55px 0 110px; }
 .closing-panel { position: relative; overflow: hidden; padding: clamp(45px, 7vw, 80px); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 30px; text-align: center; background: radial-gradient(circle at 50% 120%, rgba(100,211,255,.2), transparent 45%), linear-gradient(145deg, #1b1b1e, #0d0d10); }
 .closing-panel::before { content: ""; position: absolute; inset: 0; opacity: .15; background-image: linear-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.09) 1px, transparent 1px); background-size: 30px 30px; mask-image: radial-gradient(circle, #000000, transparent 70%); }

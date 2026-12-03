@@ -1,12 +1,13 @@
 import { h } from "../jsx";
 import { HeroRoots } from "./home-roots";
+import { HomePlatform } from "./home-platform";
 
 export default () => (
   <html lang="en">
     <head>
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
-      <meta name="description" content="Vins Code develops engineers for Generative AI, Agentic AI, cloud, DevOps, and Forward Deployed Engineering—from idea to production." />
+      <meta name="description" content="Vins Code: courses, hands-on labs, a multi-cloud sandbox on AWS, Azure and Google Cloud, and AI career tools for Generative AI, Agentic AI, cloud, DevOps and Forward Deployed Engineering." />
       <meta name="theme-color" content="#000000" />
       <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png" />
       <link rel="shortcut icon" type="image/png" href="/assets/favicon.png" />
@@ -29,12 +30,14 @@ export default () => (
           <div class="nav-links">
             <span class="nav-track">
               <a href="#mission">Mission</a>
+              <a href="#platform">Platform</a>
               <a href="#focus">Focus areas</a>
               <a href="#architecture">Architecture</a>
               <a href="#method">Our method</a>
               {/* The glass capsule: a copy of the links in white on glass, clipped to one link by home.ts */}
               <span class="nav-track-active" aria-hidden="true">
                 <span>Mission</span>
+                <span>Platform</span>
                 <span>Focus areas</span>
                 <span>Architecture</span>
                 <span>Our method</span>
@@ -50,6 +53,8 @@ export default () => (
         <div class="mobile-menu" id="mobile-menu" hidden>
           <div class="container mobile-menu-inner">
             <a href="#mission">Mission</a>
+            {" "}
+            <a href="#platform">Platform</a>
             {" "}
             <a href="#focus">Focus areas</a>
             {" "}
@@ -104,7 +109,7 @@ export default () => (
             <div class="hero-content">
               <span class="eyebrow">Generative AI • Agentic AI • FDE</span>
               <h1>Building the engineers <span class="accent">behind the next generation of AI.</span></h1>
-              <p class="hero-copy"><strong>Vins Code bridges the gap between learning AI concepts and building real-world intelligent systems.</strong> Develop the engineering judgment to take solutions from idea to prototype to production.</p>
+              <p class="hero-copy"><strong>Vins Code bridges the gap between learning AI concepts and building real-world intelligent systems.</strong> Courses, hands-on labs, a multi-cloud sandbox on AWS, Azure and Google Cloud, and AI career tools, all in one place.</p>
               <div class="actions">
                 <a class="button-primary" href="#focus">
                   <span class="button-label">Explore the ecosystem</span>
@@ -120,7 +125,7 @@ export default () => (
                   <span>AGT</span>
                   <span>FDE</span>
                 </div>
-                <div><strong>Idea → Prototype → Production</strong><br />Engineering intelligence for the real world.</div>
+                <div><strong>Learn → Build → Get hired</strong><br />From your first lesson to your first AI role.</div>
               </div>
             </div>
             <div class="visual">
@@ -182,6 +187,7 @@ export default () => (
             </div>
           </div>
         </section>
+        <HomePlatform />
         <section class="metrics" aria-labelledby="metrics-title">
           <div class="container">
             <h2 id="metrics-title" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Vins Code engineering model</h2>
@@ -620,7 +626,7 @@ export default () => (
               <div class="closing-content">
                 <span class="section-kicker">Welcome to the AI engineering era</span>
                 <h2>Learn. Build. Deploy. <span class="gradient-text">Innovate.</span></h2>
-                <p>Where Generative AI meets Agentic AI, Cloud, DevOps, and Forward Deployed Engineering—and where learners become engineers who can take ideas all the way to production.</p>
+                <p>Start with a course, practise in the labs and the multi-cloud sandbox, then use the AI interview, resume and job tools to land the role. Generative AI, Agentic AI, Cloud, DevOps and Forward Deployed Engineering, in one account.</p>
                 <a class="button-primary" href="/login/">Start your journey <span aria-hidden="true">↗</span></a>
               </div>
             </div>
